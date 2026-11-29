@@ -6,9 +6,11 @@ cookie (`HttpOnly`, `Secure`, `SameSite=Lax`), kept by the browser up to the 12-
 the 2-hour idle expiry is decided on the server (plan D9). Protected routes of later
 features depend on `require_signed_in_member`.
 
-Client routes (plan CAD-03, D4 and D5): `POST /clients` registers a client (manager only),
-`GET /clients` lists the visible ones and `GET /clients/{client_id}` opens one. A missing
-client and a client of another firm get the same 404 body (P-01).
+Client routes (plan CAD-03, D4 and D5; plan CAD-07): `POST /clients` registers a client
+(manager only), `GET /clients` lists the visible ones, `GET /clients/{client_id}` opens the
+client sheet with its partners, and `POST/GET /clients/{client_id}/partners` register and
+list active partners. A missing client and a client of another firm get the same 404 body
+(P-01).
 
 Accountant routes (plan ACE-02): the manager registers accountants (`/accountants`), issues or
 cancels an invitation (`/accountants/{id}/invitation`) and assigns a client
@@ -44,12 +46,14 @@ from lastro.core.contracts import Membership
 from lastro.core.db import Database, get_database, get_session, is_database_reachable
 from lastro.registry import service as registry
 from lastro.registry.contracts import (
+    ClientDetail,
     ClientNotAssignedError,
     ClientNotFoundError,
     ClientSummary,
     DuplicateCnpjError,
     InvalidClientDataError,
     ManagerOnlyError,
+    PartnerSummary,
 )
 
 PROBLEM_JSON = "application/problem+json"
@@ -146,6 +150,26 @@ class ClientResponse(BaseModel):
     id: str
     name: str
     cnpj: str
+
+
+class PartnerRequest(BaseModel):
+    """Partner name typed by the responsible member. Emptiness and length are checked by
+    the registry after access enforcement (plan CAD-07, D2)."""
+
+    name: str
+
+
+class PartnerResponse(BaseModel):
+    """Active partner of a client: never carries the firm id (plan CAD-07, D5)."""
+
+    id: str
+    name: str
+
+
+class ClientDetailResponse(ClientResponse):
+    """Client sheet including its active partners (plan CAD-07, D5)."""
+
+    partners: list[PartnerResponse]
 
 
 class AccountantRequest(BaseModel):
@@ -459,6 +483,19 @@ def _client_response(client: ClientSummary) -> ClientResponse:
     return ClientResponse(id=client.client_id, name=client.name, cnpj=client.cnpj)
 
 
+def _partner_response(partner: PartnerSummary) -> PartnerResponse:
+    return PartnerResponse(id=partner.partner_id, name=partner.name)
+
+
+def _client_detail_response(client: ClientDetail) -> ClientDetailResponse:
+    return ClientDetailResponse(
+        id=client.client_id,
+        name=client.name,
+        cnpj=client.cnpj,
+        partners=[_partner_response(partner) for partner in client.partners],
+    )
+
+
 @router.post(
     "/clients",
     status_code=status.HTTP_201_CREATED,
@@ -498,7 +535,7 @@ async def list_clients(
 
 @router.get(
     "/clients/{client_id}",
-    response_model=ClientResponse,
+    response_model=ClientDetailResponse,
     responses={
         **UNAUTHORIZED_RESPONSES,
         status.HTTP_403_FORBIDDEN: {"model": Problem},
@@ -509,12 +546,59 @@ async def get_client(
     client_id: str,
     member: Annotated[SignedInMember, Depends(require_signed_in_member)],
     db: Annotated[AsyncSession, Depends(get_session)],
-) -> ClientResponse:
-    """Open one client; missing or of another firm: the same 404 (CAD-03, c3; P-01)."""
+) -> ClientDetailResponse:
+    """Open one client sheet with its partners; missing or of another firm: the same 404
+    (CAD-03, c3; CAD-07, c1, c3; P-01)."""
     client = await registry.get_client(
         db, _membership(member), client_id, access.responsible_member_ids
     )
-    return _client_response(client)
+    return _client_detail_response(client)
+
+
+@router.post(
+    "/clients/{client_id}/partners",
+    status_code=status.HTTP_201_CREATED,
+    response_model=PartnerResponse,
+    responses={
+        **UNAUTHORIZED_RESPONSES,
+        status.HTTP_403_FORBIDDEN: {"model": Problem},
+        status.HTTP_404_NOT_FOUND: {"model": Problem},
+        status.HTTP_422_UNPROCESSABLE_CONTENT: {"model": Problem},
+    },
+)
+async def register_partner(
+    client_id: str,
+    body: PartnerRequest,
+    member: Annotated[SignedInMember, Depends(require_signed_in_member)],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> PartnerResponse:
+    """Register a partner for one client; access is checked before validating the name
+    (CAD-07, c1, c2, c4, c5; P-01, P-09)."""
+    partner = await registry.register_partner(
+        db, _membership(member), client_id, body.name, access.responsible_member_ids
+    )
+    return _partner_response(partner)
+
+
+@router.get(
+    "/clients/{client_id}/partners",
+    response_model=list[PartnerResponse],
+    responses={
+        **UNAUTHORIZED_RESPONSES,
+        status.HTTP_403_FORBIDDEN: {"model": Problem},
+        status.HTTP_404_NOT_FOUND: {"model": Problem},
+    },
+)
+async def list_partners(
+    client_id: str,
+    member: Annotated[SignedInMember, Depends(require_signed_in_member)],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> list[PartnerResponse]:
+    """List active partners of one client (CAD-07, c1, c3, c4, c5; P-01, P-09)."""
+    partners = await registry.list_partners(
+        db, _membership(member), client_id, access.responsible_member_ids
+    )
+    return [_partner_response(partner) for partner in partners]
 
 
 def _invitation_validity(request: Request) -> timedelta:

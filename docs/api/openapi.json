@@ -78,6 +78,38 @@
         "title": "AssignmentResponse",
         "type": "object"
       },
+      "ClientDetailResponse": {
+        "description": "Client sheet including its active partners (plan CAD-07, D5).",
+        "properties": {
+          "cnpj": {
+            "title": "Cnpj",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "partners": {
+            "items": {
+              "$ref": "#/components/schemas/PartnerResponse"
+            },
+            "title": "Partners",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "cnpj",
+          "partners"
+        ],
+        "title": "ClientDetailResponse",
+        "type": "object"
+      },
       "ClientRequest": {
         "description": "Name and CNPJ typed by the manager. Emptiness and format are checked by the registry,\nso the user gets the message of the ficha, not a validation text in English.",
         "properties": {
@@ -227,6 +259,39 @@
           "message"
         ],
         "title": "MessageResponse",
+        "type": "object"
+      },
+      "PartnerRequest": {
+        "description": "Partner name typed by the responsible member. Emptiness and length are checked by\nthe registry after access enforcement (plan CAD-07, D2).",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "PartnerRequest",
+        "type": "object"
+      },
+      "PartnerResponse": {
+        "description": "Active partner of a client: never carries the firm id (plan CAD-07, D5).",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "PartnerResponse",
         "type": "object"
       },
       "PersonResponse": {
@@ -784,7 +849,7 @@
     },
     "/api/v1/clients/{client_id}": {
       "get": {
-        "description": "Open one client; missing or of another firm: the same 404 (CAD-03, c3; P-01).",
+        "description": "Open one client sheet with its partners; missing or of another firm: the same 404\n(CAD-03, c3; CAD-07, c1, c3; P-01).",
         "operationId": "get_client_api_v1_clients__client_id__get",
         "parameters": [
           {
@@ -802,7 +867,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ClientResponse"
+                  "$ref": "#/components/schemas/ClientDetailResponse"
                 }
               }
             },
@@ -998,6 +1063,158 @@
           }
         },
         "summary": "Assign Client"
+      }
+    },
+    "/api/v1/clients/{client_id}/partners": {
+      "get": {
+        "description": "List active partners of one client (CAD-07, c1, c3, c4, c5; P-01, P-09).",
+        "operationId": "list_partners_api_v1_clients__client_id__partners_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "title": "Client Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PartnerResponse"
+                  },
+                  "title": "Response List Partners Api V1 Clients  Client Id  Partners Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Partners"
+      },
+      "post": {
+        "description": "Register a partner for one client; access is checked before validating the name\n(CAD-07, c1, c2, c4, c5; P-01, P-09).",
+        "operationId": "register_partner_api_v1_clients__client_id__partners_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "title": "Client Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartnerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Register Partner"
       }
     },
     "/api/v1/health": {
