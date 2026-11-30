@@ -41,8 +41,8 @@ Cada uma precisa de confirmação humana.
 - [x] confirmar
 
 ### D4 · Reaproveitar exceções e handlers RFC 9457 existentes
-- **Alternativas:** A) reaproveitar `ClientNotFoundError` (404), `ClientNotAssignedError` (403) e `InvalidClientDataError(message)` (422) já registrados em `EXCEPTION_HANDLERS` · B) criar exceções paralelas para sócios
-- **Escolhida:** A — **motivo:** garante corpo 404 e 403 byte a byte idêntico entre ficha, leitura e cadastro de sócio e cliente inexistente (c4, c5, P-01, P-09, I-14), sem duplicar handlers.
+- **Alternativas:** A) reaproveitar `ClientNotFoundError` (404), `ClientNotAssignedError` (403) e `InvalidClientDataError(message)` (422) já registrados em `EXCEPTION_HANDLERS` · B) criar exceções paralelas para sócios (ex.: `InvalidPartnerDataError`)
+- **Escolhida:** A — **motivo:** garante corpo 404 e 403 byte a byte idêntico entre ficha, leitura e cadastro de sócio e cliente inexistente (c4, c5, P-01, P-09, I-14), sem duplicar handlers. Para o 422 do nome de sócio (`register_partner`), `InvalidClientDataError` é reaproveitada deliberadamente porque sócios fazem parte do domínio de cadastro do cliente no `registry` e o handler HTTP de `InvalidClientDataError` em `api/routes.py` usa o título genérico `"Dados inválidos"` (`INVALID_DATA_TITLE`) e repassa `error.message` diretamente (`"Informe o nome do sócio."` / `"O nome do sócio deve ter no máximo 255 caracteres."`); criar uma exceção paralela 422 apenas duplicaria classe e handler idênticos sem diferença de comportamento na borda HTTP.
 - **Fontes:** `src/lastro/api/routes.py` · `src/lastro/registry/contracts.py`
 - **Impacto:** T3, T4; c2, c4, c5.
 - [x] confirmar

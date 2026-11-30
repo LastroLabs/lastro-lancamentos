@@ -90,7 +90,7 @@ Decisões em `planos/CAD-04/plan.md`. Não há migração: a tabela `conta_banca
 
 ### Serviço (`lastro.registry.service`)
 
-Todas recebem `find_responsibles` (`access.service.responsible_member_ids`, passada pela `api/`). O acesso reaproveita `get_client` (P-09): ordem 401 → 404 → 403, e a recusa de acesso vem antes de qualquer validação.
+Todas recebem `find_responsibles` (`access.service.responsible_member_ids`, passada pela `api/`). O acesso reaproveita a mesma regra de `get_client` via `_require_client_access` (P-09, sem consultar `socio`): ordem 401 → 404 → 403, e a recusa de acesso vem antes de qualquer validação.
 
 | Função | O que faz | Erros |
 |---|---|---|
