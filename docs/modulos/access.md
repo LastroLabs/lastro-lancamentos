@@ -81,8 +81,9 @@ python -m lastro.access.admin criar-escritorio \
 - **Usuário que já existe** (em qualquer caixa, ativo ou não) é recusado sem alterar nada, nem a
   senha, e sem criar escritório. O login é gravado em minúsculas.
 - **Nome de escritório repetido é permitido.** O que identifica é o login do chefe.
-- **Aviso NUC-03:** a gravação usa o papel da aplicação (`DATABASE_URL`). Quando entrar a RLS, a
-  política precisa deixar o comando inserir `escritorio`, `usuario` e `membro`.
+- **Com a RLS (NUC-03):** a gravação usa o papel da aplicação (`DATABASE_URL`).
+  `insert_firm_with_manager` gera o `id` do escritório no app (`uuid4`) e põe a sessão em nome
+  dele antes do primeiro insert (plano NUC-03, D5). Sem política aberta.
 - **Papel na identificação:** o banco guarda `chefe`; a rota `GET /api/v1/session` devolve
   `manager` (ver "Rotas").
 
@@ -98,7 +99,7 @@ aprovado em 25/11/2026:**
 | `create_firm_with_manager(db, firm_name, username, name, password)` | `service.py` | Grava escritório, usuário e vínculo `chefe` numa transação, com um só `commit` |
 
 A ACE-02 deve reaproveitar `hash_password` e gravar o login em minúsculas. Mudou o contrato?
-Comente na #68 e avise caio-nascime (ACE-02) e jvsauma (NUC-03).
+Comente na #68 e avise jvsauma (ACE-02 e NUC-03).
 
 ## Armadilhas
 
@@ -108,8 +109,9 @@ Comente na #68 e avise caio-nascime (ACE-02) e jvsauma (NUC-03).
   minúsculas (ACE-02); dois logins que só diferem na caixa travam os dois.
 - **Um vínculo ativo por usuário** no MVP (D10, `DECISIONS.md` seção 7). Quem trabalha em dois escritórios usa um usuário em cada; com dois vínculos, a entrada dá o 409 acima.
 - **Prazo da sessão (plan, D9):** cai depois de 2 h sem uso (`SESSION_IDLE_TIMEOUT`) e nunca passa de 12 h desde a entrada (`SESSION_MAX_DURATION`). O token não muda: cada pedido aceito só empurra `sessao.expira_em` no banco. Por isso `identify` grava e faz commit, e toda rota protegida custa um `UPDATE` em `sessao`. O cookie vale 12 h no navegador; quem decide se a sessão ainda vale é o servidor.
-- **RLS (NUC-03).** A entrada procura o usuário antes de saber o escritório; a política de
-  `usuario` precisa deixar essa consulta passar.
+- **RLS (NUC-03).** A entrada procura o usuário antes de saber o escritório, por
+  `buscar_usuario_por_login`. A aplicação não lê `usuario.credencial_hash` direto: um
+  `SELECT *` em `usuario` falha para `lastro_app`. Leia só as colunas de que precisa.
 - **Sem log de credencial.** Nada deste módulo registra senha, hash ou token.
 
 ## Tabelas da DB-03: competência e link do cliente
@@ -126,5 +128,96 @@ Decisões em `planos/DB-03/plan.md`.
 **Fica para a ACE-05:** conferir que quem cria o link é o responsável ativo (P-09) e calcular
 `expira_em` (prazo da D-06; sem valor padrão no banco).
 
-**Fica para a NUC-03:** a RLS destas tabelas e a busca do link pelo `hash_token` sem escritório
-no contexto (recomendação em `progress/DB-03.md`, a decisão é do dono da NUC-03).
+**Feito na NUC-03:** a RLS destas tabelas e a busca do link pelo `hash_token` sem escritório
+(`buscar_link_por_hash`, migração `0006`). Ver a seção abaixo.
+
+## Isolamento no banco (NUC-03)
+
+Migrações `0005` e `0006`; decisões em `planos/NUC-03/plan.md` e em `DECISIONS.md`, seção 10.
+
+**Como funciona:** as 12 tabelas com escritório têm RLS ligada e forçada. Uma linha só aparece, e
+só pode ser gravada, numa transação em nome do escritório dela. Sem escritório, a aplicação vê 0
+linhas e não grava nada, sem erro.
+
+**Como usar:** com uma sessão de `Database.sessionmaker`, chame `use_firm(db, firm_id)`
+(`lastro.core.db`). O escritório vale para todas as transações seguintes da mesma sessão, também
+depois de um `commit`. Nas rotas protegidas, `identify` já deixa a sessão em nome do escritório do
+membro.
+
+**Buscas antes de se saber o escritório:** só pelas funções abaixo, nunca por consulta direta.
+Todas são `SECURITY DEFINER`, pertencem a `lastro_owner`, têm `search_path` fixo e só
+`lastro_app` pode executá-las. Depois da busca, chame `use_firm` com o `escritorio_id` devolvido
+e siga normalmente.
+
+| Função | Recebe | Devolve | Quem usa |
+|---|---|---|---|
+| `buscar_usuario_por_login` | login em minúsculas | `usuario_id`, `credencial_hash`, `ativo` | entrada (ACE-01) |
+| `buscar_vinculos_do_usuario` | `usuario_id` | `escritorio_id`, `membro_id`, `papel`, um por vínculo ativo | entrada (ACE-01) |
+| `buscar_sessao_por_hash` | hash do token | `escritorio_id`, `membro_id`, `expira_em`, `encerrada_em` | `identify`, `sign_out` |
+| `buscar_convite_por_hash` | hash do código | `escritorio_id`, `convite_id`, `membro_id`; só convite pendente | aceite do convite (ACE-02) |
+| `buscar_link_por_hash` | hash do código | `escritorio_id`, `link_id`, `cliente_id`, `competencia_id`, `expira_em`; link invalidado não volta | abrir o link (ACE-05) |
+
+Nomes e retornos são contrato v0 (regra 11). Mudou? Abra issue `contrato:` e avise o dono da
+NUC-03 e quem usa a função.
+
+**Link do cliente (ACE-05):**
+- O link **vencido** volta da função. Quem recusa é o app, comparando `expira_em` com o próprio
+  relógio, com a mesma recusa do código inexistente (P5 = A). Sem essa comparação, o link vencido
+  funciona.
+- A RLS isola por **escritório, não por cliente**. Depois de `use_firm`, o banco mostra todos os
+  clientes daquele escritório. Filtre sempre pelo `cliente_id` e pelo `competencia_id` que a função
+  devolveu, e ignore qualquer identificador vindo da requisição (ACE-05, c8).
+- Pendências antes do plano da ACE-05: quem cria a competência e onde se configura a validade
+  (`DECISIONS.md`, seção 10, Q1 e Q2).
+
+**Armadilhas:**
+- **Tabela nova com `escritorio_id`** precisa, na própria migração, de `ENABLE` e `FORCE ROW LEVEL
+  SECURITY`, da política `isolamento_escritorio` para `lastro_app` e da política `acesso_do_dono`
+  para `lastro_owner`. Sem isso, a tabela fica sem isolamento.
+- **Nunca** dê `BYPASSRLS` a um papel nem crie política aberta para `lastro_app`: os testes
+  `test_migracoes.py` e `test_isolamento_banco.py` falham.
+- **Testes como `lastro_app`** precisam definir `app.firm_id` na transação. Seeds como
+  superusuário ignoram a RLS.
+- **Contêiner de teste como root** cria arquivos do root no repositório (`web/dist`, caches) e
+  quebra o build do front: rode com o seu usuário.
+
+## Contador por convite e atribuição de cliente (ACE-02)
+
+Só o chefe usa estas rotas, menos o aceite, que não pede sessão. `{id}` de pessoa é o id do
+**membro**. O código do convite (`secrets.token_urlsafe(32)`, 43 caracteres) só aparece na
+resposta que o cria; o banco guarda o SHA-256. Validade: `LASTRO_CONVITE_HORAS` (padrão 48),
+contada pelo relógio do banco, o mesmo do aceite e da lista.
+
+| Rota | O que faz | Resposta |
+|---|---|---|
+| `POST /api/v1/accountants` | Cadastra `{"name", "username"}` sem senha e gera o convite | 201 com a pessoa, `invitation_code`, `invitation_path` (`/convite/<código>`) e `expires_at` |
+| `GET /api/v1/accountants` | Lista as pessoas ativas do escritório, o chefe incluído | 200 com `id`, `name`, `username`, `role`, `status`; nunca código nem hash |
+| `POST /api/v1/accountants/{id}/invitation` | Novo convite; revoga o pendente, mesmo vencido | 201 como o cadastro |
+| `DELETE /api/v1/accountants/{id}/invitation` | Cancela o convite pendente | 204, também quando não há convite |
+| `POST /api/v1/invitations/accept` | Sem sessão: `{"invitation_code", "username", "password"}` cria a senha | 200 "Senha criada. Agora é só entrar." |
+| `POST /api/v1/clients/{id}/assignment` | Atribui `{"member_id"}` a um cliente sem responsável (pode ser o próprio chefe) | 201 com `responsible` |
+| `GET /api/v1/clients/{id}/assignment` | Diz o responsável ativo | 200 com `responsible` (`null` se não há) |
+
+`status` da pessoa: `ativo` (já criou a senha), `convite_pendente`, `convite_vencido`,
+`sem_convite`. "Já criou a senha" vem da função `usuarios_com_senha(uuid[])` (migração `0007`),
+que só responde `usuario_id` e `tem_senha`, só para o escritório da transação; nenhuma rota
+lê `usuario.credencial_hash`.
+
+| Situação | Status e `detail` |
+|---|---|
+| Contador tenta cadastrar, convidar, cancelar ou atribuir | 403 "Só o chefe do escritório pode fazer isso." |
+| Nome ou usuário vazio | 422 "Informe o nome do contador." / "Informe o usuário de entrada do contador." |
+| Usuário já existe (neste ou em outro escritório) | 409 "Este usuário já existe. Escolha outro." |
+| Pessoa de outro escritório ou inexistente (convite) | 404 "Contador não encontrado no seu escritório." |
+| Contador que já criou a senha recebe convite | 409 "Este contador já criou a senha." |
+| Convite inexistente, vencido, usado, cancelado ou usuário que não bate | 404 "Este convite não vale mais. Peça um novo ao chefe do escritório." (corpo igual nos cinco) |
+| Senha com menos de 8 caracteres (não gasta o convite) | 422 "A senha precisa ter pelo menos 8 caracteres." |
+| Cliente inexistente ou de outro escritório | 404 "Você não tem acesso a este cliente." |
+| Responsável inexistente, inativo ou de outro escritório | 404 "Responsável não encontrado no seu escritório." |
+| Cliente já tem responsável (a troca é da ACE-04) | 409 "Este cliente já tem um responsável. Use a reatribuição." |
+
+Aceite: ordem convite e usuário → tamanho da senha → `UPDATE convite ... WHERE usado_em IS NULL`
+→ gravação da senha, numa transação. Dois aceites juntos: o segundo espera a trava da linha,
+não atualiza nada e recebe a recusa do convite. O convite é achado só por
+`buscar_convite_por_hash`. Contratos novos (versão 0): `TeamMember`, `IssuedInvitation`,
+`Responsible`, `PersonStatus` e os erros em `access/contracts.py`; `registry.service.client_exists`.
