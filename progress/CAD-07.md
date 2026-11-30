@@ -16,26 +16,35 @@ Como preencher (agente, ao encerrar a sessão):
 O responsável ativo pelo cliente (contador ou chefe atribuído) cadastra e lista sócios pela API (`POST`/`GET /api/v1/clients/{client_id}/partners`) e visualiza os sócios na ficha do cliente (`GET /api/v1/clients/{client_id}`), com checagem de acesso antes da validação do nome e sem expor sócios na listagem geral (`GET /api/v1/clients`).
 
 ## Próxima ação
-Abrir a issue `contrato:` para a mudança de retorno de `registry.service.get_client` (`ClientSummary` → `ClientDetail`), commitar este arquivo e abrir o PR para `developer` (confirmando `hx check-clean` com `LASTRO_NOMES_PROIBIDOS` definida localmente ou na CI).
+Abrir a issue `contrato:` da mudança de `registry.service.get_client` (`ClientSummary` → `ClientDetail`) e dos novos `PartnerSummary`, `list_partners` e `register_partner` (com cc de `@arthurlleite` e `@RaissaOliveira19`), incluir o número da issue no corpo do PR #96, alinhar o item do checklist sobre CNPJs com DV válido gerados em tempo de execução (pedindo exceção escrita à dona do `docs/SECURITY.md` §3 ou ajustando o texto do checklist), dar push na branch e responder à revisão no PR #96.
 
 ## Bloqueios e perguntas
-- Issue `contrato:` pendente de abertura para avisar os donos de `ACE-03` (`@arthurlleite`) e `CAD-06` (`@RaissaOliveira19`) sobre a alteração do contrato v0 de `get_client`.
-- `hx check-clean` rodou localmente sem `LASTRO_NOMES_PROIBIDOS` definida; a conferência de nomes fica para execução com a variável definida ou na CI.
+- Issue `contrato:` pendente de abertura no GitHub para registrar a mudança de `get_client` e os novos contratos de sócios (com cc de `@arthurlleite` e `@RaissaOliveira19`) e vincular o número no corpo do PR #96.
+- CNPJs de teste com DV válido calculados em tempo de execução em `tests/registry/test_socios.py` (mesmo padrão da CAD-03 em `tests/registry/test_cliente.py`): pendente pedir exceção escrita no `docs/SECURITY.md` §3 à dona do documento ou ajustar o texto do checklist no PR #96.
+- `hx check-clean` rodou localmente sem `LASTRO_NOMES_PROIBIDOS` definida; a conferência de nomes fica para execução com a variável definida localmente ou na CI.
 
 ## Feito
 - 28/11 · S1 · Feature iniciada (`da4a326`); plano e tarefas criados e confirmados em `planos/CAD-07/plan.md` e `planos/CAD-07/tasks.md` (`cc8a74d`).
 - 29/11 · S2 · T1: escritos os 5 testes dos critérios c1–c5 e 5 testes adicionais em `tests/registry/test_socios.py`, commitados antes do código (`6ff0669`).
 - 29/11 · S2 · T2–T5: implementados `PartnerSummary` e `ClientDetail` em `src/lastro/registry/contracts.py`; `insert_partner` e `list_partners` em `src/lastro/registry/repository.py`; `_require_client_access`, `list_partners`, `register_partner` e `get_client` (retornando `ClientDetail`) em `src/lastro/registry/service.py`; rotas `POST`/`GET /api/v1/clients/{client_id}/partners` e resposta da ficha em `src/lastro/api/routes.py`; regenerados `docs/api/openapi.json` e `web/src/api/schema.d.ts`; atualizados `docs/modulos/registry.md` e `ARCHITECTURE.md` §6 (`7b3cf25`).
 - 29/11 · S2 · T6: evidência gravada em `features/CAD-07.json` por `hx feature verify CAD-07` (`1301a26`).
+- 29/11 · S2 · Merge com `origin/developer` (`e5b7585`, CAD-04) no commit `875a1d6`, resolvendo conflitos em 8 arquivos: `ARCHITECTURE.md` (entradas da CAD-04 e da CAD-07 preservadas na §6); `docs/modulos/registry.md` (título e seções de contas bancárias e sócios unificados); `src/lastro/registry/contracts.py` (mantidos `PartnerSummary`/`ClientDetail` junto aos contratos da CAD-04); `src/lastro/registry/repository.py` (combinados imports e funções de sócios e contas bancárias); `src/lastro/registry/service.py` (combinados serviços e adaptado `_own_client` da CAD-04 para chamar `_require_client_access` em vez de `get_client`, preservando P-01/P-09 sem consultar `socio`); `src/lastro/api/routes.py` (combinados modelos Pydantic, handlers e rotas de sócios e contas bancárias); `docs/api/openapi.json` e `web/src/api/schema.d.ts` (unificados com rotas e tipos de CAD-04 e CAD-07).
+- 30/11 · S3 · Ajustes da revisão do PR #96: detalhada em `planos/CAD-07/plan.md` (D4) a justificativa de reaproveitamento de `InvalidClientDataError` no 422 de `register_partner` e atualizada a nota de `_require_client_access` na seção da CAD-04 em `docs/modulos/registry.md` (`095f920`); reexecutada a verificação pós-merge e gravada a nova evidência em `features/CAD-07.json` (`30493b7`).
 
 ## Rodei
 - 29/11 · S2 · `hx feature verify CAD-07` (sobre o commit `7b3cf255d8eb`) → 5/5 critérios ok, evidência gravada em `features/CAD-07.json` (`1301a26`).
 - 29/11 · S2 · `hx verify` (executado localmente pelo responsável) → ok.
 - 29/11 · S2 · `git diff 6ff066956812 -- tests/` → vazio.
 - 29/11 · S2 · `./tools/hx check-clean` (sem `LASTRO_NOMES_PROIBIDOS`) → 0 achado(s), `RESULTADO: OK` (verificação de nomes pulada).
+- 30/11 · S3 · `docker compose run --rm -T dev pytest tests/registry/test_contas_bancarias.py tests/registry/test_contas_bancarias_corrida.py -q` (sobre `095f920`, pós-merge `875a1d6`) → `12 passed` em 53.99s.
+- 30/11 · S3 · `./tools/hx verify` (sobre `095f920`, pós-merge `875a1d6`) → `[1/2] ruff check . OK`, `[2/2] pytest -q OK`, `RESULTADO: OK`.
+- 30/11 · S3 · `./tools/hx feature verify CAD-07` (sobre `095f920ae3e8`, pós-merge `875a1d6`) → 5/5 critérios (`c1`–`c5`) ok, evidência atualizada em `features/CAD-07.json` (`30493b7`).
+- 30/11 · S3 · `git diff 6ff0669 -- tests/registry/test_socios.py` → vazio.
+- 30/11 · S3 · `./tools/hx check-clean` (sem `LASTRO_NOMES_PROIBIDOS`) → 0 achado(s), `RESULTADO: OK` (verificação de nomes pulada).
 
 ## Falhou
 - 29/11 · S2 · (nenhuma falha pendente na branch)
+- 30/11 · S3 · (nenhuma falha pendente na branch)
 
 ## Decisões
 - 28/11 · S1 · Rotas e campos em inglês sob `/api/v1/clients/{client_id}/partners` (`POST` 201, `GET` 200) e `partners` incluído em `GET /api/v1/clients/{client_id}`, mantendo `POST`/`GET /api/v1/clients` só com `id`, `name` e `cnpj` (`planos/CAD-07/plan.md`, pergunta 1 e D5).
@@ -43,6 +52,8 @@ Abrir a issue `contrato:` para a mudança de retorno de `registry.service.get_cl
 - 28/11 · S1 · Nome aparado com `strip()` e limite máximo de 255 caracteres (422); `socio.nome_normalizado` gravado em maiúsculas, sem diacríticos (NFKD) e com espaços internos colapsados, sem importar `lastro.ai` (`planos/CAD-07/plan.md`, pergunta 3 e D3).
 - 28/11 · S1 · Tela de front-end fora do escopo desta ficha; entregues API, `docs/api/openapi.json` e `web/src/api/schema.d.ts` (`planos/CAD-07/plan.md`, pergunta 4).
 - 28/11 · S1 · Checagem de acesso (`_require_client_access` via `decide_access`) executada antes da validação do nome, com `PartnerRequest.name` sem `min_length` no Pydantic para garantir 403 antes de 422 (P-09, D2), reaproveitando os handlers RFC 9457 existentes (D4) e sem importar `lastro.access` no `registry` (D1).
+- 30/11 · S3 · Mantido o reaproveitamento de `InvalidClientDataError` no 422 de `register_partner` (sem alterar código nem contratos) com a justificativa detalhada em `planos/CAD-07/plan.md` (D4): sócios integram o cadastro do cliente no `registry` e o handler RFC 9457 de 422 usa o título genérico `"Dados inválidos"` com `error.message` específico do sócio.
+- 30/11 · S3 · Registrada a resolução do merge `875a1d6` em que `_own_client` (CAD-04) passou a chamar `_require_client_access` diretamente para manter a mesma regra de acesso P-01/P-09 sem a consulta extra em `socio` adicionada a `get_client`.
 
 ## Fim de sessão
 - [x] `hx verify` verde, ou a falha está descrita em "Falhou"
