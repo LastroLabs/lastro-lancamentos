@@ -220,3 +220,12 @@ A contadora confirmou que o plano chega do Domínio como **texto de largura fixa
 | `tests/access/test_period_link_schema.py` | `test_db03_migracao_reversivel` (c4) | DB-03 | DB-04 | subir até a `0004` no lugar de `head` (constante `DB03_REVISION`); o corpo não muda |
 
 Não mudam e servem de termômetro (o `pytest` completo tem de passar sem tocá-los): os outros testes da DB-02, DB-03, DB-01, CAD-03, IA-02 (`tests/ai/test_gateway_vazamento.py`, que passa a ver os grupos sem quebrar), NUC-03 (`tests/core/test_isolamento_banco.py`), `tests/conftest.py`, `tests/harness/test_session_fixture.py` e `test_build_aborta_se_linha_tiver_documento_valido` (este obriga o gerador a ter limite de tentativas).
+
+## 12. Código de saída do `hx fixtures build` quando `fixtures` é arquivo (#59) — 30/11/2026
+
+Mudança no contrato v0 do harness (`docs/modulos/harness.md`, "Códigos de saída e erros"), feita pelo PR #79. Antes, com `fixtures` existindo na raiz como arquivo, o `hx fixtures build` quebrava com `FileExistsError` (traceback, processo sai com 1), e o `hx fixtures build --check` saía com 1 dizendo que a pasta não estava em dia, com a correção de rodar `hx fixtures build`, justamente o comando que quebra. Comportamento conferido sobre a `developer` em `e5b7585`.
+
+| # | Data | Status | Decisão | Por quê | Afeta |
+|---|---|---|---|---|---|
+| H1 | 2026-11-30 | assumida | Com `fixtures` como arquivo, `hx fixtures build` e `hx fixtures build --check` saem com **2** e o bloco ERRO/MOTIVO/CORREÇÃO ("renomeie ou remova o arquivo fixtures"), antes de gerar qualquer arquivo e sem alterar o arquivo `fixtures`. Os outros casos do `--check` (arquivo alterado, ausente ou a mais) continuam com 1. | É erro de ambiente (`HarnessErro`), que a tabela do contrato já reserva ao código 2; o 1 do `--check` dava o diagnóstico e a correção errados. | HAR-03 |
+| H2 | 2026-11-30 | assumida | **O registro aqui substitui a issue `contrato:` (regra 11) para esta mudança.** A #59 é a issue de referência. | Alternativa aceita na revisão do PR #79. Nenhum workflow em `.github/` nem script do repositório chama `fixtures build` (busca por "fixtures build" em `.github/`, `tools/hx`, `tools/hx.ps1` e nos `*.yml`, `*.yaml` e `*.sh` do repositório em 30/11/2026: só aparece em documentação, planos e progress). | HAR-03 |
