@@ -8,7 +8,7 @@
   "prioridade": "must",
   "onda": 2,
   "essencial": false,
-  "estado": "in_progress",
+  "estado": "passing",
   "responsavel": "marrathomaz",
   "depende_de": [
     "ACE-02",
@@ -80,5 +80,35 @@
       "comando": "pytest tests/registry/test_socios.py::test_socios_chefe_nao_atribuido_403_e_atribuido_cadastra -q"
     }
   ],
-  "evidencia": null
+  "evidencia": {
+    "verificado_em": "2026-11-30T01:20:30Z",
+    "commit": "7b3cf255d8eb",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/registry/test_socios.py::test_contador_cadastra_socios_que_aparecem_na_ficha -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/registry/test_socios.py::test_socio_sem_nome_recusado -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/registry/test_socios.py::test_cliente_sem_socios_lista_vazia -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/registry/test_socios.py::test_socios_negados_a_outra_carteira_e_escritorio -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c5",
+        "comando": "pytest tests/registry/test_socios.py::test_socios_chefe_nao_atribuido_403_e_atribuido_cadastra -q",
+        "resultado": "ok"
+      }
+    ]
+  }
 }
