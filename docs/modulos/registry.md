@@ -72,10 +72,10 @@ Decisões em `planos/CAD-03/plan.md`. O isolamento tem duas camadas: toda consul
 | Rota | Sucesso | Recusas |
 |---|---|---|
 | `POST /clients` (`{"name", "cnpj"}`) | 201, `{"id", "name", "cnpj"}` | 401 "Entre para continuar."; 403 "Só o chefe do escritório pode fazer isso."; 422 "Informe o nome do cliente.", "O nome do cliente deve ter no máximo 255 caracteres." ou a mensagem do CNPJ; 409 "Este CNPJ já está cadastrado no seu escritório." |
-| `GET /clients` | 200, lista de `{"id", "name", "cnpj"}` | 401 |
+| `GET /clients` | 200, lista de `{"id", "name", "cnpj", "responsible"}` (ACE-03) | 401 |
 | `GET /clients/{client_id}` | 200, `{"id", "name", "cnpj"}` | 401; 403 "Atribua este cliente a você para fazer isso."; 404 "Você não tem acesso a este cliente." (corpo idêntico para inexistente e outro escritório) |
 
-O campo do responsável na lista fica para a ACE-03 (c6).
+O campo `responsible` da lista vem da ACE-03 (c6), montado pela `api/` com `access.service.responsibles_of`; ver "Carteira (ACE-03)" em `docs/modulos/access.md`. O `registry` continua sem ler `atribuicao` nem `usuario`.
 
 ## Contas bancárias do cliente (CAD-04, versão 0)
 
