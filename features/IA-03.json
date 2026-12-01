@@ -21,8 +21,8 @@
       "id": "c1",
       "descricao": "Telefone, fixo ou celular, com ou sem DDD, máscara ou +55, sai da descrição e vira [TELEFONE] (DECISIONS RF-SEG-03/A1)",
       "exemplo": {
-        "entrada": "descrições montadas pelo teste com números gerados na hora: 'TED TEL (00) 90000-0000', 'PIX 00900000000', 'PAGTO FONE +55 00 0000-0000' e 'RECARGA 0000-0000'",
-        "saida": "em cada uma: nenhuma sequência de dígitos do telefone original; '[TELEFONE]' no lugar; 'TED TEL', 'PIX', 'PAGTO FONE' e 'RECARGA' iguais ao original"
+        "entrada": "descrições montadas pelo teste com números inventados: 'PIX ENVIADO (11) 90000-0000', 'RECARGA CELULAR +55 11 90000-0000', 'PAGTO +55 (11) 3000-0000' e 'TED (11) 3000-0000'",
+        "saida": "em cada uma: nenhuma sequência de dígitos do telefone original; '[TELEFONE]' no lugar; 'PIX ENVIADO', 'RECARGA CELULAR', 'PAGTO' e 'TED' iguais ao original (todas estão em 'operacao' de preservation_lists.yaml). Onze dígitos soltos, sem máscara nem +55, continuam sendo CPF pela IA-01 c1 e ficam fora deste critério"
       }
     },
     {
@@ -45,7 +45,7 @@
       "id": "c4",
       "descricao": "CPF, CNPJ, telefone ou e-mail usados como chave Pix nunca saem em claro; qual marcador entra segue a precedência [definir RF-SEG-03/A2] decidida no plano",
       "exemplo": {
-        "entrada": "'PIX CHAVE <CPF gerado>', 'PIX CHAVE <CNPJ gerado>', 'PIX CHAVE (00) 90000-0000' e 'PIX CHAVE exemplo@exemplo.com'",
+        "entrada": "'PIX CHAVE <CPF gerado>', 'PIX CHAVE <CNPJ gerado>', 'PIX CHAVE (11) 90000-0000' e 'PIX CHAVE exemplo@exemplo.com'",
         "saida": "em cada uma: nenhuma sequência dos caracteres originais da chave e exatamente um marcador entre [CPF], [CNPJ], [TELEFONE], [EMAIL] e [CHAVE_PIX] no lugar; 'PIX CHAVE' preservado"
       }
     },
@@ -53,15 +53,15 @@
       "id": "c5",
       "descricao": "Valores, datas, horas e códigos de transação não viram telefone nem chave",
       "exemplo": {
-        "entrada": "'PAGAMENTO R$ 1.234,56 EM 12/10/2026 14:30', 'DOC 123456', 'NSU 00012345', 'BOLETO VENC 05/11' e 'TARIFA 19,50'",
-        "saida": "as cinco descrições iguais ao original, sem nenhum marcador"
+        "entrada": "'COMPRA CARTAO R$ 1.234,56', 'IOF 15/10/2026 14:30', 'DOC 123456', 'BOLETO 05/11' e 'TARIFA 19,50'",
+        "saida": "as cinco descrições iguais ao original, sem nenhum marcador (só palavras de 'operacao' e trechos sem letra, que a IA-01 já preserva)"
       }
     },
     {
       "id": "c6",
       "descricao": "A requisição enviada ao serviço de IA não contém telefone, e-mail nem chave Pix aleatória",
       "exemplo": {
-        "entrada": "classificação de três movimentações com as descrições de c1, c2 e c3, pelo gateway com provedor falso que grava a requisição",
+        "entrada": "classificação de três movimentações, uma com 'PIX ENVIADO (11) 90000-0000' (c1), uma com 'PIX ENVIADO exemplo.teste@exemplo.com' (c2) e uma com 'PIX ENVIADO CHAVE <uuid4 gerado no teste>' (c3), pelo gateway com provedor falso que grava a requisição",
         "saida": "o corpo gravado não contém nenhum dos telefones, e-mails ou chaves originais; contém [TELEFONE], [EMAIL] e [CHAVE_PIX]"
       }
     }
