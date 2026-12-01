@@ -24,14 +24,14 @@
 - **Fora do escopo:** código de produção
 - **Pronto quando:** `docker compose run --rm dev pytest tests/access/test_link_cliente.py -q` mostra só falhas esperadas
 
-## [ ] T2 · Configuração, relógio e contratos
+## [x] T2 · Configuração, relógio e contratos
 - **Critérios da ficha:** c2 (validade), c7 (relógio do app)
 - **Regra de negócio (em linguagem simples):** o prazo do link é ajustável sem mexer no código (D-06); o sistema usa um único relógio para dizer quando o link nasceu, quando vence e quando foi cancelado.
 - **Critérios de aceite:**
-  - [ ] Validade lida de `LASTRO_LINK_DIAS` (padrão 7, inteiro ≥ 1; `DECISIONS.md` ACE-05/Q2); valor inválido impede a API de subir
-  - [ ] `.env.example` documenta a variável com o valor padrão
-  - [ ] Dependência `get_clock` devolve `datetime` com fuso UTC; sobrescrevível no teste
-  - [ ] Contratos `IssuedClientLink`, `OpenedClientLink`, `InvalidClientLinkError` em `access/contracts.py` (D4)
+  - [x] Validade lida de `LASTRO_LINK_DIAS` (padrão 7, inteiro ≥ 1; `DECISIONS.md` ACE-05/Q2); valor inválido impede a API de subir
+  - [x] `.env.example` documenta a variável com o valor padrão
+  - [x] Dependência `get_clock` devolve `datetime` com fuso UTC; sobrescrevível no teste
+  - [x] Contratos `IssuedClientLink`, `OpenedClientLink`, `InvalidClientLinkError` em `access/contracts.py` (D4)
 - **Exemplos:** sem variável → 7 dias; `LASTRO_LINK_DIAS=0` → a API não sobe; `=1` → 1 dia
 - **Arquivos:** `src/lastro/core/config.py`, `src/lastro/access/contracts.py`, `src/lastro/api/routes.py` (só a dependência), `.env.example`
 - **Reaproveitar:** padrão de `invitation_hours` · **Não criar:** segundo objeto de configuração, relógio global mutável

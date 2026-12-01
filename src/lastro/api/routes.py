@@ -17,7 +17,7 @@ cancels an invitation (`/accountants/{id}/invitation`) and assigns a client
 (`/clients/{id}/assignment`). `POST /invitations/accept` is the only one without a session.
 """
 
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Request, Response, status
@@ -273,6 +273,15 @@ class AssignmentResponse(BaseModel):
 
 class SignInRequiredError(Exception):
     """A protected route was called without a session cookie."""
+
+
+def get_clock() -> datetime:
+    """FastAPI dependency: the app clock, now in UTC (ACE-05, plan D2).
+
+    The client link is created, expires and is invalidated by this clock (plan D3); tests
+    replace it with `app.dependency_overrides[get_clock]`. The database clock is not used.
+    """
+    return datetime.now(UTC)
 
 
 def _problem(status_code: int, title: str, detail: str) -> JSONResponse:
