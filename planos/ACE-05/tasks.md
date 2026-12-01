@@ -2,7 +2,7 @@
 
 **Plan:** planos/ACE-05/plan.md · **Ficha:** features/ACE-05.json
 **Ordem:** T1 → revisão humana dos testes → commit só-de-testes (anotar o hash) → T2 em diante (sessão nova, sem editar `tests/`)
-**Antes da T1:** perguntas 1 a 6 respondidas e D1 a D7 confirmadas (01/12). **T8 a T11** (riscos) só depois da confirmação de D8 a D11; cada uma repete o ciclo testes → revisão → commit só de testes → código, e a T7 roda de novo no fim.
+**Antes da T1:** perguntas 1 a 8 respondidas e D1 a D11 confirmadas (01/12). **T8, T10 e T11** só depois da aprovação de c9 a c11 no [PR #101](https://github.com/LastroLabs/lastro-lancamentos/pull/101); cada uma repete o ciclo testes → revisão → commit só de testes → código, e a T7 roda de novo no fim.
 
 ---
 
@@ -116,10 +116,10 @@
 - **Pronto quando:** os três comandos do `hx` terminam com código 0
 
 ---
-**Riscos (T8 a T11).** Só começam depois que D8 a D11 forem confirmadas. Cada uma: testes → revisão humana → commit só de testes → código; no fim, repetir a T7. Os nomes de teste abaixo são propostas; entram em `verificacao` só por PR do humano (plan, pergunta 8).
+**Riscos (T8 a T11).** D8 a D11 confirmadas em 01/12. T8, T10 e T11 provam os critérios c9, c10 e c11, que entram na ficha pelo [PR #101](https://github.com/LastroLabs/lastro-lancamentos/pull/101); os testes delas só começam depois da aprovação desses critérios. Cada uma: testes → revisão humana → commit só de testes → código; no fim, repetir a T7.
 
 ## [ ] T8 · Esconder o código do link no log de acesso
-- **Risco:** o código vai no caminho (`/api/v1/publico/{code}`, I-6) e o uvicorn grava o caminho no log (SECURITY §8)
+- **Critério da ficha:** c9 · **Risco:** o código vai no caminho (`/api/v1/publico/{code}`, I-6) e o uvicorn grava o caminho no log (SECURITY §8)
 - **Regra de negócio (em linguagem simples):** o código do link é como uma senha do cliente. O registro de acessos do servidor pode mostrar que alguém abriu um link, mas nunca qual.
 - **Critérios de aceite:**
   - [ ] `create_app` instala, uma vez só, um filtro no logger `uvicorn.access` que troca o segmento depois de `/api/v1/publico/` por `***` em `record.args[2]` (D8)
@@ -133,7 +133,7 @@
 - **Teste que prova:** `pytest tests/access/test_link_cliente.py::test_log_de_acesso_nao_mostra_codigo_do_link -q`
 
 ## [ ] T9 · Medir o custo do c1 no `hx verify`
-- **Risco:** 1000 gerações com commit podem pesar no `hx verify`
+- **Critério da ficha:** c1 · **Risco:** 1000 gerações com commit podem pesar no `hx verify`
 - **Regra de negócio (em linguagem simples):** o teste prova que os códigos não se repetem nem se parecem, sem atrasar a verificação de todos além do necessário.
 - **Critérios de aceite:**
   - [ ] O teste do c1 usa um só `TestClient` com a sessão aberta uma vez; nada de leitura do banco dentro do laço (D9)
@@ -143,31 +143,31 @@
 - **Fora do escopo:** reduzir o número de gerações (mudaria o c1)
 - **Teste que prova:** `docker compose run --rm dev pytest tests/access/test_link_cliente.py::test_link_gerado_tem_codigo_imprevisivel -q --durations=1`
 
-## [ ] T10 · Abertura recusa cliente inativo ou sem responsável
-- **Risco:** um link ainda válido abriria para um cliente desativado ou sem ninguém que o atenda
-- **Regra de negócio (em linguagem simples):** se o escritório desativou o cliente ou ele ficou sem contador responsável, o link para de funcionar e o cliente vê a mesma mensagem de link vencido, sem saber o motivo.
+## [ ] T10 · Abertura recusa cliente inativo, sem responsável ou com responsável inativo
+- **Critério da ficha:** c10 · **Risco:** um link ainda válido abriria para um cliente desativado ou sem ninguém que o atenda
+- **Regra de negócio (em linguagem simples):** se o escritório desativou o cliente, ou ele ficou sem responsável, ou o responsável foi desativado, o link para de funcionar e o cliente vê a mesma mensagem de link vencido, sem saber o motivo.
 - **Critérios de aceite:**
   - [ ] `registry.service.client_name(db, firm_id, client_id)` devolve `None` para cliente inexistente, malformado ou com `cliente.ativo = false` (D10)
   - [ ] A abertura pede o responsável por `responsible_member_ids`; sem atribuição aberta → recusa
-  - [ ] Nos dois casos: `InvalidClientLinkError`, corpo idêntico ao do c3 e sem dado do cliente
-  - [ ] Membro responsável inativo: conforme resposta à pergunta 7 do plan
-- **Exemplos:** EMP-1 com link válido; o teste marca `cliente.ativo = false` (como superusuário) → 404 "Este link não vale mais. Peça um novo ao seu contador."; EMP-3 com link válido e atribuição encerrada (`fim` preenchido) → o mesmo 404
-- **Arquivos:** `src/lastro/registry/service.py`, `src/lastro/registry/repository.py`, `src/lastro/access/service.py`; teste em `tests/access/test_link_cliente.py`
+  - [ ] Responsável com `membro.ativo = false` → recusa (pergunta 7), lendo só `membro.ativo` pelo `access/repository.py`
+  - [ ] Nos três casos: `InvalidClientLinkError`, corpo idêntico ao do c3 e sem dado do cliente, nem o nome
+- **Exemplos:** EMP-1 com link válido; o teste marca `cliente.ativo = false` (como superusuário) → 404 "Este link não vale mais. Peça um novo ao seu contador."; EMP-2 com link válido e atribuição encerrada (`fim` preenchido) → o mesmo 404; EMP-3 com link válido e contador_c desativado (`membro.ativo = false`) → o mesmo 404
+- **Arquivos:** `src/lastro/registry/service.py`, `src/lastro/registry/repository.py`, `src/lastro/access/service.py`, `src/lastro/access/repository.py`; teste em `tests/access/test_link_cliente.py`
 - **Reaproveitar:** `responsible_member_ids`, `find_client` (sem mudar a assinatura dela) · **Não criar:** coluna, migração, segunda função do `registry`
 - **Fora do escopo:** desativar cliente pela API (nenhuma ficha faz isso hoje)
 - **Teste que prova:** `pytest tests/access/test_link_cliente.py::test_abrir_link_de_cliente_inativo_ou_sem_responsavel_recusa -q`
 
 ## [ ] T11 · Limite de tentativas na rota pública
-- **Risco:** força bruta no código do link
+- **Critério da ficha:** c11 · **Risco:** força bruta no código do link
 - **Regra de negócio (em linguagem simples):** quem erra o link muitas vezes seguidas é barrado por um tempo. O cliente que abre o próprio link não é afetado.
 - **Critérios de aceite:**
-  - [ ] `LASTRO_LINK_TENTATIVAS` em `core/config.py` (inteiro ≥ 1; padrão e janela conforme a confirmação de D11; sugestão 20 por 15 min); inválido → a API não sobe; documentada no `.env.example`
+  - [ ] `LASTRO_LINK_TENTATIVAS` em `core/config.py` (inteiro ≥ 1, padrão 20; janela fixa de 15 minutos por IP, contada da primeira recusa); inválido → a API não sobe; documentada no `.env.example`
   - [ ] Limitador em `src/lastro/api/public_limit.py`, guardado em `app.state`, por `request.client.host`, com o relógio de `get_clock`
   - [ ] Só recusas do link contam; abertura válida não conta
-  - [ ] No limite: 429 RFC 9457, título "Muitas tentativas", detalhe confirmado em D11, cabeçalho `Retry-After`, sem consultar o banco (nem para código válido)
+  - [ ] No limite: 429 RFC 9457, título "Muitas tentativas", detalhe "Acesso pausado por 15 minutos depois de muitas tentativas. Espere e tente de novo, ou peça um novo link ao seu contador.", cabeçalho `Retry-After`, sem consultar o banco (nem para código válido)
   - [ ] Passada a janela, volta a responder normalmente; entradas vencidas são apagadas
   - [ ] Limitações (um processo só; IP do proxy) escritas em `docs/modulos/access.md`
-- **Exemplos:** limite 3 no teste; 3 códigos inventados → 404, 404, 404; 4.ª chamada, mesmo com o código válido de L1 → 429; relógio do app + janela + 1 s → L1 abre (200)
+- **Exemplos (c11):** IP-1 abre 20 códigos inventados → 20 × 404; IP-1 abre L1 → 429 sem chamar `buscar_link_por_hash`; IP-2 abre L1 no mesmo instante → 200; IP-1 abre L1 15 min e 1 s depois da primeira recusa → 200; IP-3 abre L1 30 vezes → 30 × 200
 - **Arquivos:** `src/lastro/api/public_limit.py` (novo), `src/lastro/api/routes.py`, `src/lastro/core/config.py`, `.env.example`, `docs/modulos/access.md`; teste em `tests/access/test_link_cliente.py`
 - **Reaproveitar:** `get_clock` (D2), `_problem` · **Não criar:** tabela, migração, dependência, leitura de `X-Forwarded-For`
 - **Fora do escopo:** limite entre processos ou réplicas; limite no proxy
