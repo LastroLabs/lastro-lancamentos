@@ -154,15 +154,24 @@ Plano em `planos/NUC-03/plan.md`. D1 a D5 confirmadas por jvsauma; P4 revista, P
 | NUC-03/R3 | **Link do cliente:** `buscar_link_por_hash` filtra o link invalidado e devolve escritório, link, cliente, competência e `expira_em`. O vencido é recusado pelo **app**, com o próprio relógio e a mesma recusa do inexistente (P5 = A), para a ACE-05 poder testar o segundo exato. A RLS isola por escritório, não por cliente: quem abre o link só vê o cliente e a competência que a função devolveu (ACE-05, c8). |
 | NUC-03/R4 | **Nunca ler `usuario` inteiro pelo ORM.** Vale para toda ficha que lê `usuario` (nome ou login de uma pessoa, responsável de um cliente, lista de contadores). O app não tem leitura de `credencial_hash` (R2), e o modelo `User` mapeia essa coluna: `db.get(User, …)`, `select(User)` ou um relacionamento que carregue `User` montam um `SELECT` com ela, e o banco recusa a consulta inteira (`permission denied for table usuario`). Ler só as colunas necessárias (`select(User.id, User.identificador_login, User.nome)`, como `access/repository.py` já faz). Gravar a senha continua permitido, com `update(User).where(User.id == …).values(credencial_hash=…)`, sem carregar o objeto e sem `RETURNING` da coluna. Recomendado: marcar a coluna em `access/models.py` com `deferred=True, deferred_raiseload=True`, para o ORM nunca carregá-la sozinho e o erro, se houver, sair no Python apontando o campo. Aprovada por caio-nascime em 26/11/2026, a partir da ACE-02/F2. |
 
-### Pendências para a ACE-05 [definir]
+### Pendências para a ACE-05 (decididas em 01/12/2026)
 
-Sem resposta, os testes da ACE-05 teriam de inventar regra (regra 12). Decidir antes do `/planejar` da ACE-05.
+Q1 e Q2 foram respondidas por camposs04 (responsável da ACE-05 e líder) em 01/12/2026, no plano `planos/ACE-05/plan.md`. A decisão está na tabela seguinte. A N1 continua valendo e virou a D3 do plano.
 
 | Referência | Pergunta | Sugestão (não é decisão) |
 |---|---|---|
-| ACE-05/Q1 | **Quem cria a competência?** O link exige `competencia_id`, a DB-03 só cria a tabela e nenhuma ficha grava a linha. Opções: (a) gerar o link cria a competência se ela não existir; (b) outra ficha cria; (c) só semente de teste, o que deixa o fluxo real sem caminho. [definir] | (a): é o único caminho que não pede ficha nova. |
-| ACE-05/Q2 | **Onde se configura a validade do link?** A D-06 diz "configurável" e o RF-SEG-01 diz "[definir]"; o c2(2) da ACE-05 pede "validade configurada para 1 dia". Opções: variável de ambiente, configuração por escritório ou parâmetro da rota. [definir] | Variável de ambiente com padrão de 7 dias: é a mais simples, e a D-06 é provisória. |
+| ACE-05/Q1 | **Quem cria a competência?** O link exige `competencia_id`, a DB-03 só cria a tabela e nenhuma ficha grava a linha. Opções: (a) gerar o link cria a competência se ela não existir; (b) outra ficha cria; (c) só semente de teste, o que deixa o fluxo real sem caminho. **Decidida: (a)**, ver abaixo. | (a): é o único caminho que não pede ficha nova. |
+| ACE-05/Q2 | **Onde se configura a validade do link?** A D-06 diz "configurável" e o RF-SEG-01 diz "[definir]"; o c2(2) da ACE-05 pede "validade configurada para 1 dia". Opções: variável de ambiente, configuração por escritório ou parâmetro da rota. **Decidida: variável de ambiente**, ver abaixo. | Variável de ambiente com padrão de 7 dias: é a mais simples, e a D-06 é provisória. |
 | ACE-05/N1 | **Nota para o plano (não é pergunta):** `link_cliente.criado_em` tem `now()` do banco como padrão e a `0004` exige `expira_em > criado_em`. Se o app calcular `expira_em` com o próprio relógio, um teste que atrase esse relógio na geração quebra a restrição, e "exatamente 7 dias após a geração" deixa de ser exato. O app deve gravar também `criado_em` e fazer `expira_em = criado_em + validade`, os dois do mesmo relógio. | — |
+
+### Decisões para a ACE-05
+
+Decididas por camposs04 (responsável da ACE-05 e líder) em 01/12/2026, em resposta às perguntas 1 e 2 de `planos/ACE-05/plan.md`.
+
+| Referência | Decisão e alcance |
+|---|---|
+| ACE-05/Q1 | **Gerar o link cria a competência do mês se ela ainda não existir.** Se o índice único `uq_competencia_escritorio_id_cliente_id_mes` (cliente + mês) já tiver a linha, usa-se a competência existente e o seu `id`, sem erro. Nenhuma ficha nova. A competência entra e sai como `"MM/AAAA"`; inválida → 422 (P-13) "Informe a competência no formato MM/AAAA.". Critérios c1, c2, c6 e c8 da ACE-05. |
+| ACE-05/Q2 | **A validade do link vem da variável de ambiente `LASTRO_LINK_DIAS`**, lida em `core/config.py`, com padrão 7 (D-06) e inteiro ≥ 1, no mesmo molde de `LASTRO_CONVITE_HORAS`. Valor inválido impede a API de subir. Documentada no `.env.example`. Critério c2 da ACE-05. |
 
 ### Decisões para a ACE-02
 
