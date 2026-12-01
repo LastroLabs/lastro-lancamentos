@@ -1262,6 +1262,17 @@ def _desfazer_branch(branch: str, raiz: Path) -> bool:
     return codigo == 0
 
 
+def _exigir_pasta_progress(raiz: Path, id_: str) -> None:
+    """Issue #81: aborta com erro padronizado se progress/ existe e não é diretório."""
+    pasta = raiz / "progress"
+    if pasta.exists() and not pasta.is_dir():
+        raise HarnessErro(
+            "progress/ existe, mas é um arquivo, não um diretório",
+            f"o hx feature start precisa criar progress/{id_}.md dentro do diretório progress/",
+            "renomeie ou remova o arquivo progress e rode o comando de novo",
+        )
+
+
 def cmd_feature_start(args: argparse.Namespace, raiz: Path) -> int:
     """Valida (barato → caro, rede por último), confirma a branch, cria o progress e a ficha in_progress."""
     id_ = args.id
@@ -1276,6 +1287,7 @@ def cmd_feature_start(args: argparse.Namespace, raiz: Path) -> int:
     _exigir_responsavel(ficha, id_, raiz)
     _exigir_estado_iniciavel(ficha, id_)
     _exigir_dependencias_prontas(ficha, id_, fichas)
+    _exigir_pasta_progress(raiz, id_)
     progress = raiz / "progress" / f"{id_}.md"
     template = None if progress.exists() else _ler_template_do_progress(raiz)
     _exigir_sem_wip(raiz)
