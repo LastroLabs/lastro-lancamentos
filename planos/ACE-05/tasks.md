@@ -91,15 +91,15 @@
 - **Decisões relacionadas:** D2, D3, D6, resposta 3
 - **Pronto quando:** T6 pronta e `pytest tests/access/test_link_cliente.py -q -k "sete_dias or um_segundo or configurada or mesma_recusa or funcao_do_banco or proprio_cliente"` passa
 
-## [ ] T6 · Rotas, handlers, OpenAPI e docs
+## [x] T6 · Rotas, handlers, OpenAPI e docs
 - **Critérios da ficha:** c1 a c8 (pela API)
 - **Regra de negócio (em linguagem simples):** as três ações viram endereços da API; as recusas saem no padrão de erro do projeto (RFC 9457) com o texto da ficha.
 - **Critérios de aceite:**
-  - [ ] `POST /api/v1/clients/{client_id}/links`, `DELETE /api/v1/clients/{client_id}/links/{link_id}`, `GET /api/v1/publico/{code}` (D4, I-6)
-  - [ ] Handler de `InvalidClientLinkError`: 404, título "Link inválido", detalhe "Este link não vale mais. Peça um novo ao seu contador."
-  - [ ] Rotas pegam membro e escritório da sessão, nunca do corpo; a pública não exige cookie
-  - [ ] OpenAPI exportado de novo se o front o consome (`api/export_openapi.py`, `tests/web/test_web_foundation.py`)
-  - [ ] `ARCHITECTURE.md` §6 (contratos access → api e `registry.client_name`), `docs/modulos/access.md` (seção do link; trocar "pendências" Q1/Q2 pelas decisões) e `docs/modulos/registry.md` (`client_name`); `.env.example` com `LASTRO_LINK_DIAS`
+  - [x] `POST /api/v1/clients/{client_id}/links`, `DELETE /api/v1/clients/{client_id}/links/{link_id}`, `GET /api/v1/publico/{code}` (D4, I-6)
+  - [x] Handler de `InvalidClientLinkError`: 404, título "Link inválido", detalhe "Este link não vale mais. Peça um novo ao seu contador."
+  - [x] Rotas pegam membro e escritório da sessão, nunca do corpo; a pública não exige cookie
+  - [x] OpenAPI exportado de novo se o front o consome (`api/export_openapi.py`, `tests/web/test_web_foundation.py`)
+  - [x] `ARCHITECTURE.md` §6 (contratos access → api e `registry.client_name`), `docs/modulos/access.md` (seção do link; trocar "pendências" Q1/Q2 pelas decisões) e `docs/modulos/registry.md` (`client_name`); `.env.example` com `LASTRO_LINK_DIAS`
 - **Arquivos:** `src/lastro/api/routes.py`, `src/lastro/api/app.py`, `ARCHITECTURE.md`, `docs/modulos/access.md`, `docs/modulos/registry.md`, OpenAPI gerado
 - **Reaproveitar:** `_problem`, `_client_not_found`, `_client_not_assigned`, `require_signed_in_member`, `_membership` · **Não criar:** mensagem nova para 403/404 de cliente
 - **Fora do escopo:** tela do cliente e do contador (front)

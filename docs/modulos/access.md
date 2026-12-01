@@ -125,8 +125,8 @@ Decisões em `planos/DB-03/plan.md`.
 - O link aponta para uma competência do mesmo cliente e é criado por um membro do mesmo escritório.
 - `expira_em` depois de `criado_em`; `revogado_em` vazio ou não anterior a `criado_em`.
 
-**Fica para a ACE-05:** conferir que quem cria o link é o responsável ativo (P-09) e calcular
-`expira_em` (prazo da D-06; sem valor padrão no banco).
+**Feito na ACE-05:** só o responsável ativo cria o link (P-09), e o app calcula `criado_em` e
+`expira_em` com o próprio relógio (prazo da D-06). Ver "Link do cliente (ACE-05)".
 
 **Feito na NUC-03:** a RLS destas tabelas e a busca do link pelo `hash_token` sem escritório
 (`buscar_link_por_hash`, migração `0006`). Ver a seção abaixo.
@@ -167,8 +167,8 @@ NUC-03 e quem usa a função.
 - A RLS isola por **escritório, não por cliente**. Depois de `use_firm`, o banco mostra todos os
   clientes daquele escritório. Filtre sempre pelo `cliente_id` e pelo `competencia_id` que a função
   devolveu, e ignore qualquer identificador vindo da requisição (ACE-05, c8).
-- Pendências antes do plano da ACE-05: quem cria a competência e onde se configura a validade
-  (`DECISIONS.md`, seção 10, Q1 e Q2).
+- Quem cria a competência e onde se configura a validade foram decididos em 01/12/2026
+  (`DECISIONS.md`, seção 10, ACE-05/Q1 e Q2). Ver "Link do cliente (ACE-05)" no fim.
 
 **Armadilhas:**
 - **Tabela nova com `escritorio_id`** precisa, na própria migração, de `ENABLE` e `FORCE ROW LEVEL
@@ -221,3 +221,46 @@ Aceite: ordem convite e usuário → tamanho da senha → `UPDATE convite ... WH
 não atualiza nada e recebe a recusa do convite. O convite é achado só por
 `buscar_convite_por_hash`. Contratos novos (versão 0): `TeamMember`, `IssuedInvitation`,
 `Responsible`, `PersonStatus` e os erros em `access/contracts.py`; `registry.service.client_exists`.
+
+## Link do cliente (ACE-05)
+
+Decisões em `planos/ACE-05/plan.md` (D1 a D7) e em `DECISIONS.md`, seção 10 (ACE-05/Q1, Q2 e N1).
+O responsável ativo pelo cliente (contador ou chefe atribuído) gera um link para uma competência e
+pode invalidá-lo. O cliente final abre o link sem login.
+
+| Rota | O que faz | Resposta |
+|---|---|---|
+| `POST /api/v1/clients/{id}/links` | Gera um link para `{"period": "MM/AAAA"}` | 201 com `id`, `code`, `period` (`"MM/AAAA"`) e `expires_at` |
+| `DELETE /api/v1/clients/{id}/links/{link_id}` | Invalida o link agora | 204, também quando já estava invalidado ou vencido |
+| `GET /api/v1/publico/{code}` | Sem sessão: abre o link | 200 com `client_name`, `period` e `expires_at`; nunca CNPJ nem id |
+
+**Como funciona:**
+- **Código:** `secrets.token_urlsafe(32)`, 43 caracteres, só na resposta que o cria. O banco
+  guarda o SHA-256 em `link_cliente.hash_token` (D1).
+- **Validade:** `LASTRO_LINK_DIAS` em `core/config.py` (padrão 7, inteiro ≥ 1; valor inválido impede
+  a API de subir). `criado_em`, `expira_em = criado_em + validade` e `revogado_em` vêm do relógio
+  do app (`api.routes.get_clock`, D2 e D3), não do `now()` do banco. Vencido é `agora > expira_em`:
+  no segundo exato ainda vale.
+- **Competência:** gerar cria a linha de `competencia` do mês, se faltar; se já existe (índice único
+  de cliente e mês, também em corrida), usa a existente (ACE-05/Q1).
+- **Links coexistem:** gerar outro link da mesma competência não invalida o anterior; invalidar é
+  sempre explícito.
+- **Abrir:** só por `buscar_link_por_hash`; com o resultado, `use_firm` com o escritório devolvido e
+  leitura só do cliente (nome por `registry.client_name`) e da competência devolvidos. Query e
+  corpo da requisição são ignorados (D6, c8).
+
+| Situação | Status e `detail` |
+|---|---|
+| Cliente inexistente, malformado, de outro escritório ou de outra carteira | 404 "Você não tem acesso a este cliente." |
+| Chefe do mesmo escritório que não é o responsável | 403 "Atribua este cliente a você para fazer isso." |
+| Competência fora de `MM/AAAA` (checada depois do acesso) | 422 "Informe a competência no formato MM/AAAA." |
+| Invalidar link inexistente, malformado ou de outro cliente | 404 "Você não tem acesso a este cliente." |
+| Abrir link inexistente, invalidado ou vencido | 404 "Link inválido" / "Este link não vale mais. Peça um novo ao seu contador." (corpo igual nos três) |
+
+Contratos novos (versão 0): `IssuedClientLink`, `OpenedClientLink`, `InvalidClientLinkError` em
+`access/contracts.py`; `issue_client_link`, `revoke_client_link`, `open_client_link` em
+`access/service.py`; `registry.service.client_name`.
+
+**Riscos em aberto (T8 a T11 do plano, critérios c9 a c11 no PR #101):** o código do link vai no
+caminho e aparece no log de acesso do uvicorn (D8); a abertura ainda não confere cliente ativo nem
+responsável ativo (D10); não há limite de tentativas na rota pública (D11).
