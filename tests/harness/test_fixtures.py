@@ -818,6 +818,7 @@ def test_check_com_subpasta_arquivo_mostra_bloco_de_erro(tmp_path, capsys, subpa
 
     _assert_erro_subpasta_e_arquivo(codigo, out, err, subpasta)
     assert "ausente:" not in err and "a mais:" not in err, f"diagnóstico de divergência no lugar do bloco:\n{err}"
+    assert alvo.is_file() and alvo.read_text() == "nao sou pasta\n", "o arquivo da subpasta foi alterado"
     depois = {p.relative_to(tmp_path): p.read_bytes() for p in (tmp_path / PASTA).rglob("*") if p.is_file()}
     assert depois == antes, "o --check alterou a pasta"
 
