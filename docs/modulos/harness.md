@@ -21,12 +21,12 @@ A suíte completa caiu de ~22 min para poucos minutos sem tirar teste (`planos/p
 
 | Comando | O que faz | Origem |
 |---|---|---|
-| `hx state [--estado E]... [--atencao]` | Painel das fichas. `--estado` filtra e pode repetir; `--atencao` mostra só `blocked` e `regressed`. | `tools/harness.py:1474`, `:1477`, `:1483`, `:539`, `:563` |
-| `hx check-clean` | Procura dado real e segredo; relata arquivo, linha e tipo, nunca o valor. | `tools/harness.py:1489`, `:800` |
-| `hx verify` | Roda `ruff check .` e `pytest -q` no container Docker; os dois rodam mesmo que o primeiro falhe. Pytest sem teste coletado (código 5) conta como falha. | `tools/harness.py:1492`, `:820-821`, `:869` |
-| `hx feature verify <ID>` | Roda os comandos de `verificacao` da ficha e grava estado e evidência. Só verifica fichas `in_progress`, `regressed` ou `passing`. | `tools/harness.py:1497`, `:909`, `:991` |
-| `hx feature start <ID> [--sem-branch]` | Abre a feature: valida, pergunta se cria a branch a partir de `origin/developer`, cria o progress e passa a ficha a `in_progress`. Só inicia fichas `not_started` ou `regressed`, com todas as dependências `passing`. A identidade vem de `HX_USUARIO` ou de `git config user.name`. | `tools/harness.py:1502`, `:1507`, `:1062-1063`, `:1087-1088`, `:1118`, `:1142`, `:1265`, `:1329` |
-| `hx fixtures build [--semente N] [--check]` | Gera `fixtures/` a partir da semente. Sem `--check`, apaga de `fixtures/` o que o gerador não produz, menos `.gitkeep`. Com `--check`, só compara com o disco e não grava nada. | `tools/harness.py:1517`, `:1529`, `:1533`, `:1369`, `:1439`, `:1448` |
+| `hx state [--estado E]... [--atencao]` | Painel das fichas. `--estado` filtra e pode repetir; `--atencao` mostra só `blocked` e `regressed`. | `tools/harness.py:1481`, `:1484`, `:1490`, `:539`, `:563` |
+| `hx check-clean` | Procura dado real e segredo; relata arquivo, linha e tipo, nunca o valor. | `tools/harness.py:1496`, `:800` |
+| `hx verify` | Roda `ruff check .` e `pytest -q` no container Docker; os dois rodam mesmo que o primeiro falhe. Pytest sem teste coletado (código 5) conta como falha. | `tools/harness.py:1499`, `:820-821`, `:869` |
+| `hx feature verify <ID>` | Roda os comandos de `verificacao` da ficha e grava estado e evidência. Só verifica fichas `in_progress`, `regressed` ou `passing`. | `tools/harness.py:1504`, `:909`, `:991` |
+| `hx feature start <ID> [--sem-branch]` | Abre a feature: valida, pergunta se cria a branch a partir de `origin/developer`, cria o progress e passa a ficha a `in_progress`. Só inicia fichas `not_started` ou `regressed`, com todas as dependências `passing`. A identidade vem de `HX_USUARIO` ou de `git config user.name`. | `tools/harness.py:1509`, `:1514`, `:1062-1063`, `:1087-1088`, `:1118`, `:1142`, `:1265`, `:1329` |
+| `hx fixtures build [--semente N] [--check]` | Gera `fixtures/` a partir da semente. Sem `--check`, apaga de `fixtures/` o que o gerador não produz, menos `.gitkeep`. Com `--check`, só compara com o disco e não grava nada. | `tools/harness.py:1524`, `:1536`, `:1540`, `:1369`, `:1445`, `:1455` |
 
 ## Ficha (`features/<ID>.json`)
 
@@ -64,7 +64,7 @@ Formato do c6, o que a CAD-05 e a IA-02 leem:
 - **`cadastro.json`:** `semente` e `escritorios`. Cada escritório tem `id`, `usuarios` e `clientes`. Cada cliente tem `id`, `nome`, `responsavel`, `socios`, `plano`, `plano_txt` e `contas_bancarias` (`banco`, `apelido`, `ofx` e `gabarito`). Não traz CNPJ nem movimentações (`_cadastro` em `tools/fixtures_sinteticas.py`). No `plano`, cada conta tem `codigo` (com pontos, ex.: `1.1.01`), `classificacao` (o código sem pontos, ex.: `1101`), `reduzido` (7 dígitos entre `0000001` e `9999999`, único no cliente; `0000000` é recusado pela CAD-02), `nome`, `tipo` (`S` grupo, `A` analítica) e `transitoria`. O plano tem 10 grupos e 13 analíticas, com os grupos antes das contas abaixo deles; a transitória é a analítica `9.9.99` (`9999`), abaixo de `9` e `9.9` (`PLANO_BASE` em `tools/fixtures_sinteticas.py`). Só analíticas aparecem como `conta_correta` no gabarito.
 - **Gabarito:** `cliente`, `banco`, `apelido`, `saldo_inicial_centavos`, `saldo_final_centavos` e `movimentacoes` (`_gabarito` em `tools/fixtures_sinteticas.py`). Cada movimentação tem `data`, `valor_centavos`, `descricao`, `id_transacao` e `conta_correta` (`_movimentacoes` no mesmo arquivo).
 
-`cnpjs_dos_clientes(semente)` devolve o CNPJ válido de cada cliente (id → CNPJ sem máscara), e o primeiro é alfanumérico. Esses CNPJs só existem em tempo de execução e nunca são gravados em arquivo (`tools/fixtures_sinteticas.py:11-12`, `:150-170`).
+`cnpjs_dos_clientes(semente)` devolve o CNPJ válido de cada cliente (id → CNPJ sem máscara), e o primeiro é alfanumérico. Esses CNPJs só existem em tempo de execução e nunca são gravados em arquivo (`tools/fixtures_sinteticas.py:11-12`, `:193-213`).
 
 Nos testes, a fixture de sessão `synthetic_fixtures_dir` grava numa pasta temporária os mesmos bytes da semente padrão (`tests/conftest.py:25-37`).
 
@@ -73,8 +73,8 @@ Nos testes, a fixture de sessão `synthetic_fixtures_dir` grava numa pasta tempo
 | Código | Quando | Origem |
 |---|---|---|
 | 0 | Deu certo. | `tools/harness.py:11` |
-| 1 | Falha esperada: teste vermelho, achado do `check-clean`, `fixtures/` fora de dia no `--check`. | `tools/harness.py:11`, `:812`, `:1448-1455` |
-| 2 | Erro de uso (o argparse aborta com 2) ou de ambiente (`HarnessErro`). | `tools/harness.py:11`, `:1544`, `:1547-1549` |
+| 1 | Falha esperada: teste vermelho, achado do `check-clean`, `fixtures/` fora de dia no `--check`. | `tools/harness.py:11`, `:812`, `:1455-1463` |
+| 2 | Erro de uso (o argparse aborta com 2) ou de ambiente (`HarnessErro`), como `fixtures` existir como arquivo (em `fixtures build` e `--check`; [#59](https://github.com/LastroLabs/lastro-lancamentos/issues/59), `docs/decisoes/DECISIONS.md` §13). | `tools/harness.py:11`, `:1551`, `:1554-1556`, `:1390-1397`, `:1451` |
 
 Todo erro de negócio sai em stderr, em três linhas (`tools/harness.py:33-47`):
 
@@ -84,4 +84,4 @@ MOTIVO: por que aconteceu
 CORREÇÃO: o que fazer
 ```
 
-Só o bloco `if __name__ == "__main__"` chama `sys.exit`; `main()` devolve o código, o que permite testar (`tools/harness.py:12`, `:1541-1555`).
+Só o bloco `if __name__ == "__main__"` chama `sys.exit`; `main()` devolve o código, o que permite testar (`tools/harness.py:12`, `:1548-1562`).

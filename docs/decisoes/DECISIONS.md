@@ -245,3 +245,12 @@ A suíte completa leva ~22 min no Docker Desktop do Windows (medição de base d
 | `tests/harness/test_xdist_conftest.py` | novo | teste do gancho `pytest_xdist_auto_num_workers` e do grupo `xdist_group`, pedido na revisão do PR #95 |
 
 Não mudam e servem de termômetro: `fresh_database`, `run_alembic_upgrade`, os testes que sobem e descem migrações no próprio corpo (`test_identity_schema.py`, `test_period_link_schema.py` c4, `test_registry_schema.py` c4, `tests/core/test_migracoes.py`) e as fixtures `database_at_db02` e `database_at_db04` da DB-04 (PR #92), que continuam rodando o alembic.
+
+## 13. Código de saída do `hx fixtures build` quando `fixtures` é arquivo (#59) — 30/11/2026
+
+Mudança no contrato v0 do harness (`docs/modulos/harness.md`, "Códigos de saída e erros"), feita pelo PR #79. Antes, com `fixtures` existindo na raiz como arquivo, o `hx fixtures build` quebrava com `FileExistsError` (traceback, processo sai com 1), e o `hx fixtures build --check` saía com 1 dizendo que a pasta não estava em dia, com a correção de rodar `hx fixtures build`, justamente o comando que quebra. Comportamento conferido sobre a `developer` em `e5b7585`.
+
+| # | Data | Status | Decisão | Por quê | Afeta |
+|---|---|---|---|---|---|
+| H1 | 2026-11-30 | assumida | Com `fixtures` como arquivo, `hx fixtures build` e `hx fixtures build --check` saem com **2** e o bloco ERRO/MOTIVO/CORREÇÃO ("renomeie ou remova o arquivo fixtures"), antes de gerar qualquer arquivo e sem alterar o arquivo `fixtures`. Os outros casos do `--check` (arquivo alterado, ausente ou a mais) continuam com 1. | É erro de ambiente (`HarnessErro`), que a tabela do contrato já reserva ao código 2; o 1 do `--check` dava o diagnóstico e a correção errados. | HAR-03 |
+| H2 | 2026-11-30 | assumida | **O registro aqui substitui a issue `contrato:` (regra 11) para esta mudança.** A #59 é a issue de referência. | Alternativa aceita na revisão do PR #79. Nenhum workflow em `.github/` nem script do repositório chama `fixtures build` (busca por "fixtures build" em `.github/`, `tools/hx`, `tools/hx.ps1` e nos `*.yml`, `*.yaml` e `*.sh` do repositório em 30/11/2026: só aparece em documentação, planos e progress). | HAR-03 |
