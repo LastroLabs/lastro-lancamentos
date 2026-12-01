@@ -106,13 +106,13 @@
 - **Decisões relacionadas:** D4, resposta 6
 - **Pronto quando:** `docker compose run --rm dev pytest tests/access/test_link_cliente.py -q` passa inteiro
 
-## [ ] T7 · Verificação final
+## [x] T7 · Verificação final
 - **Critérios de aceite:**
-  - [ ] `git diff <hash-dos-testes> -- tests/` vazio
-  - [ ] `ruff check .` limpo
-  - [ ] `hx check-clean` e `hx verify` em OK
-  - [ ] `hx feature verify ACE-05` grava `passing`
-  - [ ] `progress/ACE-05.md` atualizado; riscos fora do escopo (log do caminho, abertura sem conferir responsável) registrados
+  - [x] `git diff <hash-dos-testes> -- tests/` vazio
+  - [x] `ruff check .` limpo
+  - [x] `hx check-clean` e `hx verify` em OK
+  - [ ] `hx feature verify ACE-05` grava `passing` (adiado para a T7 final, depois de T8 a T11; ver `progress/ACE-05.md`)
+  - [x] `progress/ACE-05.md` atualizado; riscos fora do escopo (log do caminho, abertura sem conferir responsável) registrados
 - **Pronto quando:** os três comandos do `hx` terminam com código 0
 
 ---
