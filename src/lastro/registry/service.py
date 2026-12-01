@@ -1,12 +1,13 @@
-"""Public interface of the registry module (CAD-01, CAD-02, CAD-03; RF-CAD-01, RF-CAD-03, RF-AUT-03).
+"""Public interface of the registry module (CAD-01, CAD-02, CAD-03, CAD-07).
 
-CNPJ validation is a pure function. Client registration, list and opening take the database
-session and the `Membership` of the session (built by `api/` from the signed-in member); the
-list and the opening also take a function that finds the active responsible member of each
-client. This module never imports `access` (plan CAD-03, D3). Access follows the rule of
-`lastro.core.service` (NUC-02, P-09).
+CNPJ validation and chart-of-accounts reading are pure functions. Client and partner
+operations take the database session and the `Membership` of the session (built by `api/`
+from the signed-in member); reads and writes scoped to a client also take a function that
+finds the active responsible member of each client. This module never imports `access`
+(plan CAD-03, D3; plan CAD-07, D1). Access follows `lastro.core.service` (NUC-02, P-09).
 """
 
+import unicodedata
 from collections.abc import Awaitable, Callable, Sequence
 from pathlib import Path
 from uuid import UUID
@@ -29,6 +30,7 @@ from lastro.registry.cnpj import _validate_cnpj
 from lastro.registry.contracts import (
     BankAccountSummary,
     ChartOfAccountsResult,
+    ClientDetail,
     ClientNotAssignedError,
     ClientNotFoundError,
     ClientSummary,
@@ -38,12 +40,17 @@ from lastro.registry.contracts import (
     InvalidBankAccountDataError,
     InvalidClientDataError,
     ManagerOnlyError,
+    PartnerSummary,
 )
 
 NAME_MAX_LENGTH = 255
 EMPTY_NAME_MESSAGE = "Informe o nome do cliente."
 LONG_NAME_MESSAGE = (
     f"O nome do cliente deve ter no máximo {NAME_MAX_LENGTH} caracteres."
+)
+EMPTY_PARTNER_NAME_MESSAGE = "Informe o nome do sócio."
+LONG_PARTNER_NAME_MESSAGE = (
+    f"O nome do sócio deve ter no máximo {NAME_MAX_LENGTH} caracteres."
 )
 
 # (db, firm_id, client_ids) -> {client_id: active responsible member_id or None}
@@ -164,8 +171,8 @@ async def get_client(
     membership: Membership,
     client_id: str,
     find_responsibles: FindResponsibles,
-) -> ClientSummary:
-    """Open one client, if the access rule allows it (P-01, P-09).
+) -> ClientDetail:
+    """Open one client sheet with its active partners, if access allows (P-01, P-09, CAD-07).
 
     A malformed id, a missing client and a client of another firm all raise the same
     `ClientNotFoundError`, so nobody learns that a client of another firm exists.
@@ -177,32 +184,98 @@ async def get_client(
         find_responsibles: finds the active responsible member of each client.
 
     Returns:
-        The client.
+        The client sheet including its active partners.
 
     Raises:
         ClientNotFoundError: missing, malformed or of another firm, or not visible.
         ClientNotAssignedError: manager of the same firm who is not the responsible.
     """
-    try:
-        parsed_id = UUID(client_id)
-    except ValueError as error:
-        raise ClientNotFoundError from error
-    firm_id = _firm_id(membership)
-    row = None
-    if firm_id is not None:
-        row = await repository.find_client(db, firm_id, parsed_id)
-    scope = None
-    if row is not None:
-        key = str(row.client_id)
-        responsibles = await find_responsibles(db, str(firm_id), [key])
-        scope = ClientScope(key, str(firm_id), responsibles.get(key))
+    firm_id, row = await _require_client_access(
+        db, membership, client_id, find_responsibles
+    )
+    partners = await repository.list_partners(db, firm_id, row.client_id)
+    return ClientDetail(
+        client_id=str(row.client_id),
+        name=row.name,
+        cnpj=row.cnpj,
+        partners=tuple(_partner_summary(partner) for partner in partners),
+    )
 
-    decision = decide_access(membership, Action.ACCESS, scope)
-    if decision is AccessDecision.NOT_ASSIGNED:
-        raise ClientNotAssignedError
-    if decision is not AccessDecision.ALLOWED or row is None:
-        raise ClientNotFoundError
-    return _summary(row)
+
+async def list_partners(
+    db: AsyncSession,
+    membership: Membership,
+    client_id: str,
+    find_responsibles: FindResponsibles,
+) -> list[PartnerSummary]:
+    """Active partners of one client, if the access rule allows it (CAD-07, P-01, P-09).
+
+    Args:
+        db: database session; nothing is written.
+        membership: membership of the session.
+        client_id: id from the address.
+        find_responsibles: finds the active responsible member of each client.
+
+    Returns:
+        The active partners of the client, ordered by name and then by id.
+
+    Raises:
+        ClientNotFoundError: missing, malformed or of another firm, or not visible.
+        ClientNotAssignedError: manager of the same firm who is not the responsible.
+    """
+    firm_id, row = await _require_client_access(
+        db, membership, client_id, find_responsibles
+    )
+    partners = await repository.list_partners(db, firm_id, row.client_id)
+    return [_partner_summary(partner) for partner in partners]
+
+
+async def register_partner(
+    db: AsyncSession,
+    membership: Membership,
+    client_id: str,
+    name: str,
+    find_responsibles: FindResponsibles,
+) -> PartnerSummary:
+    """Register a partner for one client (CAD-07, P-09).
+
+    Access is checked before validating `name`, so an unassigned manager receives
+    `ClientNotAssignedError` even when sending an empty name.
+
+    Args:
+        db: database session; committed only when the partner is stored.
+        membership: membership of the session.
+        client_id: id from the address.
+        name: partner name typed by the responsible member.
+        find_responsibles: finds the active responsible member of each client.
+
+    Returns:
+        The stored partner.
+
+    Raises:
+        ClientNotFoundError: missing, malformed or of another firm, or not visible.
+        ClientNotAssignedError: manager of the same firm who is not the responsible.
+        InvalidClientDataError: empty or too long partner name.
+    """
+    firm_id, row = await _require_client_access(
+        db, membership, client_id, find_responsibles
+    )
+    clean_name = name.strip()
+    if not clean_name:
+        raise InvalidClientDataError(EMPTY_PARTNER_NAME_MESSAGE)
+    if len(clean_name) > NAME_MAX_LENGTH:
+        raise InvalidClientDataError(LONG_PARTNER_NAME_MESSAGE)
+    normalized_name = _normalize_partner_name(clean_name)
+
+    try:
+        partner = await repository.insert_partner(
+            db, firm_id, row.client_id, clean_name, normalized_name
+        )
+        await db.commit()
+    except BaseException:
+        await db.rollback()
+        raise
+    return _partner_summary(partner)
 
 
 async def client_exists(db: AsyncSession, firm_id: str, client_id: str) -> bool:
@@ -223,6 +296,35 @@ async def client_exists(db: AsyncSession, firm_id: str, client_id: str) -> bool:
     return await repository.find_client(db, UUID(firm_id), parsed_id) is not None
 
 
+async def _require_client_access(
+    db: AsyncSession,
+    membership: Membership,
+    client_id: str,
+    find_responsibles: FindResponsibles,
+) -> tuple[UUID, repository.ClientRow]:
+    """Validate client id, load client in the member's firm and enforce `Action.ACCESS`."""
+    try:
+        parsed_id = UUID(client_id)
+    except ValueError as error:
+        raise ClientNotFoundError from error
+    firm_id = _firm_id(membership)
+    row = None
+    if firm_id is not None:
+        row = await repository.find_client(db, firm_id, parsed_id)
+    scope = None
+    if row is not None:
+        key = str(row.client_id)
+        responsibles = await find_responsibles(db, str(firm_id), [key])
+        scope = ClientScope(key, str(firm_id), responsibles.get(key))
+
+    decision = decide_access(membership, Action.ACCESS, scope)
+    if decision is AccessDecision.NOT_ASSIGNED:
+        raise ClientNotAssignedError
+    if decision is not AccessDecision.ALLOWED or row is None or firm_id is None:
+        raise ClientNotFoundError
+    return firm_id, row
+
+
 async def _own_client(
     db: AsyncSession,
     membership: Membership,
@@ -230,10 +332,10 @@ async def _own_client(
     find_responsibles: FindResponsibles,
 ) -> tuple[UUID, UUID]:
     """Firm and client ids after the access rule allowed it (plan CAD-04, D1)."""
-    summary = await get_client(db, membership, client_id, find_responsibles)
-    firm_id = _firm_id(membership)
-    assert firm_id is not None  # get_client raised otherwise
-    return firm_id, UUID(summary.client_id)
+    firm_id, row = await _require_client_access(
+        db, membership, client_id, find_responsibles
+    )
+    return firm_id, row.client_id
 
 
 async def add_bank_account(
@@ -406,5 +508,18 @@ def _firm_id(membership: Membership) -> UUID | None:
     return UUID(membership.firm_id)
 
 
+def _normalize_partner_name(name: str) -> str:
+    """Uppercase without diacritics and collapsed internal whitespace (plan CAD-07, D3)."""
+    decomposed = unicodedata.normalize("NFKD", name.upper())
+    without_marks = "".join(
+        char for char in decomposed if not unicodedata.combining(char)
+    )
+    return " ".join(without_marks.split())
+
+
 def _summary(row: repository.ClientRow) -> ClientSummary:
     return ClientSummary(client_id=str(row.client_id), name=row.name, cnpj=row.cnpj)
+
+
+def _partner_summary(row: repository.PartnerRow) -> PartnerSummary:
+    return PartnerSummary(partner_id=str(row.partner_id), name=row.name)

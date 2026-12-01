@@ -86,7 +86,8 @@ export interface paths {
         };
         /**
          * Get Client
-         * @description Open one client; missing or of another firm: the same 404 (CAD-03, c3; P-01).
+         * @description Open one client sheet with its partners; missing or of another firm: the same 404
+         *     (CAD-03, c3; CAD-07, c1, c3; P-01).
          */
         get: operations["get_client_api_v1_clients__client_id__get"];
         put?: never;
@@ -163,6 +164,31 @@ export interface paths {
          * @description Change nickname and months of use of an account; there is no delete (CAD-04, c7).
          */
         patch: operations["update_bank_account_api_v1_clients__client_id__bank_accounts__account_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/clients/{client_id}/partners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Partners
+         * @description List active partners of one client (CAD-07, c1, c3, c4, c5; P-01, P-09).
+         */
+        get: operations["list_partners_api_v1_clients__client_id__partners_get"];
+        put?: never;
+        /**
+         * Register Partner
+         * @description Register a partner for one client; access is checked before validating the name
+         *     (CAD-07, c1, c2, c4, c5; P-01, P-09).
+         */
+        post: operations["register_partner_api_v1_clients__client_id__partners_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/health": {
@@ -324,6 +350,20 @@ export interface components {
             nickname: string;
         };
         /**
+         * ClientDetailResponse
+         * @description Client sheet including its active partners (plan CAD-07, D5).
+         */
+        ClientDetailResponse: {
+            /** Cnpj */
+            cnpj: string;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Partners */
+            partners: components["schemas"]["PartnerResponse"][];
+        };
+        /**
          * ClientRequest
          * @description Name and CNPJ typed by the manager. Emptiness and format are checked by the registry,
          *     so the user gets the message of the ficha, not a validation text in English.
@@ -405,6 +445,25 @@ export interface components {
         MessageResponse: {
             /** Message */
             message: string;
+        };
+        /**
+         * PartnerRequest
+         * @description Partner name typed by the responsible member. Emptiness and length are checked by
+         *     the registry after access enforcement (plan CAD-07, D2).
+         */
+        PartnerRequest: {
+            /** Name */
+            name: string;
+        };
+        /**
+         * PartnerResponse
+         * @description Active partner of a client: never carries the firm id (plan CAD-07, D5).
+         */
+        PartnerResponse: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
         };
         /**
          * PersonResponse
@@ -832,7 +891,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ClientResponse"];
+                    "application/json": components["schemas"]["ClientDetailResponse"];
                 };
             };
             /** @description Unauthorized */
@@ -1176,6 +1235,126 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_partners_api_v1_clients__client_id__partners_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerResponse"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    register_partner_api_v1_clients__client_id__partners_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartnerRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

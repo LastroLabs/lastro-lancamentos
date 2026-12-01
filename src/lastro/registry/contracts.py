@@ -1,8 +1,8 @@
-"""Contracts of the registry module (CAD-01, CAD-02).
+"""Contracts of the registry module (CAD-01, CAD-02, CAD-03, CAD-07).
 
 Immutable data exchanged between `registry.service` and the modules that consume
-registry domain operations (such as client registration, chart of accounts
-import, and the API layer).
+registry domain operations (such as client and partner registration, chart of
+accounts import, and the API layer).
 """
 
 from dataclasses import dataclass
@@ -28,7 +28,7 @@ class CnpjValidationResult:
 
 @dataclass(frozen=True, slots=True)
 class ClientSummary:
-    """Client of the signed-in member's firm, as shown in the list and when opened (CAD-03).
+    """Client of the signed-in member's firm, as shown in the list and after creation (CAD-03).
 
     Contract in version 0 (plan CAD-03, D5). The firm id is never part of it.
 
@@ -41,6 +41,40 @@ class ClientSummary:
     client_id: str
     name: str
     cnpj: str
+
+
+@dataclass(frozen=True, slots=True)
+class PartnerSummary:
+    """Active partner of a client, as shown on the client sheet and partners list (CAD-07).
+
+    Contract in version 0 (plan CAD-07, D5). The firm id is never part of it.
+
+    Attributes:
+        partner_id: id of the partner.
+        name: name of the partner, without surrounding spaces.
+    """
+
+    partner_id: str
+    name: str
+
+
+@dataclass(frozen=True, slots=True)
+class ClientDetail:
+    """Client sheet of the signed-in member's firm, including active partners (CAD-07).
+
+    Contract in version 0 (plan CAD-07, D5). The firm id is never part of it.
+
+    Attributes:
+        client_id: id of the client.
+        name: name of the client, without surrounding spaces.
+        cnpj: 14-character uppercase CNPJ without mask.
+        partners: active partners of the client, ordered by name and then by id.
+    """
+
+    client_id: str
+    name: str
+    cnpj: str
+    partners: tuple[PartnerSummary, ...]
 
 
 class InvalidClientDataError(Exception):
