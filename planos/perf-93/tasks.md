@@ -16,12 +16,12 @@
 - **Arquivos:** nenhum no repositório
 - **Pronto quando:** o comentário com a base está na #93
 
-## [x] T2 (critério de 1,6 s não atingido: 1,8–2,4 s) · Bytecode pré-compilado na imagem (D1)
+## [x] T2 (1,6 s não atingido no Windows; aceito por camposs04 em 28/11) · Bytecode pré-compilado na imagem (D1)
 - **Regra (em linguagem simples):** hoje cada processo Python recompila as bibliotecas do zero (~2,5 s). Compilando uma vez, no build, cada processo começa mais rápido. Nenhum teste muda.
 - **Critérios de aceite:**
   - [x] `Dockerfile`, estágio `base`: `UV_COMPILE_BYTECODE=1` vale para os `uv sync` de `dev` e de `runtime`; o `PYTHONDONTWRITEBYTECODE=1` fica
   - [x] Depois do rebuild, o `site-packages` de `/opt/venv` tem `.pyc` (hoje: 0)
-  - [ ] `python -c "import sqlalchemy, alembic, psycopg"` no `dev` leva menos de 1,6 s (hoje 2,4–2,6 s) — NÃO atingido (1,8–2,4 s); aceitação pendente de aval de camposs04 na revisão do PR
+  - [x] `python -c "import sqlalchemy, alembic, psycopg"` no `dev` leva menos de 1,6 s (hoje 2,4–2,6 s) — no Windows 1,8–2,4 s; no Linux 1,1 s, com 1.772 `.pyc` em `/opt/venv` (medição de camposs04). Aceito por camposs04 na revisão do PR #95 (28/11): a meta do plano, a suíte em até 4 min, foi atingida nos dois
   - [x] `pytest tests/core/test_ambiente.py -q` passa (lê o Dockerfile)
 - **Exemplos:** `alembic heads` 2,3 s → ~1,5 s.
 - **Arquivos:** `Dockerfile`
@@ -95,12 +95,12 @@
 - **Fora do escopo:** marcar teste a teste; mudar asserção
 - **Pronto quando:** as 3 execuções paralelas verdes, `-n 0` verde e o tempo anotado na #93
 
-## [ ] T8 (CI verde em 28/11: verify 1 min 40 s; PR em revisão) · Medição final, documentação e verificação
+## [ ] T8 (CI verde em 28/11: verify 1 min 40 s; PR #95 em revisão) · Medição final, documentação e verificação
 - **Critérios de aceite:**
-  - [ ] `pytest -q --durations=25` e `hx verify` (host) medidos e comparados com a T1 na #93
+  - [x] `pytest -q --durations=25` e `hx verify` (host) medidos e comparados com a T1 na #93 — comentário de 27/11 na #93: 22 min 02 s → 2 min 00 s a 2 min 42 s em paralelo (4 min 52 s com `-n 0`), mesmos 524 testes; o `hx verify` roda esse `pytest -q` mais o `ruff`
   - [x] `docs/modulos/` ou `ARCHITECTURE.md`: uma nota sobre o banco-modelo, o volume (como limpar: `docker volume rm`) e o paralelo (`pytest -n 0` para investigar)
-  - [x] Se a pergunta 4 for aprovada: corrigir o contorno do `AGENTS.md` (`verify` e `feature verify` rodam no host)
+  - [x] Se a pergunta 4 for aprovada: corrigir o contorno do `AGENTS.md` (`verify` e `feature verify` rodam no host) — aprovada por camposs04 na revisão do PR #95 (28/11)
   - [x] `ruff check .` limpo; `hx check-clean` OK; `hx verify` OK (local 27/11 e CI 28/11)
   - [x] Não há `hx feature verify` (sem ficha, pergunta 2)
-  - [ ] PR para a `developer` com o link da #93, as medições e a revisão de camposs04
+  - [ ] PR para a `developer` com o link da #93, as medições e a revisão de camposs04 — PR #95 aberto; falta a revisão aprovada
 - **Pronto quando:** `hx verify` e `hx check-clean` terminam com código 0 e o `pr.yml` está verde

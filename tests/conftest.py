@@ -140,7 +140,10 @@ class _DatabaseTemplates:
         result = _alembic_upgrade(self._database(name), revision)
         if result.returncode != 0:
             pytest.fail(
-                f"alembic upgrade {revision} failed on the template database:\n"
+                f"ERRO: o banco-modelo na revisão {revision} não foi criado.\n"
+                f"MOTIVO: `alembic upgrade {revision}` falhou (saída abaixo).\n"
+                f"CORREÇÃO: rode `pytest -n 0 <teste>` para ver a falha em série e corrija "
+                f"a migração.\n"
                 f"{_CORE.process_output(result)}"
             )
         self._execute(

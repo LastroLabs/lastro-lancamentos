@@ -80,7 +80,7 @@ Baixar o `hx verify` para 3–4 min sem tirar teste e sem mudar asserção. Orde
   - `access` e `registry` recarregam o `tests/core/conftest.py` com outro nome de módulo, o que dá 3 fixtures `postgres_server` de sessão e 3 containers.
 - **Medido no container `dev` (27/11):** `python -c pass` 0,14 s; import de sqlalchemy, alembic e psycopg 2,4–2,6 s (0 `.pyc`); `pnpm install` 2–4 s, sem download; build 21 s e Vitest 28 s com o `node_modules` no disco do Windows.
 - **Reaproveitar:** `FreshDatabase`, `connect`, `run_alembic_upgrade` e `process_output` (`tests/core/conftest.py`).
-- **Não criar:** helper novo de alembic; `pytest.ini` (a config vai em `[tool.pytest.ini_options]`, que hoje não existe); dependência além do `pytest-xdist` (D5).
+- **Não criar:** helper novo de alembic (exceção registrada em 30/11, revisão do PR #95: o `_alembic_upgrade` do `tests/conftest.py` foi criado porque o `run_alembic_upgrade` só sobe até `head`, está congelado pela V1 do `DECISIONS.md` §12 e o banco-modelo do `tests/access/` precisa da revisão `0002`; ele roda o mesmo comando, com o mesmo ambiente, recebendo a revisão); `pytest.ini` (a config vai em `[tool.pytest.ini_options]`, que hoje não existe); dependência além do `pytest-xdist` (D5).
 - **Pesquisa externa:** PostgreSQL 18 (`CREATE DATABASE`, bancos-modelo) e o guia Docker do uv, acima. O `pytest-xdist` não foi pesquisado (pergunta 3).
 
 ## 5. Decisões (já resolvidas)
