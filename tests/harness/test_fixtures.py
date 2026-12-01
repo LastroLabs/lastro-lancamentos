@@ -25,6 +25,8 @@ import sys
 from datetime import date
 from pathlib import Path
 
+import pytest
+
 RAIZ_REAL = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(RAIZ_REAL / "tools"))
 
@@ -766,3 +768,67 @@ def test_fixtures_arquivo_aborta_antes_de_gerar(tmp_path, capsys, monkeypatch):
         codigo, out, err = rodar(args, tmp_path, capsys)
         _assert_erro_fixtures_e_arquivo(codigo, out, err, arquivo, "nao sou pasta\n")
     assert chamadas == [], f"o gerador rodou antes da checagem de fixtures/: {chamadas}"
+
+
+# ---------------------------------------------------------------------------
+# Issue #80: subpasta de fixtures/ (ofx, planos ou gabaritos) existe como arquivo
+# ---------------------------------------------------------------------------
+
+SUBPASTAS = ["ofx", "planos", "gabaritos"]
+
+
+def _fixtures_com_subpasta_arquivo(tmp_path, capsys, subpasta):
+    """Gera fixtures/ e troca a subpasta por um arquivo. Devolve (arquivo, mapa antes)."""
+    codigo, _, err = rodar(["fixtures", "build"], tmp_path, capsys)
+    assert codigo == 0, err
+    alvo = tmp_path / PASTA / subpasta
+    shutil.rmtree(alvo)
+    alvo.write_text("nao sou pasta\n")
+    antes = {p.relative_to(tmp_path): p.read_bytes() for p in (tmp_path / PASTA).rglob("*") if p.is_file()}
+    return alvo, antes
+
+
+def _assert_erro_subpasta_e_arquivo(codigo, out, err, subpasta):
+    assert codigo == 2, f"esperava código 2 (erro de ambiente), veio {codigo}\n{out}\n{err}"
+    assert "Traceback" not in err, f"saiu traceback em vez do bloco de erro:\n{err}"
+    linhas = err.splitlines()
+    assert linhas[0] == f"ERRO: {PASTA}/{subpasta}/ existe, mas é um arquivo, não um diretório", err
+    assert linhas[1].startswith("MOTIVO:") and f"{PASTA}/{subpasta}/" in linhas[1], err
+    assert linhas[2].startswith("CORREÇÃO:") and "renomeie ou remova" in linhas[2], err
+    assert f"{PASTA}/{subpasta}" in linhas[2], err
+
+
+@pytest.mark.parametrize("subpasta", SUBPASTAS)
+def test_build_com_subpasta_arquivo_mostra_bloco_de_erro(tmp_path, capsys, subpasta):
+    alvo, antes = _fixtures_com_subpasta_arquivo(tmp_path, capsys, subpasta)
+
+    codigo, out, err = rodar(["fixtures", "build"], tmp_path, capsys)
+
+    _assert_erro_subpasta_e_arquivo(codigo, out, err, subpasta)
+    assert alvo.is_file() and alvo.read_text() == "nao sou pasta\n", "o arquivo da subpasta foi alterado"
+    depois = {p.relative_to(tmp_path): p.read_bytes() for p in (tmp_path / PASTA).rglob("*") if p.is_file()}
+    assert depois == antes, "o build gravou ou apagou arquivos antes de abortar"
+
+
+@pytest.mark.parametrize("subpasta", SUBPASTAS)
+def test_check_com_subpasta_arquivo_mostra_bloco_de_erro(tmp_path, capsys, subpasta):
+    alvo, antes = _fixtures_com_subpasta_arquivo(tmp_path, capsys, subpasta)
+
+    codigo, out, err = rodar(["fixtures", "build", "--check"], tmp_path, capsys)
+
+    _assert_erro_subpasta_e_arquivo(codigo, out, err, subpasta)
+    assert "ausente:" not in err and "a mais:" not in err, f"diagnóstico de divergência no lugar do bloco:\n{err}"
+    depois = {p.relative_to(tmp_path): p.read_bytes() for p in (tmp_path / PASTA).rglob("*") if p.is_file()}
+    assert depois == antes, "o --check alterou a pasta"
+
+
+def test_subpasta_arquivo_aborta_antes_de_gravar_qualquer_arquivo(tmp_path, capsys):
+    # Pasta nova, só com fixtures/ofx como arquivo: nada pode ser gravado (nem cadastro.json).
+    (tmp_path / PASTA).mkdir()
+    (tmp_path / PASTA / "ofx").write_text("nao sou pasta\n")
+
+    codigo, out, err = rodar(["fixtures", "build"], tmp_path, capsys)
+
+    _assert_erro_subpasta_e_arquivo(codigo, out, err, "ofx")
+    restantes = sorted(p.name for p in (tmp_path / PASTA).rglob("*"))
+    assert restantes == ["ofx"], f"o build gravou arquivos antes de abortar: {restantes}"
