@@ -9,9 +9,10 @@ The caller passes the database session; `sign_in`, `identify` (it renews the exp
 """
 
 import hashlib
+import re
 import secrets
 from collections.abc import Awaitable, Callable, Sequence
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from uuid import UUID
 
 from sqlalchemy.exc import IntegrityError
@@ -24,10 +25,13 @@ from lastro.access.contracts import (
     ClientAlreadyAssignedError,
     CreatedFirm,
     InvalidAccessDataError,
+    InvalidClientLinkError,
     InvalidCredentialsError,
     InvalidInvitationError,
+    IssuedClientLink,
     IssuedInvitation,
     MultipleFirmsError,
+    OpenedClientLink,
     OpenedSession,
     PersonStatus,
     Responsible,
@@ -41,7 +45,11 @@ from lastro.access.passwords import MIN_PASSWORD_LENGTH
 from lastro.core.contracts import AccessDecision, Action, ClientScope, Membership, Role
 from lastro.core.db import use_firm
 from lastro.core.service import decide_access
-from lastro.registry.contracts import ClientNotFoundError, ManagerOnlyError
+from lastro.registry.contracts import (
+    ClientNotAssignedError,
+    ClientNotFoundError,
+    ManagerOnlyError,
+)
 
 # Plan D9 (answer to question 1): a session ends after 2 hours without use, and never lasts
 # more than 12 hours from sign-in, however much it is used.
@@ -62,6 +70,14 @@ SHORT_PASSWORD_MESSAGE = (
 
 # (db, firm_id, client_id) -> whether the firm has that client (`registry.client_exists`)
 ClientExists = Callable[[AsyncSession, str, str], Awaitable[bool]]
+# (db, firm_id, client_id) -> name of the client, or None (`registry.client_name`; ACE-05)
+ClientName = Callable[[AsyncSession, str, str], Awaitable[str | None]]
+
+# ACE-05, plan D1: same size as the session token and the invitation code (I-6).
+CLIENT_LINK_CODE_BYTES = 32
+# ACE-05/Q1 and answer 6: the period comes and goes as "MM/AAAA".
+_PERIOD_PATTERN = re.compile(r"(\d{2})/(\d{4})")
+INVALID_PERIOD_MESSAGE = "Informe a competência no formato MM/AAAA."
 
 
 def hash_password(password: str) -> str:
@@ -467,6 +483,169 @@ async def get_responsible(
     if person is None:
         return None
     return Responsible(str(person.member_id), person.name, person.username)
+
+
+async def issue_client_link(
+    db: AsyncSession,
+    membership: Membership,
+    client_id: str,
+    period: str,
+    now: datetime,
+    valid_for: timedelta,
+    client_exists: ClientExists,
+) -> IssuedClientLink:
+    """Create a client link for one period, by the active responsible (ACE-05, c1, c4 to c6).
+
+    Order (P-09 (5)): missing or foreign client, access rule, then the period. The period row
+    is created if missing (ACE-05/Q1). Links of the same period coexist: issuing never
+    invalidates the previous one (answer 4). Everything is written in one transaction.
+
+    Args:
+        db: database session; committed when the link is stored.
+        membership: session membership; the firm and the creator come from here.
+        client_id: id from the address.
+        period: month typed by the member, as "MM/AAAA".
+        now: the app clock; the link is created now and expires `valid_for` later (plan D3).
+        valid_for: validity of the link (`LASTRO_LINK_DIAS`).
+        client_exists: tells whether the firm has the client (`registry.client_exists`).
+
+    Returns:
+        The link with its code, shown only this once.
+
+    Raises:
+        ClientNotFoundError: client missing, malformed, of another firm or of another
+            portfolio.
+        ClientNotAssignedError: manager of the firm who is not the responsible.
+        InvalidAccessDataError: period not in "MM/AAAA".
+    """
+    firm_id = await _require_client_access(db, membership, client_id, client_exists)
+    month = _parse_period(period)
+    code = secrets.token_urlsafe(CLIENT_LINK_CODE_BYTES)
+    expires_at = now + valid_for
+    try:
+        period_id = await repository.get_or_create_period(
+            db, firm_id, UUID(client_id), month
+        )
+        link_id = await repository.insert_client_link(
+            db,
+            firm_id,
+            UUID(client_id),
+            period_id,
+            _hash_token(code),
+            UUID(membership.member_id),
+            now,
+            expires_at,
+        )
+        await db.commit()
+    except BaseException:
+        await db.rollback()
+        raise
+    return IssuedClientLink(
+        link_id=str(link_id), code=code, period=month, expires_at=expires_at
+    )
+
+
+async def revoke_client_link(
+    db: AsyncSession,
+    membership: Membership,
+    client_id: str,
+    link_id: str,
+    now: datetime,
+    client_exists: ClientExists,
+) -> None:
+    """Invalidate a link of the client now, by the active responsible (ACE-05, c3 to c6).
+
+    A link of the client already invalidated or expired changes nothing (answer 5).
+
+    Args:
+        db: database session; committed after the change.
+        membership: session membership; the firm comes from here.
+        client_id: id from the address.
+        link_id: id of the link, from the address.
+        now: the app clock; stored as the moment of the invalidation (plan D3).
+        client_exists: tells whether the firm has the client (`registry.client_exists`).
+
+    Raises:
+        ClientNotFoundError: client missing, malformed, of another firm or of another
+            portfolio; or a link missing, malformed or of another client (same body).
+        ClientNotAssignedError: manager of the firm who is not the responsible.
+    """
+    firm_id = await _require_client_access(db, membership, client_id, client_exists)
+    try:
+        parsed_link = UUID(link_id)
+    except ValueError as error:
+        raise ClientNotFoundError from error
+    try:
+        if not await repository.client_link_exists(
+            db, firm_id, UUID(client_id), parsed_link
+        ):
+            raise ClientNotFoundError
+        await repository.revoke_client_link(
+            db, firm_id, UUID(client_id), parsed_link, now
+        )
+        await db.commit()
+    except BaseException:
+        await db.rollback()
+        raise
+
+
+async def open_client_link(
+    db: AsyncSession, code: str, now: datetime, client_name: ClientName
+) -> OpenedClientLink:
+    """What the client sees when opening a link, without signing in (ACE-05, c2, c3, c7, c8).
+
+    The link is found only by `buscar_link_por_hash`; the firm, the client and the period
+    come from it, never from the request (plan D6). Nothing is written.
+
+    Args:
+        db: database session; named after the firm of the link.
+        code: the code of the link, from the address.
+        now: the app clock; the link still works at the exact second it expires (plan D3).
+        client_name: name of the client of the firm (`registry.client_name`).
+
+    Returns:
+        The client name, the period and the expiry of the link.
+
+    Raises:
+        InvalidClientLinkError: unknown, invalidated or expired link, always the same.
+    """
+    lookup = await repository.find_client_link(db, _hash_token(code))
+    if lookup is None or now > lookup.expires_at:
+        raise InvalidClientLinkError
+    await use_firm(db, lookup.firm_id)
+    name = await client_name(db, str(lookup.firm_id), str(lookup.client_id))
+    if name is None:
+        raise InvalidClientLinkError
+    month = await repository.find_period_month(
+        db, lookup.firm_id, lookup.client_id, lookup.period_id
+    )
+    if month is None:
+        raise InvalidClientLinkError
+    return OpenedClientLink(client_name=name, period=month, expires_at=lookup.expires_at)
+
+
+async def _require_client_access(
+    db: AsyncSession, membership: Membership, client_id: str, client_exists: ClientExists
+) -> UUID:
+    """Firm of the session, if the member may access the client (P-09 (5)); else refuse."""
+    scope = await _client_scope(db, membership, client_id, client_exists)
+    decision = decide_access(membership, Action.ACCESS, scope)
+    if decision is AccessDecision.NOT_ASSIGNED:
+        raise ClientNotAssignedError
+    if decision is not AccessDecision.ALLOWED:
+        raise ClientNotFoundError
+    return _firm_of(membership)
+
+
+def _parse_period(period: str) -> date:
+    """First day of the month of "MM/AAAA"; anything else is refused with the 422 message."""
+    match = _PERIOD_PATTERN.fullmatch(period.strip())
+    if match is None:
+        raise InvalidAccessDataError(INVALID_PERIOD_MESSAGE)
+    month, year = int(match[1]), int(match[2])
+    if not 1 <= month <= 12 or year < 1:
+        raise InvalidAccessDataError(INVALID_PERIOD_MESSAGE)
+    return date(year, month, 1)
 
 
 def _firm_of(membership: Membership) -> UUID:

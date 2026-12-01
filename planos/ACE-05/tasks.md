@@ -56,18 +56,18 @@
 - **Decisões relacionadas:** ACE-05/Q1, D3, D6
 - **Pronto quando:** `ruff check src/lastro/access` limpo
 
-## [ ] T4 · Gerar e invalidar link pelo responsável
+## [x] T4 · Gerar e invalidar link pelo responsável
 - **Critérios da ficha:** c1, c4, c5, c6
 - **Regra de negócio (em linguagem simples):** só quem responde pelo cliente gera ou cancela o link. Contador de outra carteira e gente de outro escritório recebem "não existe" (404), para não descobrir o cliente; o chefe do mesmo escritório não atribuído recebe 403 e sabe o que fazer (P-09).
 - **Critérios de aceite:**
-  - [ ] `issue_client_link` e `revoke_client_link` checam acesso com `decide_access(…, Action.ACCESS, …)` antes de ler `period` (P-09 (5))
-  - [ ] `NOT_FOUND` → `ClientNotFoundError`; `NOT_ASSIGNED` → `ClientNotAssignedError`; nada gravado nesses casos
-  - [ ] Código: `secrets.token_urlsafe(32)` (D1); guarda só `_hash_token(código)`; o código sai uma única vez
-  - [ ] Competência fora de `"MM/AAAA"` → 422 "Informe a competência no formato MM/AAAA." (depois da checagem de acesso)
-  - [ ] Resposta `{id, code, period, expires_at}`, sem `link_path`
-  - [ ] Links da mesma competência coexistem; gerar não invalida o anterior
-  - [ ] Invalidar link do próprio cliente já invalidado ou vencido → 204 sem mudança; link inexistente, malformado ou de outro cliente → o mesmo 404 "Você não tem acesso a este cliente."
-  - [ ] Transação única com rollback em qualquer recusa
+  - [x] `issue_client_link` e `revoke_client_link` checam acesso com `decide_access(…, Action.ACCESS, …)` antes de ler `period` (P-09 (5))
+  - [x] `NOT_FOUND` → `ClientNotFoundError`; `NOT_ASSIGNED` → `ClientNotAssignedError`; nada gravado nesses casos
+  - [x] Código: `secrets.token_urlsafe(32)` (D1); guarda só `_hash_token(código)`; o código sai uma única vez
+  - [x] Competência fora de `"MM/AAAA"` → 422 "Informe a competência no formato MM/AAAA." (depois da checagem de acesso)
+  - [x] Resposta `{id, code, period, expires_at}`, sem `link_path`
+  - [x] Links da mesma competência coexistem; gerar não invalida o anterior
+  - [x] Invalidar link do próprio cliente já invalidado ou vencido → 204 sem mudança; link inexistente, malformado ou de outro cliente → o mesmo 404 "Você não tem acesso a este cliente."
+  - [x] Transação única com rollback em qualquer recusa
 - **Exemplos:** contador_a gera EMP-1 10/2026 → 201, código de 43 caracteres; contador_b invalida o link de EMP-1 → 404 "Você não tem acesso a este cliente." e o link segue valendo; chefe_1 gera EMP-1 → 403 "Atribua este cliente a você para fazer isso."
 - **Arquivos:** `src/lastro/access/service.py`
 - **Reaproveitar:** `_client_scope`, `_firm_of`, `_hash_token`, `decide_access`, `ClientExists` · **Não criar:** regra de acesso própria, gerador de hash novo
@@ -75,15 +75,15 @@
 - **Decisões relacionadas:** D1, D3, D5, respostas 4, 5 e 6
 - **Pronto quando:** T6 pronta e `pytest tests/access/test_link_cliente.py -q -k "imprevisivel or carteira or escritorio or chefe"` passa
 
-## [ ] T5 · Abrir o link sem login
+## [x] T5 · Abrir o link sem login
 - **Critérios da ficha:** c2, c3, c7, c8
 - **Regra de negócio (em linguagem simples):** o cliente final abre o link sem senha. Se o link foi cancelado, venceu ou nunca existiu, a resposta é sempre a mesma e não mostra nada do cliente. Se vale, mostra só o cliente e o mês daquele link, mesmo que alguém tente pedir outro cliente na requisição.
 - **Critérios de aceite:**
-  - [ ] `open_client_link(db, code, now, …)` chama a função do banco; sem resultado ou `now > expira_em` → `InvalidClientLinkError`
-  - [ ] Com resultado válido: `use_firm(db, escritorio_id devolvido)`; lê só a competência e o cliente devolvidos
-  - [ ] Nenhum identificador de cliente, escritório ou competência vem da requisição
-  - [ ] Resposta `{client_name, period: "MM/AAAA", expires_at}`, sem CNPJ; nome por `registry.service.client_name(db, firm_id, client_id)`, passada pela `api/` como `client_exists`
-  - [ ] No segundo exato do vencimento ainda vale; 1 s depois, não (D3)
+  - [x] `open_client_link(db, code, now, …)` chama a função do banco; sem resultado ou `now > expira_em` → `InvalidClientLinkError`
+  - [x] Com resultado válido: `use_firm(db, escritorio_id devolvido)`; lê só a competência e o cliente devolvidos
+  - [x] Nenhum identificador de cliente, escritório ou competência vem da requisição
+  - [x] Resposta `{client_name, period: "MM/AAAA", expires_at}`, sem CNPJ; nome por `registry.service.client_name(db, firm_id, client_id)`, passada pela `api/` como `client_exists`
+  - [x] No segundo exato do vencimento ainda vale; 1 s depois, não (D3)
 - **Exemplos:** L1 aberto 1 dia depois → 200 `period: "10/2026"`; 7 dias e 1 s → 404; código `"x"*43` nunca gerado → 404 com o mesmo corpo
 - **Arquivos:** `src/lastro/access/service.py`; `src/lastro/registry/service.py` e `repository.py` (`client_name`)
 - **Reaproveitar:** `use_firm`, `_hash_token` · **Não criar:** `SELECT` em `link_cliente`, filtro de vencido no SQL
