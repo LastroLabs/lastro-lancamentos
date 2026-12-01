@@ -39,16 +39,16 @@
 - **Decisões relacionadas:** ACE-05/Q2, D2, D4
 - **Pronto quando:** `ruff check src` limpo e `pytest tests/core -q` segue verde
 
-## [ ] T3 · Repositório: competência, link e função do banco
+## [x] T3 · Repositório: competência, link e função do banco
 - **Critérios da ficha:** c1, c3, c7, c8
 - **Regra de negócio (em linguagem simples):** cada cliente tem no máximo uma competência por mês; o link guarda só o "resumo" (hash) do código; o link é achado sem saber o escritório só pela função do banco.
 - **Critérios de aceite:**
-  - [ ] Obter ou criar a competência do mês (ACE-05/Q1): insere; conflito no índice único cliente + mês → usa a existente e devolve o `id` dela, sem erro; mês gravado no dia 1
-  - [ ] Inserir link com `criado_em` e `expira_em` do relógio do app (D3) e `criado_por` = membro da sessão
-  - [ ] Invalidar: `revogado_em = agora` só se ainda nulo, filtrando escritório, cliente e link
-  - [ ] Busca pelo hash só por `SELECT * FROM buscar_link_por_hash(:hash)`; nenhuma consulta a `link_cliente` por `hash_token`
-  - [ ] Leitura da competência por `(escritorio_id, cliente_id, id)` devolvidos pela função
-  - [ ] Só colunas, nunca `usuario` inteiro (NUC-03/R4)
+  - [x] Obter ou criar a competência do mês (ACE-05/Q1): insere; conflito no índice único cliente + mês → usa a existente e devolve o `id` dela, sem erro; mês gravado no dia 1
+  - [x] Inserir link com `criado_em` e `expira_em` do relógio do app (D3) e `criado_por` = membro da sessão
+  - [x] Invalidar: `revogado_em = agora` só se ainda nulo, filtrando escritório, cliente e link
+  - [x] Busca pelo hash só por `SELECT * FROM buscar_link_por_hash(:hash)`; nenhuma consulta a `link_cliente` por `hash_token`
+  - [x] Leitura da competência por `(escritorio_id, cliente_id, id)` devolvidos pela função
+  - [x] Só colunas, nunca `usuario` inteiro (NUC-03/R4)
 - **Exemplos:** 2 gerações para 10/2026 → 1 competência, 2 links; invalidar 2 vezes → `revogado_em` não muda na segunda
 - **Arquivos:** `src/lastro/access/repository.py`
 - **Reaproveitar:** modelos `Period` e `ClientLink`; padrão "só colunas" do arquivo · **Não criar:** migração, função SQL
