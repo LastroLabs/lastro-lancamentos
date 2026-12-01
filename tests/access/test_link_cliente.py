@@ -1,0 +1,543 @@
+# Own database at `head` (fixture `head_database` below, the same pattern as test_login.py), not
+# `migrated_database` of tests/access/conftest.py: that one is pinned to revision 0002 on purpose
+# ("Keep DB-01 checks pinned to revision 0002", added in ad75c6f, kept as a template copy in
+# 424bb38) and 0002 has no `competencia`, `link_cliente` or `buscar_link_por_hash`. Moving it to
+# `head` was tried on 01/12/2026: 68 DB-01 schema tests of test_identity_schema.py fail (catalog
+# vs. models, required columns, checks, hash uniqueness, foreign keys of another firm, ...); no
+# ACE-02 test depends on it.
+"""ACE-05: client link with a validity, that the responsible can invalidate (c1 to c8).
+
+The ten names of `features/ACE-05.json` (c1 to c8). Tests of c9 to c11 (T8, T10, T11) come later,
+after the criteria are approved (PR #101).
+
+Routes and fields follow `planos/ACE-05/plan.md` (D4 and answers 3 to 6):
+
+    POST   /api/v1/clients/{client_id}/links            {period: "MM/AAAA"} -> 201 {id, code, period, expires_at}
+    DELETE /api/v1/clients/{client_id}/links/{link_id}  -> 204
+    GET    /api/v1/publico/{code}   (no sign-in)        -> 200 {client_name, period, expires_at} | 404
+
+The app clock is the FastAPI dependency `lastro.api.routes.get_clock` (D2), overridden here with
+a fixed instant; the database clock is never touched. The validity comes from `LASTRO_LINK_DIAS`
+(`DECISIONS.md`, ACE-05/Q2).
+
+The API runs with `create_app()` against the Testcontainers PostgreSQL migrated to `head`. One app
+per test; each person uses its own `TestClient` on it (its own session cookie), and the client
+opens the link with a `TestClient` without a cookie. Firms, people, clients and assignments are
+written straight to the database as the superuser, so a missing route fails only the step under
+test. Passwords are generated at run time. No real data: ESC-1, ESC-2, EMP-n, chefe_1,
+contador_a... and random 14-digit CNPJs that are never committed.
+"""
+
+import hashlib
+import secrets
+import uuid
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+
+import psycopg
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import event
+from sqlalchemy.engine import Engine
+
+from lastro.access.service import hash_password
+from lastro.api import routes
+from lastro.api.app import create_app
+from lastro.core.config import Settings
+
+BASE_URL = "https://testserver"
+SUPERUSER = "postgres"
+SESSION_PATH = "/api/v1/session"
+PUBLIC_PATH = "/api/v1/publico"
+PROBLEM_JSON = "application/problem+json"
+
+MSG_DEAD_LINK = "Este link não vale mais. Peça um novo ao seu contador."
+MSG_NO_ACCESS = "Você não tem acesso a este cliente."
+MSG_NOT_ASSIGNED = "Atribua este cliente a você para fazer isso."
+
+FIRM_1, FIRM_2 = "ESC-1", "ESC-2"
+PERIOD = "10/2026"
+NEXT_PERIOD = "11/2026"
+# Generation instant of every link, by the app clock (D2, D3).
+T0 = datetime(2026, 10, 1, 12, 0, 0, tzinfo=UTC)
+DEFAULT_VALIDITY = timedelta(days=7)
+ONE_SECOND = timedelta(seconds=1)
+MIN_CODE_LENGTH = 43
+GENERATIONS = 1000
+
+
+# ---------------------------------------------------------------------------
+# State of the examples
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Person:
+    login: str
+    password: str
+    member_id: str
+
+
+@dataclass(frozen=True)
+class World:
+    database: object
+    firm_ids: dict  # firm -> id
+    people: dict  # login -> Person
+    clients: dict  # EMP-n -> id
+
+
+def _connect(database):
+    return psycopg.connect(**database.conninfo(SUPERUSER), autocommit=True)
+
+
+@pytest.fixture
+def head_database(database_templates):
+    """Fresh database with every migration applied (copy of the `head` template)."""
+    with database_templates.cloned("head") as database:
+        yield database
+
+
+@pytest.fixture
+def world(head_database):
+    """ESC-1 (chefe_1, contador_a, contador_b) and ESC-2 (chefe_2).
+
+    EMP-1 and EMP-2 are assigned to contador_a, EMP-4 to chefe_1; all in ESC-1.
+    """
+    seed = {
+        FIRM_1: (
+            ("chefe_1", "chefe"),
+            ("contador_a", "contador"),
+            ("contador_b", "contador"),
+        ),
+        FIRM_2: (("chefe_2", "chefe"),),
+    }
+    firm_ids, people, clients = {}, {}, {}
+    with _connect(head_database) as conn:
+        for firm, members in seed.items():
+            firm_ids[firm] = str(
+                conn.execute(
+                    "INSERT INTO escritorio (nome) VALUES (%s) RETURNING id", (firm,)
+                ).fetchone()[0]
+            )
+            for login, role in members:
+                password = secrets.token_urlsafe(12)
+                user_id = conn.execute(
+                    "INSERT INTO usuario (identificador_login, nome, credencial_hash)"
+                    " VALUES (%s, %s, %s) RETURNING id",
+                    (login, f"Pessoa Teste {login}", hash_password(password)),
+                ).fetchone()[0]
+                member_id = conn.execute(
+                    "INSERT INTO membro (escritorio_id, usuario_id, papel)"
+                    " VALUES (%s, %s, %s) RETURNING id",
+                    (firm_ids[firm], user_id, role),
+                ).fetchone()[0]
+                people[login] = Person(login, password, str(member_id))
+        for name, responsible in (
+            ("EMP-1", "contador_a"),
+            ("EMP-2", "contador_a"),
+            ("EMP-4", "chefe_1"),
+        ):
+            client_id = conn.execute(
+                "INSERT INTO cliente (escritorio_id, nome, cnpj_normalizado)"
+                " VALUES (%s, %s, %s) RETURNING id",
+                (
+                    firm_ids[FIRM_1],
+                    f"{name} TESTE ACE05",
+                    f"{secrets.randbelow(10**14):014d}",
+                ),
+            ).fetchone()[0]
+            conn.execute(
+                "INSERT INTO atribuicao (escritorio_id, cliente_id, membro_id, atribuido_por,"
+                " inicio) VALUES (%s, %s, %s, %s, now())",
+                (
+                    firm_ids[FIRM_1],
+                    client_id,
+                    people[responsible].member_id,
+                    people["chefe_1"].member_id,
+                ),
+            )
+            clients[name] = str(client_id)
+    return World(head_database, firm_ids, people, clients)
+
+
+def _client_name(name: str) -> str:
+    return f"{name} TESTE ACE05"
+
+
+def _count_links(world: World, client: str) -> int:
+    with _connect(world.database) as conn:
+        return conn.execute(
+            "SELECT count(*) FROM link_cliente WHERE cliente_id = %s",
+            (world.clients[client],),
+        ).fetchone()[0]
+
+
+def _period_id(world: World, client: str, first_day: str) -> str:
+    with _connect(world.database) as conn:
+        return str(
+            conn.execute(
+                "SELECT id FROM competencia WHERE cliente_id = %s AND mes = %s",
+                (world.clients[client], first_day),
+            ).fetchone()[0]
+        )
+
+
+# ---------------------------------------------------------------------------
+# App, clock and HTTP clients
+# ---------------------------------------------------------------------------
+
+
+class Clock:
+    """App clock of the test; the database clock is never changed."""
+
+    def __init__(self, now: datetime) -> None:
+        self.now = now
+
+
+def _app(world: World, clock: Clock, **settings):
+    """One app per test, with the app clock replaced by `clock` (D2)."""
+    app = create_app(
+        settings=Settings(
+            database_url=world.database.database_url,
+            migrations_database_url=world.database.migrations_database_url,
+            **settings,
+        )
+    )
+    # Looked up at run time, so a missing dependency fails the step under test (the route),
+    # not the import. Without it the app runs on the real clock, and c2 and c7 fail on the
+    # exact `expires_at` and on the exact instants they compare.
+    get_clock = getattr(routes, "get_clock", None)
+    if get_clock is not None:
+        app.dependency_overrides[get_clock] = lambda: clock.now
+    return app
+
+
+def _signed_in(app, world: World, login: str) -> TestClient:
+    client = TestClient(app, base_url=BASE_URL)
+    response = client.post(
+        SESSION_PATH, json={"username": login, "password": world.people[login].password}
+    )
+    assert response.status_code == 200, f"sign-in of {login} failed: {response.text}"
+    return client
+
+
+def _anonymous(app) -> TestClient:
+    return TestClient(app, base_url=BASE_URL)
+
+
+def _links_path(client_id: str) -> str:
+    return f"/api/v1/clients/{client_id}/links"
+
+
+def _generate(client: TestClient, client_id: str, period: str = PERIOD):
+    return client.post(_links_path(client_id), json={"period": period})
+
+
+def _generated(client: TestClient, client_id: str, period: str = PERIOD) -> dict:
+    response = _generate(client, client_id, period)
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
+def _invalidate(client: TestClient, client_id: str, link_id: str):
+    return client.delete(f"{_links_path(client_id)}/{link_id}")
+
+
+def _open(client: TestClient, code: str, **kwargs):
+    return client.request("GET", f"{PUBLIC_PATH}/{code}", **kwargs)
+
+
+def _expires_at(body: dict) -> datetime:
+    return datetime.fromisoformat(body["expires_at"])
+
+
+def _assert_problem(response, status: int, detail: str) -> dict:
+    assert response.status_code == status, response.text
+    assert response.headers["content-type"].startswith(PROBLEM_JSON), response.headers
+    body = response.json()
+    assert body["status"] == status
+    assert body["detail"] == detail
+    return body
+
+
+def _assert_no_leak(response, *values: str) -> None:
+    for value in values:
+        assert value not in response.text, (
+            f"a resposta vazou {value!r}: {response.text}"
+        )
+
+
+def _assert_opens(response, client: str = "EMP-1", period: str = PERIOD) -> dict:
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert set(body) == {"client_name", "period", "expires_at"}, body
+    assert body["client_name"] == _client_name(client)
+    assert body["period"] == period
+    return body
+
+
+def _leaks_of(world: World, client: str) -> tuple[str, str]:
+    return _client_name(client), world.clients[client]
+
+
+# ---------------------------------------------------------------------------
+# c1: unpredictable code
+# ---------------------------------------------------------------------------
+
+
+def test_link_gerado_tem_codigo_imprevisivel(world):
+    clock = Clock(T0)
+    contador_a = _signed_in(_app(world, clock), world, "contador_a")
+    emp1, esc1 = world.clients["EMP-1"], world.firm_ids[FIRM_1]
+
+    codes = [_generated(contador_a, emp1)["code"] for _ in range(GENERATIONS)]
+
+    assert len(set(codes)) == GENERATIONS
+    assert all(len(code) >= MIN_CODE_LENGTH for code in codes)
+    assert len({code[:8] for code in codes}) == GENERATIONS
+    forbidden = (
+        emp1,
+        uuid.UUID(emp1).hex,
+        esc1,
+        uuid.UUID(esc1).hex,
+        PERIOD,
+        "2026-10",
+        "102026",
+        "202610",
+    )
+    for code in codes:
+        assert not any(part in code for part in forbidden), code
+    assert _count_links(world, "EMP-1") == GENERATIONS
+
+
+# ---------------------------------------------------------------------------
+# c2: valid until the end of the validity, expired one second later
+# ---------------------------------------------------------------------------
+
+
+def _link_opened_at(world: World, after: timedelta, **settings):
+    clock = Clock(T0)
+    app = _app(world, clock, **settings)
+    body = _generated(_signed_in(app, world, "contador_a"), world.clients["EMP-1"])
+    clock.now = T0 + after
+    return body, _open(_anonymous(app), body["code"])
+
+
+def test_link_vale_ate_sete_dias_exatos(world):
+    body, response = _link_opened_at(world, DEFAULT_VALIDITY)
+
+    assert _expires_at(body) == T0 + DEFAULT_VALIDITY
+    _assert_opens(response)
+
+
+def test_link_expira_um_segundo_depois(world):
+    _, response = _link_opened_at(world, DEFAULT_VALIDITY + ONE_SECOND)
+
+    _assert_problem(response, 404, MSG_DEAD_LINK)
+    _assert_no_leak(response, *_leaks_of(world, "EMP-1"))
+
+
+def test_link_respeita_validade_configurada(world):
+    one_day = timedelta(days=1)
+    body, inside = _link_opened_at(world, one_day, LASTRO_LINK_DIAS=1)
+    assert _expires_at(body) == T0 + one_day
+    _assert_opens(inside)
+
+    _, outside = _link_opened_at(world, one_day + ONE_SECOND, LASTRO_LINK_DIAS=1)
+    _assert_problem(outside, 404, MSG_DEAD_LINK)
+    _assert_no_leak(outside, *_leaks_of(world, "EMP-1"))
+
+
+# ---------------------------------------------------------------------------
+# c3: invalidated, expired and unknown get the same refusal
+# ---------------------------------------------------------------------------
+
+
+def test_link_invalidado_e_inexistente_mesma_recusa(world):
+    clock = Clock(T0)
+    app = _app(world, clock)
+    contador_a, anonymous = _signed_in(app, world, "contador_a"), _anonymous(app)
+    emp1 = world.clients["EMP-1"]
+    l1 = _generated(contador_a, emp1)
+    l2 = _generated(contador_a, emp1)
+
+    clock.now = T0 + timedelta(hours=1)
+    assert _invalidate(contador_a, emp1, l1["id"]).status_code == 204
+    invalidated = _open(anonymous, l1["code"])
+    clock.now = T0 + DEFAULT_VALIDITY + ONE_SECOND
+    expired = _open(anonymous, l2["code"])
+    unknown = _open(anonymous, secrets.token_urlsafe(32))
+
+    bodies = [
+        _assert_problem(r, 404, MSG_DEAD_LINK) for r in (invalidated, expired, unknown)
+    ]
+    assert bodies[0] == bodies[1] == bodies[2]
+    for response in (invalidated, expired, unknown):
+        _assert_no_leak(response, *_leaks_of(world, "EMP-1"))
+
+
+# ---------------------------------------------------------------------------
+# c4 and c5: other portfolio, other firm
+# ---------------------------------------------------------------------------
+
+
+def _existing_link(world: World):
+    clock = Clock(T0)
+    app = _app(world, clock)
+    link = _generated(_signed_in(app, world, "contador_a"), world.clients["EMP-1"])
+    clock.now = T0 + timedelta(hours=1)
+    return app, link
+
+
+def _assert_link_untouched(world: World, app, link: dict) -> None:
+    assert _count_links(world, "EMP-1") == 1
+    _assert_opens(_open(_anonymous(app), link["code"]))
+
+
+def test_contador_de_outra_carteira_nao_gera_nem_invalida(world):
+    app, link = _existing_link(world)
+    contador_b = _signed_in(app, world, "contador_b")
+    emp1 = world.clients["EMP-1"]
+
+    responses = [
+        _generate(contador_b, emp1),
+        _invalidate(contador_b, emp1, link["id"]),
+        _generate(contador_b, str(uuid.uuid4())),
+    ]
+
+    bodies = [_assert_problem(r, 404, MSG_NO_ACCESS) for r in responses]
+    assert bodies[0] == bodies[1] == bodies[2]
+    for response in responses:
+        _assert_no_leak(response, *_leaks_of(world, "EMP-1"))
+    _assert_link_untouched(world, app, link)
+
+
+def test_outro_escritorio_nao_gera_nem_invalida(world):
+    app, link = _existing_link(world)
+    chefe_2 = _signed_in(app, world, "chefe_2")
+    emp1 = world.clients["EMP-1"]
+
+    responses = [_generate(chefe_2, emp1), _invalidate(chefe_2, emp1, link["id"])]
+    missing = _generate(chefe_2, str(uuid.uuid4()))
+
+    expected = _assert_problem(missing, 404, MSG_NO_ACCESS)
+    for response in responses:
+        assert _assert_problem(response, 404, MSG_NO_ACCESS) == expected
+        _assert_no_leak(response, *_leaks_of(world, "EMP-1"))
+    _assert_link_untouched(world, app, link)
+
+
+# ---------------------------------------------------------------------------
+# c6: manager not assigned (403); assigned to herself, generates and invalidates
+# ---------------------------------------------------------------------------
+
+
+def test_link_chefe_nao_atribuido_403_e_atribuido_gera_e_invalida(world):
+    app, l1 = _existing_link(world)
+    chefe_1, anonymous = _signed_in(app, world, "chefe_1"), _anonymous(app)
+    emp1, emp4 = world.clients["EMP-1"], world.clients["EMP-4"]
+
+    refused = [_generate(chefe_1, emp1), _invalidate(chefe_1, emp1, l1["id"])]
+    bodies = [_assert_problem(r, 403, MSG_NOT_ASSIGNED) for r in refused]
+    assert bodies[0] == bodies[1]
+    for response in refused:
+        _assert_no_leak(response, *_leaks_of(world, "EMP-1"))
+    _assert_link_untouched(world, app, l1)
+
+    l4 = _generated(chefe_1, emp4)
+    assert len(l4["code"]) >= MIN_CODE_LENGTH
+    _assert_opens(_open(anonymous, l4["code"]), client="EMP-4")
+    assert _invalidate(chefe_1, emp4, l4["id"]).status_code == 204
+    _assert_problem(_open(anonymous, l4["code"]), 404, MSG_DEAD_LINK)
+
+
+# ---------------------------------------------------------------------------
+# c7: the link is found by the database function; the app clock refuses the expired one
+# ---------------------------------------------------------------------------
+
+
+class _SqlLog:
+    """Every statement the app sends to the database while the block runs."""
+
+    def __init__(self) -> None:
+        self.statements: list[tuple[str, str]] = []
+
+    def _capture(self, _conn, _cursor, statement, parameters, _context, _executemany):
+        self.statements.append((statement, repr(parameters)))
+
+    def __enter__(self):
+        event.listen(Engine, "before_cursor_execute", self._capture)
+        return self
+
+    def __exit__(self, *_exc):
+        event.remove(Engine, "before_cursor_execute", self._capture)
+
+    def calls_lookup_with(self, code_hash: str) -> bool:
+        return any(
+            "buscar_link_por_hash" in sql and code_hash in params
+            for sql, params in self.statements
+        )
+
+    def queries_link_by_hash(self) -> bool:
+        return any(
+            "link_cliente" in sql.lower() and "hash_token" in sql.lower()
+            for sql, _ in self.statements
+        )
+
+    def sets_firm(self, firm_id: str) -> bool:
+        return any(
+            "set_config" in sql and firm_id in params for sql, params in self.statements
+        )
+
+
+def test_abrir_link_usa_funcao_do_banco_e_relogio_do_app(world):
+    clock = Clock(T0)
+    app = _app(world, clock)
+    link = _generated(_signed_in(app, world, "contador_a"), world.clients["EMP-1"])
+    code_hash = hashlib.sha256(link["code"].encode()).hexdigest()
+    anonymous = _anonymous(app)
+
+    clock.now = T0 + timedelta(days=1)
+    with _SqlLog() as inside_log:
+        inside = _open(anonymous, link["code"])
+    clock.now = T0 + DEFAULT_VALIDITY + ONE_SECOND
+    with _SqlLog() as outside_log:
+        outside = _open(anonymous, link["code"])
+
+    _assert_opens(inside)
+    _assert_problem(outside, 404, MSG_DEAD_LINK)
+    for log in (inside_log, outside_log):
+        assert log.calls_lookup_with(code_hash), log.statements
+        assert not log.queries_link_by_hash(), log.statements
+    assert inside_log.sets_firm(world.firm_ids[FIRM_1]), inside_log.statements
+
+
+# ---------------------------------------------------------------------------
+# c8: only the client and the period of the link
+# ---------------------------------------------------------------------------
+
+
+def test_link_mostra_so_o_proprio_cliente_e_competencia(world):
+    app, l1 = _existing_link(world)
+    contador_a = _signed_in(app, world, "contador_a")
+    _generated(contador_a, world.clients["EMP-1"], NEXT_PERIOD)
+    _generated(contador_a, world.clients["EMP-2"])
+    other_period = _period_id(world, "EMP-1", "2026-11-01")
+    foreign = {
+        "client_id": world.clients["EMP-2"],
+        "cliente_id": world.clients["EMP-2"],
+        "firm_id": world.firm_ids[FIRM_2],
+        "escritorio_id": world.firm_ids[FIRM_2],
+        "period_id": other_period,
+        "competencia_id": other_period,
+        "period": NEXT_PERIOD,
+    }
+    anonymous = _anonymous(app)
+
+    plain = _open(anonymous, l1["code"])
+    tampered = _open(anonymous, l1["code"], params=foreign, json=foreign)
+
+    body = _assert_opens(plain)
+    _assert_no_leak(plain, *_leaks_of(world, "EMP-2"), NEXT_PERIOD, other_period)
+    assert tampered.status_code == 200, tampered.text
+    assert tampered.json() == body
