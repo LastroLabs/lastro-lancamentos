@@ -21,12 +21,12 @@ A suíte completa caiu de ~22 min para poucos minutos sem tirar teste (`planos/p
 
 | Comando | O que faz | Origem |
 |---|---|---|
-| `hx state [--estado E]... [--atencao]` | Painel das fichas. `--estado` filtra e pode repetir; `--atencao` mostra só `blocked` e `regressed`. | `tools/harness.py:1481`, `:1484`, `:1490`, `:539`, `:563` |
-| `hx check-clean` | Procura dado real e segredo; relata arquivo, linha e tipo, nunca o valor. | `tools/harness.py:1496`, `:800` |
-| `hx verify` | Roda `ruff check .` e `pytest -q` no container Docker; os dois rodam mesmo que o primeiro falhe. Pytest sem teste coletado (código 5) conta como falha. | `tools/harness.py:1499`, `:820-821`, `:869` |
-| `hx feature verify <ID>` | Roda os comandos de `verificacao` da ficha e grava estado e evidência. Só verifica fichas `in_progress`, `regressed` ou `passing`. | `tools/harness.py:1504`, `:909`, `:991` |
-| `hx feature start <ID> [--sem-branch]` | Abre a feature: valida, pergunta se cria a branch a partir de `origin/developer`, cria o progress e passa a ficha a `in_progress`. Só inicia fichas `not_started` ou `regressed`, com todas as dependências `passing`. A identidade vem de `HX_USUARIO` ou de `git config user.name`. | `tools/harness.py:1509`, `:1514`, `:1062-1063`, `:1087-1088`, `:1118`, `:1142`, `:1265`, `:1329` |
-| `hx fixtures build [--semente N] [--check]` | Gera `fixtures/` a partir da semente. Sem `--check`, apaga de `fixtures/` o que o gerador não produz, menos `.gitkeep`. Com `--check`, só compara com o disco e não grava nada. | `tools/harness.py:1524`, `:1536`, `:1540`, `:1369`, `:1445`, `:1455` |
+| `hx state [--estado E]... [--atencao]` | Painel das fichas. `--estado` filtra e pode repetir; `--atencao` mostra só `blocked` e `regressed`. | `tools/harness.py:1508`, `:1511`, `:1517`, `:539`, `:563` |
+| `hx check-clean` | Procura dado real e segredo; relata arquivo, linha e tipo, nunca o valor. | `tools/harness.py:1523`, `:800` |
+| `hx verify` | Roda `ruff check .` e `pytest -q` no container Docker; os dois rodam mesmo que o primeiro falhe. Pytest sem teste coletado (código 5) conta como falha. | `tools/harness.py:1526`, `:820-821`, `:869` |
+| `hx feature verify <ID>` | Roda os comandos de `verificacao` da ficha e grava estado e evidência. Só verifica fichas `in_progress`, `regressed` ou `passing`. | `tools/harness.py:1531`, `:909`, `:991` |
+| `hx feature start <ID> [--sem-branch]` | Abre a feature: valida, pergunta se cria a branch a partir de `origin/developer`, cria o progress e passa a ficha a `in_progress`. Só inicia fichas `not_started` ou `regressed`, com todas as dependências `passing`. A identidade vem de `HX_USUARIO` ou de `git config user.name`. | `tools/harness.py:1536`, `:1541`, `:1062-1063`, `:1087-1088`, `:1118`, `:1142`, `:1276`, `:1341` |
+| `hx fixtures build [--semente N] [--check]` | Gera `fixtures/` a partir da semente. Sem `--check`, apaga de `fixtures/` o que o gerador não produz, menos `.gitkeep`. Com `--check`, só compara com o disco e não grava nada. | `tools/harness.py:1551`, `:1563`, `:1567`, `:1381`, `:1471`, `:1482` |
 
 ## Ficha (`features/<ID>.json`)
 
@@ -43,7 +43,7 @@ O `estado` é um de `not_started`, `in_progress`, `passing`, `blocked` ou `regre
 - `in_progress` exige `responsavel` (`tools/harness.py:333-334`).
 - `passing` exige `evidencia`; `not_started` exige `evidencia` nula (`tools/harness.py:335-338`).
 
-Só o `hx` muda o estado (AGENTS.md, regra 2). O `hx feature start` passa a ficha a `in_progress` (`tools/harness.py:1329`). O `hx feature verify` grava `passing` com a evidência (data, commit e resultados) quando tudo passa. Se uma ficha `passing` falhar, ela volta a `regressed` e a evidência antiga fica para auditoria (`tools/harness.py:1040-1049`).
+Só o `hx` muda o estado (AGENTS.md, regra 2). O `hx feature start` passa a ficha a `in_progress` (`tools/harness.py:1341`). O `hx feature verify` grava `passing` com a evidência (data, commit e resultados) quando tudo passa. Se uma ficha `passing` falhar, ela volta a `regressed` e a evidência antiga fica para auditoria (`tools/harness.py:1040-1049`).
 
 ## Nomes proibidos (`LASTRO_NOMES_PROIBIDOS`)
 
@@ -73,8 +73,8 @@ Nos testes, a fixture de sessão `synthetic_fixtures_dir` grava numa pasta tempo
 | Código | Quando | Origem |
 |---|---|---|
 | 0 | Deu certo. | `tools/harness.py:11` |
-| 1 | Falha esperada: teste vermelho, achado do `check-clean`, `fixtures/` fora de dia no `--check`. | `tools/harness.py:11`, `:812`, `:1455-1463` |
-| 2 | Erro de uso (o argparse aborta com 2) ou de ambiente (`HarnessErro`), como `fixtures` existir como arquivo (em `fixtures build` e `--check`; [#59](https://github.com/LastroLabs/lastro-lancamentos/issues/59), `docs/decisoes/DECISIONS.md` §13). | `tools/harness.py:11`, `:1551`, `:1554-1556`, `:1390-1397`, `:1451` |
+| 1 | Falha esperada: teste vermelho, achado do `check-clean`, `fixtures/` fora de dia no `--check`. | `tools/harness.py:11`, `:812`, `:1482-1490` |
+| 2 | Erro de uso (o argparse aborta com 2) ou de ambiente (`HarnessErro`), como `fixtures` existir como arquivo (em `fixtures build` e `--check`; [#59](https://github.com/LastroLabs/lastro-lancamentos/issues/59), `docs/decisoes/DECISIONS.md` §13), uma subpasta de `fixtures/` (`ofx`, `planos` ou `gabaritos`) existir como arquivo (em `fixtures build` e `--check`; [#80](https://github.com/LastroLabs/lastro-lancamentos/issues/80), `docs/decisoes/DECISIONS.md` §14) ou `progress` existir como arquivo (em `feature start`, antes da rede e do `git switch`; [#81](https://github.com/LastroLabs/lastro-lancamentos/issues/81), `docs/decisoes/DECISIONS.md` §14). | `tools/harness.py:11`, `:1578`, `:1581-1583`, `:1402-1409`, `:1477`, `:1412-1423`, `:1479`, `:1265-1273`, `:1290` |
 
 Todo erro de negócio sai em stderr, em três linhas (`tools/harness.py:33-47`):
 
@@ -84,4 +84,4 @@ MOTIVO: por que aconteceu
 CORREÇÃO: o que fazer
 ```
 
-Só o bloco `if __name__ == "__main__"` chama `sys.exit`; `main()` devolve o código, o que permite testar (`tools/harness.py:12`, `:1548-1562`).
+Só o bloco `if __name__ == "__main__"` chama `sys.exit`; `main()` devolve o código, o que permite testar (`tools/harness.py:12`, `:1575-1589`).
