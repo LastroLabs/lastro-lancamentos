@@ -1397,6 +1397,20 @@ def _exigir_pasta_fixtures(pasta: Path) -> None:
         )
 
 
+def _exigir_subpastas_fixtures(pasta: Path, arquivos: dict[str, bytes]) -> None:
+    """Issue #80: aborta, antes de gravar ou conferir, se uma subpasta do mapa existe e não é diretório."""
+    subpastas = {p for relativo in arquivos for p in Path(relativo).parents if p != Path(".")}
+    for subpasta in sorted(subpastas, key=lambda p: (len(p.parts), p.as_posix())):
+        caminho = pasta / subpasta
+        if caminho.exists() and not caminho.is_dir():
+            nome = f"{PASTA_FIXTURES}/{subpasta.as_posix()}"
+            raise HarnessErro(
+                f"{nome}/ existe, mas é um arquivo, não um diretório",
+                f"o harness precisa criar e usar o diretório {nome}/",
+                f"renomeie ou remova o arquivo {nome} e rode o comando de novo",
+            )
+
+
 def _exigir_sem_documentos(arquivos: dict[str, bytes]) -> None:
     """D7: aborta se alguma linha gerada tiver achado do check-clean (antes de gravar)."""
     nomes = _nomes_proibidos()
@@ -1450,7 +1464,8 @@ def cmd_fixtures_build(args: argparse.Namespace, raiz: Path) -> int:
     pasta = raiz / PASTA_FIXTURES
     _exigir_pasta_fixtures(pasta)
     arquivos = gerador.gerar_arquivos(semente)
-    comando = "hx fixtures build" + ("" if args.semente is None else f" --semente {semente}")
+    _exigir_subpastas_fixtures(pasta, arquivos)
+    comando ="hx fixtures build" + ("" if args.semente is None else f" --semente {semente}")
 
     if args.check:
         divergencias = _divergencias(pasta, arquivos)
