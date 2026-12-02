@@ -296,6 +296,25 @@ async def client_exists(db: AsyncSession, firm_id: str, client_id: str) -> bool:
     return await repository.find_client(db, UUID(firm_id), parsed_id) is not None
 
 
+async def client_name(db: AsyncSession, firm_id: str, client_id: str) -> str | None:
+    """Name of the active client of the firm, or None for a malformed id, a missing client or a
+    deactivated one (ACE-05, c10).
+
+    Passed by `api/` to `lastro.access.service.open_client_link`, which does not read
+    `cliente` (ACE-05, answer 3). Never the CNPJ. Nothing is written.
+
+    Args:
+        db: database session, in the name of the firm.
+        firm_id: firm of the link.
+        client_id: client of the link.
+    """
+    try:
+        parsed_id = UUID(client_id)
+    except ValueError:
+        return None
+    return await repository.find_active_client_name(db, UUID(firm_id), parsed_id)
+
+
 async def _require_client_access(
     db: AsyncSession,
     membership: Membership,

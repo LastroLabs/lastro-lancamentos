@@ -15,9 +15,13 @@ list active partners. A missing client and a client of another firm get the same
 Accountant routes (plan ACE-02): the manager registers accountants (`/accountants`), issues or
 cancels an invitation (`/accountants/{id}/invitation`) and assigns a client
 (`/clients/{id}/assignment`). `POST /invitations/accept` is the only one without a session.
+
+Client link routes (plan ACE-05, D4): the active responsible creates a link for one period
+(`POST /clients/{id}/links`) and invalidates it (`DELETE /clients/{id}/links/{link_id}`). The
+client opens it without a session at `GET /publico/{code}` (I-6). Dates come from `get_clock`.
 """
 
-from datetime import datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Request, Response, status
@@ -32,10 +36,13 @@ from lastro.access.contracts import (
     ClientAlreadyAssignedError,
     ClientWithoutAssignmentError,
     InvalidAccessDataError,
+    InvalidClientLinkError,
     InvalidCredentialsError,
     InvalidInvitationError,
+    IssuedClientLink,
     IssuedInvitation,
     MultipleFirmsError,
+    OpenedClientLink,
     Responsible,
     ResponsibleNotFoundError,
     SessionEndedError,
@@ -43,6 +50,7 @@ from lastro.access.contracts import (
     TeamMember,
     UsernameTakenError,
 )
+from lastro.api.public_limit import PublicLinkLimiter
 from lastro.core.contracts import Membership
 from lastro.core.db import Database, get_database, get_session, is_database_reachable
 from lastro.registry import service as registry
@@ -112,6 +120,16 @@ WITHOUT_ASSIGNMENT_DETAIL = (
     "Este cliente ainda não tem responsável. Faça a primeira atribuição."
 )
 PASSWORD_CREATED_MESSAGE = "Senha criada. Agora é só entrar."
+
+# Plan ACE-05, D4: one body for an unknown, invalidated or expired client link (c3).
+DEAD_LINK_TITLE = "Link inválido"
+DEAD_LINK_DETAIL = "Este link não vale mais. Peça um novo ao seu contador."
+# Plan ACE-05, D11: the public route pauses an IP after too many refused links (c11).
+TOO_MANY_TITLE = "Muitas tentativas"
+TOO_MANY_DETAIL = (
+    "Acesso pausado por 15 minutos depois de muitas tentativas. "
+    "Espere e tente de novo, ou peça um novo link ao seu contador."
+)
 INVITATION_PATH_PREFIX = "/convite/"
 
 router = APIRouter()
@@ -238,6 +256,30 @@ class AssignmentRequest(BaseModel):
     member_id: str
 
 
+class ClientLinkRequest(BaseModel):
+    """Period of the link, as "MM/AAAA"; the format is checked by the access module after
+    the access rule (P-09 (5)), so the user gets the message of the plan."""
+
+    period: str
+
+
+class ClientLinkResponse(BaseModel):
+    """Link just created: the only time its code is shown (plan ACE-05, answer 6)."""
+
+    id: str
+    code: str
+    period: str
+    expires_at: datetime
+
+
+class OpenedLinkResponse(BaseModel):
+    """What the client sees from a valid link: never the CNPJ or any id (ACE-05, c8)."""
+
+    client_name: str
+    period: str
+    expires_at: datetime
+
+
 class PersonResponse(BaseModel):
     """Person of the firm in the manager's list. Never carries a code, hash or password."""
 
@@ -291,6 +333,15 @@ class AssignmentResponse(BaseModel):
 
 class SignInRequiredError(Exception):
     """A protected route was called without a session cookie."""
+
+
+def get_clock() -> datetime:
+    """FastAPI dependency: the app clock, now in UTC (ACE-05, plan D2).
+
+    The client link is created, expires and is invalidated by this clock (plan D3); tests
+    replace it with `app.dependency_overrides[get_clock]`. The database clock is not used.
+    """
+    return datetime.now(UTC)
 
 
 def _problem(status_code: int, title: str, detail: str) -> JSONResponse:
@@ -430,6 +481,11 @@ async def _client_without_assignment(
     )
 
 
+async def _dead_link(_request: Request, _error: Exception) -> JSONResponse:
+    # One body for unknown, invalidated and expired links (ACE-05, c3).
+    return _problem(status.HTTP_404_NOT_FOUND, DEAD_LINK_TITLE, DEAD_LINK_DETAIL)
+
+
 # Registered by `create_app()`: error answers in RFC 9457 (plans ACE-01 D6, D10 and
 # CAD-03 D4; I-14).
 EXCEPTION_HANDLERS = {
@@ -452,6 +508,7 @@ EXCEPTION_HANDLERS = {
     AccountantAlreadyActiveError: _accountant_already_active,
     ClientAlreadyAssignedError: _client_already_assigned,
     ClientWithoutAssignmentError: _client_without_assignment,
+    InvalidClientLinkError: _dead_link,
 }
 
 UNAUTHORIZED_RESPONSES = {status.HTTP_401_UNAUTHORIZED: {"model": Problem}}
@@ -1000,3 +1057,122 @@ def _responsible_response(
     return ResponsibleResponse(
         id=responsible.member_id, name=responsible.name, username=responsible.username
     )
+
+
+def _link_validity(request: Request) -> timedelta:
+    return timedelta(days=request.app.state.settings.link_days)
+
+
+def _period_text(month: date) -> str:
+    return f"{month.month:02d}/{month.year:04d}"
+
+
+def _client_link_response(issued: IssuedClientLink) -> ClientLinkResponse:
+    return ClientLinkResponse(
+        id=issued.link_id,
+        code=issued.code,
+        period=_period_text(issued.period),
+        expires_at=issued.expires_at,
+    )
+
+
+def _opened_link_response(opened: OpenedClientLink) -> OpenedLinkResponse:
+    return OpenedLinkResponse(
+        client_name=opened.client_name,
+        period=_period_text(opened.period),
+        expires_at=opened.expires_at,
+    )
+
+
+@router.post(
+    "/clients/{client_id}/links",
+    status_code=status.HTTP_201_CREATED,
+    response_model=ClientLinkResponse,
+    responses={
+        **UNAUTHORIZED_RESPONSES,
+        status.HTTP_403_FORBIDDEN: {"model": Problem},
+        status.HTTP_404_NOT_FOUND: {"model": Problem},
+        status.HTTP_422_UNPROCESSABLE_CONTENT: {"model": Problem},
+    },
+)
+async def issue_client_link(
+    request: Request,
+    client_id: str,
+    body: ClientLinkRequest,
+    member: Annotated[SignedInMember, Depends(require_signed_in_member)],
+    db: Annotated[AsyncSession, Depends(get_session)],
+    now: Annotated[datetime, Depends(get_clock)],
+) -> ClientLinkResponse:
+    """Create a link for the client to send one period; the code comes back once
+    (ACE-05, c1, c2, c4, c5, c6)."""
+    issued = await access.issue_client_link(
+        db,
+        _membership(member),
+        client_id,
+        body.period,
+        now,
+        _link_validity(request),
+        registry.client_exists,
+    )
+    return _client_link_response(issued)
+
+
+@router.delete(
+    "/clients/{client_id}/links/{link_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses={
+        **UNAUTHORIZED_RESPONSES,
+        status.HTTP_403_FORBIDDEN: {"model": Problem},
+        status.HTTP_404_NOT_FOUND: {"model": Problem},
+    },
+)
+async def revoke_client_link(
+    client_id: str,
+    link_id: str,
+    member: Annotated[SignedInMember, Depends(require_signed_in_member)],
+    db: Annotated[AsyncSession, Depends(get_session)],
+    now: Annotated[datetime, Depends(get_clock)],
+) -> Response:
+    """Invalidate a link of the client; 204 also when it was already invalidated or expired
+    (ACE-05, c3 to c6)."""
+    await access.revoke_client_link(
+        db, _membership(member), client_id, link_id, now, registry.client_exists
+    )
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get(
+    "/publico/{code}",
+    response_model=OpenedLinkResponse,
+    responses={
+        status.HTTP_404_NOT_FOUND: {"model": Problem},
+        status.HTTP_429_TOO_MANY_REQUESTS: {"model": Problem},
+    },
+)
+async def open_client_link(
+    request: Request,
+    code: str,
+    db: Annotated[AsyncSession, Depends(get_session)],
+    now: Annotated[datetime, Depends(get_clock)],
+) -> OpenedLinkResponse | JSONResponse:
+    """Open a client link without a session: only its client and period (ACE-05, c2, c3,
+    c7, c8). Query string and body are ignored.
+
+    An IP with too many refused links is paused with 429 before the database is read (c11);
+    a valid link never counts as a refusal.
+    """
+    limiter: PublicLinkLimiter = request.app.state.link_limiter
+    caller = request.client.host if request.client else ""
+    wait = limiter.seconds_paused(caller, now)
+    if wait is not None:
+        paused = _problem(
+            status.HTTP_429_TOO_MANY_REQUESTS, TOO_MANY_TITLE, TOO_MANY_DETAIL
+        )
+        paused.headers["Retry-After"] = str(wait)
+        return paused
+    try:
+        opened = await access.open_client_link(db, code, now, registry.client_name)
+    except InvalidClientLinkError:
+        limiter.register_refusal(caller, now)
+        raise
+    return _opened_link_response(opened)

@@ -1,0 +1,82 @@
+{
+  "id": "HAR-06",
+  "titulo": "Preparar o material da demo: mundo de teste comum, cadastro pela API, PDF de recusa, prévia da anonimização e placar",
+  "modulo": "harness",
+  "requisitos": ["BD-07", "RF-SEG-03"],
+  "prioridade": "must",
+  "onda": 3,
+  "essencial": false,
+  "estado": "not_started",
+  "responsavel": "RaissaOliveira19",
+  "depende_de": ["HAR-03", "ACE-02", "CAD-04", "CAD-07", "ADM-01"],
+  "bloqueada_por": null,
+  "tipo_verificacao": "comando",
+  "criterios": [
+    {
+      "id": "c1",
+      "descricao": "O mundo de teste comum monta o cadastro sintético no banco e entrega uma sessão por pessoa",
+      "exemplo": {
+        "entrada": "fixture demo_world num banco migrado, com fixtures/cadastro.json da semente 1",
+        "saida": "ESC-1 com chefe_1, contador_a e contador_b; ESC-2 com chefe_2 e contador_x; GET /api/v1/clients de contador_a → só 'CLIENTE SINTETICO 1'; GET das contas bancárias do EMP-1 → 'Conta movimento' (001) e 'Conta reserva' (077); GET do cliente EMP-1 → sócios 'SOCIO TESTE 01' e 'SOCIO TESTE 02'; contador_b ao abrir o EMP-1 → 404"
+      }
+    },
+    {
+      "id": "c2",
+      "descricao": "O plano de contas do mundo de teste fica gravado como a carga da CAD-05 gravaria",
+      "exemplo": {
+        "entrada": "demo_world; leitura direta no banco do plano atual do EMP-1",
+        "saida": "plano_contas versão 1, situação publicado, igual a cliente.plano_atual_id; 23 contas, 13 com tipo A; codigo sem pontos (2102), nome e codigo_reduzido iguais ao cadastro; pai de 2102 é 21 e de 21 é 2; EMP-2 e EMP-9 com plano próprio"
+      }
+    },
+    {
+      "id": "c3",
+      "descricao": "O setup monta o cadastro da demo só pelas rotas da API e para no primeiro erro",
+      "exemplo": {
+        "entrada": "API em processo com banco zerado; setup com a senha da demo; depois setup de novo; depois setup com a API respondendo 500 na criação de cliente",
+        "saida": "primeira vez: os mesmos escritórios, pessoas, clientes, atribuições, contas e sócios de c1, e saída 0; segunda vez: 'O ambiente já está pronto. Nada foi alterado.' e saída 0; com o 500: para na criação do cliente com 'Não consegui criar o cliente EMP-1 (erro 500). Nada mais foi feito.' e saída 1"
+      }
+    },
+    {
+      "id": "c4",
+      "descricao": "A senha da demo vem só da variável de ambiente e nunca aparece em saída",
+      "exemplo": {
+        "entrada": "setup sem a variável LASTRO_DEMO_SENHA; depois com ela definida por um valor gerado no próprio teste",
+        "saida": "sem a variável: 'Defina a senha da demo na variável LASTRO_DEMO_SENHA.' e saída 2, sem chamar a API; com ela: a senha não aparece na saída padrão, no erro padrão nem nos argumentos do comando que cria o escritório"
+      }
+    },
+    {
+      "id": "c5",
+      "descricao": "O PDF de demonstração é determinístico e não tem dado pessoal",
+      "exemplo": {
+        "entrada": "hx demo pdf duas vezes",
+        "saida": "fixtures/demo/EMP-1-01.pdf idêntico byte a byte nas duas; começa com %PDF-1.4 e termina com %%EOF; não contém CPF, CNPJ nem nome; varrer a pasta com o check-clean → 0 achados"
+      }
+    },
+    {
+      "id": "c6",
+      "descricao": "A prévia mostra cada descrição como a IA a recebe, sem dado sensível",
+      "exemplo": {
+        "entrada": "preview de gabaritos/EMP-1-01.json no nível estrito, com os sócios do EMP-1",
+        "saida": "30 linhas numeradas, cada uma com a descrição anonimizada; a da TED é 'TED ENVIADA CPF [CPF] CNPJ [CNPJ] [AGENCIA] [CONTA]'; varrer a saída com o check-clean → 0 achados"
+      }
+    },
+    {
+      "id": "c7",
+      "descricao": "O placar compara o quadro da revisão com o gabarito por origem",
+      "exemplo": {
+        "entrada": "quadro falso com as 30 linhas do EMP-1-01: 13 de origem regra certas, 11 de ia certas, 2 de ia erradas e 4 sem conta (3 PIX de contraparte e a TED, que no gabarito são 9.9.99)",
+        "saida": "'Regra 13/13 · Histórico 0/0 · IA 11/13 · Transitória sem chute 4/4 · Total 28/30'"
+      }
+    }
+  ],
+  "verificacao": [
+    { "criterio": "c1", "comando": "pytest tests/harness/test_demo_world.py::test_har06_mundo_comum_monta_cadastro_e_sessoes -q" },
+    { "criterio": "c2", "comando": "pytest tests/harness/test_demo_world.py::test_har06_plano_do_mundo_igual_a_carga -q" },
+    { "criterio": "c3", "comando": "pytest tests/harness/test_demo_tools.py::test_har06_setup_monta_cadastro_pela_api_e_para_no_erro -q" },
+    { "criterio": "c4", "comando": "pytest tests/harness/test_demo_tools.py::test_har06_senha_so_por_variavel_e_nunca_impressa -q" },
+    { "criterio": "c5", "comando": "pytest tests/harness/test_demo_tools.py::test_har06_pdf_deterministico_sem_dado_pessoal -q" },
+    { "criterio": "c6", "comando": "pytest tests/harness/test_demo_tools.py::test_har06_previa_mostra_texto_anonimizado -q" },
+    { "criterio": "c7", "comando": "pytest tests/harness/test_demo_tools.py::test_har06_placar_por_origem -q" }
+  ],
+  "evidencia": null
+}

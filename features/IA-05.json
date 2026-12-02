@@ -1,0 +1,91 @@
+{
+  "id": "IA-05",
+  "titulo": "Chamar o provedor de IA gratuito pela porta LLMClient, com prompt v1, nova tentativa, cache e medição",
+  "modulo": "ai",
+  "requisitos": ["RF-CLA-05", "RF-SEG-03"],
+  "prioridade": "must",
+  "onda": 3,
+  "essencial": false,
+  "estado": "not_started",
+  "responsavel": "caio-nascime",
+  "depende_de": ["IA-02"],
+  "bloqueada_por": null,
+  "tipo_verificacao": "comando",
+  "criterios": [
+    {
+      "id": "c1",
+      "descricao": "Sem chave configurada, a IA fica desligada e a API sobe",
+      "exemplo": {
+        "entrada": "LASTRO_LLM_API_KEY ausente; build_llm_client(settings); create_app(settings)",
+        "saida": "build_llm_client devolve None; create_app não levanta erro e app.state.llm_client é None; com LASTRO_LLM_TIMEOUT=0 o Settings recusa o valor"
+      }
+    },
+    {
+      "id": "c2",
+      "descricao": "O corpo enviado ao provedor contém só o pedido anonimizado, no prompt v1",
+      "exemplo": {
+        "entrada": "transporte falso que grava a requisição; LLMRequest com 3 entradas anonimizadas e 13 contas",
+        "saida": "POST {base_url}/chat/completions com Authorization Bearer; corpo com model, temperature 0 e messages: o prompt v1 de sistema e uma mensagem com as 13 contas ('4101 | Despesas bancárias') e as 3 movimentações numeradas ('1 | -611,63 | TARIFA PACOTE SERVICOS'); nenhum firm_id, client_id, CPF, CNPJ, agência nem conta no corpo"
+      }
+    },
+    {
+      "id": "c3",
+      "descricao": "A resposta é lida em vários formatos comuns",
+      "exemplo": {
+        "entrada": "conteúdo da resposta: {\"respostas\":[\"4103\",null,\"2101\"]}; [\"4103\",null,\"2101\"]; o primeiro dentro de um bloco de código json; {\"respostas\":[\"4103\",\"nao sei\",\"2101\"]}",
+        "saida": "['4103', None, '2101'] nos quatro casos"
+      }
+    },
+    {
+      "id": "c4",
+      "descricao": "Falha ou demora vira 'não sei' para o lote, depois de uma nova tentativa, sem derrubar nada",
+      "exemplo": {
+        "entrada": "transporte falso com timeout duas vezes; depois um com 500 e em seguida 200; espera falsa",
+        "saida": "no primeiro: [None, None, None], 2 chamadas e uma espera de 2 s; no log só 'ia: falha TimeoutException em 3 entradas'; no segundo: usa a resposta do 200, 2 chamadas"
+      }
+    },
+    {
+      "id": "c5",
+      "descricao": "Resposta malformada ou com tamanho errado é recusada",
+      "exemplo": {
+        "entrada": "conteúdo 'Não sei responder'; conteúdo com 2 itens para 3 entradas",
+        "saida": "InvalidLLMResponseError nos dois, sem o texto das entradas na mensagem"
+      }
+    },
+    {
+      "id": "c6",
+      "descricao": "O cache evita a chamada repetida e guarda só os códigos",
+      "exemplo": {
+        "entrada": "cache_dir em tmp_path; o mesmo pedido duas vezes; depois com outro modelo; depois com outro PROMPT_VERSION",
+        "saida": "1 chamada ao transporte nas duas primeiras; o arquivo do cache contém só {\"respostas\": [...]}, sem descrição nem nome de conta; outro modelo e outro PROMPT_VERSION fazem nova chamada"
+      }
+    },
+    {
+      "id": "c7",
+      "descricao": "A chave nunca aparece em log, exceção ou repr",
+      "exemplo": {
+        "entrada": "chave chave-de-teste-ia05; falha 401 do transporte falso; repr(cliente) e repr(settings)",
+        "saida": "o texto chave-de-teste-ia05 não aparece nos logs capturados, na mensagem da exceção nem nos dois repr"
+      }
+    },
+    {
+      "id": "c8",
+      "descricao": "O script de medição conta acertos por família com transporte falso",
+      "exemplo": {
+        "entrada": "tools/medir_ia.py com gabaritos/EMP-1-01.json e cadastro.json de synthetic_fixtures_dir e um transporte falso que responde a conta do gabarito nas 13 linhas acertáveis e null nas 4 da transitória",
+        "saida": "'Enviadas 17 · Acertos 13/13 · Não sei nas linhas da transitória 4/4 · Tempo ...' e saída 0"
+      }
+    }
+  ],
+  "verificacao": [
+    { "criterio": "c1", "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_sem_chave_ia_desligada_e_api_sobe -q" },
+    { "criterio": "c2", "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_corpo_so_com_pedido_anonimizado_no_prompt_v1 -q" },
+    { "criterio": "c3", "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_le_resposta_em_varios_formatos -q" },
+    { "criterio": "c4", "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_falha_vira_nao_sei_depois_de_nova_tentativa -q" },
+    { "criterio": "c5", "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_resposta_malformada_recusada -q" },
+    { "criterio": "c6", "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_cache_guarda_so_codigos -q" },
+    { "criterio": "c7", "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_chave_nunca_aparece -q" },
+    { "criterio": "c8", "comando": "pytest tests/ai/test_ai_medir.py::test_ia05_medicao_por_familia_com_transporte_falso -q" }
+  ],
+  "evidencia": null
+}

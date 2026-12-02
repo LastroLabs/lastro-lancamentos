@@ -8,6 +8,8 @@ Creating the app does not connect to the database; the first request that needs 
 Uvicorn builds it with `uvicorn lastro.api.app:create_app --factory`.
 """
 
+import logging
+import re
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -15,10 +17,36 @@ from fastapi import FastAPI
 
 from lastro.ai.service import load_name_protection_level
 from lastro.api import routes
+from lastro.api.public_limit import PublicLinkLimiter
 from lastro.core.config import Settings, get_settings
 from lastro.core.db import Database
 
 API_V1_PREFIX = "/api/v1"
+
+_PUBLIC_CODE = re.compile(rf"({re.escape(API_V1_PREFIX)}/publico/)[^/?#\s]+")
+_ACCESS_LOGGER = "uvicorn.access"
+
+
+class _MaskLinkCode(logging.Filter):
+    """Hides the code of a client link in the access log of uvicorn (plan ACE-05, D8, c9).
+
+    Uvicorn logs `'%s - "%s %s HTTP/%s" %d'` with the path and query in `record.args[2]`.
+    Only the segment after `/api/v1/publico/` is replaced by `***`; the rest of the path, the
+    query and every other path stay as they are.
+    """
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        args = record.args
+        if isinstance(args, tuple) and len(args) >= 3 and isinstance(args[2], str):
+            record.args = (*args[:2], _PUBLIC_CODE.sub(r"\1***", args[2]), *args[3:])
+        return True
+
+
+def _mask_link_code_in_access_log() -> None:
+    """Install the filter once, however many apps are created in the process."""
+    access_logger = logging.getLogger(_ACCESS_LOGGER)
+    if not any(isinstance(item, _MaskLinkCode) for item in access_logger.filters):
+        access_logger.addFilter(_MaskLinkCode())
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -38,6 +66,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     name_protection_level = load_name_protection_level()
     database = Database(settings.database_url)
+    _mask_link_code_in_access_log()
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
@@ -48,6 +77,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.database = database
     app.state.name_protection_level = name_protection_level
+    app.state.link_limiter = PublicLinkLimiter(settings.link_attempts)
     for error, handler in routes.EXCEPTION_HANDLERS.items():
         app.add_exception_handler(error, handler)
     app.include_router(routes.router, prefix=API_V1_PREFIX)
