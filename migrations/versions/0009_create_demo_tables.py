@@ -92,6 +92,14 @@ def _scoped(name: str, column: str, target: str) -> sa.ForeignKeyConstraint:
     )
 
 
+def _client(table: str) -> sa.ForeignKeyConstraint:
+    return _fk(
+        f"fk_{table}_cliente",
+        ["escritorio_id", "cliente_id"],
+        ["cliente.escritorio_id", "cliente.id"],
+    )
+
+
 def _member(name: str, column: str) -> sa.ForeignKeyConstraint:
     return _fk(
         name, ["escritorio_id", column], ["membro.escritorio_id", "membro.id"]
@@ -268,6 +276,7 @@ def upgrade() -> None:
         sa.Column("ativa", sa.Boolean(), nullable=False),
         _stamp("criada_em"),
         _pk("regra_historico"),
+        _client("regra_historico"),
         _member("fk_regra_historico_membro", "membro_id"),
         sa.CheckConstraint("padrao <> ''", name="ck_regra_historico_padrao"),
         sa.CheckConstraint(
@@ -295,6 +304,7 @@ def upgrade() -> None:
         _uuid("atualizada_por", nullable=True),
         _stamp("atualizada_em"),
         _pk("conta_regra_cliente"),
+        _client("conta_regra_cliente"),
         _member("fk_conta_regra_cliente_membro", "atualizada_por"),
         sa.UniqueConstraint(
             "escritorio_id", "cliente_id", "tipo", name="uq_conta_regra_cliente_tipo"

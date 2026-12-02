@@ -14,7 +14,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 # The foreign keys name tables of `access` and `registry` (competencia, link_cliente, membro,
-# conta_bancaria): the ORM resolves them only when those models are loaded (DB-05).
+# conta_bancaria, cliente): the ORM resolves them only when those models are loaded (DB-05).
 import lastro.access.models
 import lastro.registry.models  # noqa: F401
 from lastro.core.models import Base
@@ -88,6 +88,14 @@ class HistoryRule(Base):
 
     __tablename__ = "regra_historico"
     __table_args__ = (
+        ForeignKeyConstraint(
+            ["escritorio_id", "cliente_id"],
+            ["cliente.escritorio_id", "cliente.id"],
+            name="fk_regra_historico_cliente",
+            ondelete="NO ACTION",
+            onupdate="NO ACTION",
+            deferrable=False,
+        ),
         ForeignKeyConstraint(
             ["escritorio_id", "membro_id"],
             ["membro.escritorio_id", "membro.id"],

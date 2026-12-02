@@ -289,6 +289,14 @@ class RuleAccount(Base):
     __tablename__ = "conta_regra_cliente"
     __table_args__ = (
         ForeignKeyConstraint(
+            ["escritorio_id", "cliente_id"],
+            ["cliente.escritorio_id", "cliente.id"],
+            name="fk_conta_regra_cliente_cliente",
+            ondelete="NO ACTION",
+            onupdate="NO ACTION",
+            deferrable=False,
+        ),
+        ForeignKeyConstraint(
             ["escritorio_id", "atualizada_por"],
             ["membro.escritorio_id", "membro.id"],
             name="fk_conta_regra_cliente_membro",
