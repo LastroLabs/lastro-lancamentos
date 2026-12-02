@@ -166,7 +166,7 @@ Regras que a estrutura precisa garantir. As de negócio e de dados (centavos, sa
 
 **Exceção DB-05 (02/12/2026, `DECISIONS.md` §16 F1):** a ficha cria a migração `0009` e os modelos de quatro módulos (`uploads`, `classification`, `registry`, `review`), mais os esqueletos `contracts.py`, `service.py` e `repository.py` desses três módulos novos, `api/problems.py` e três roteadores vazios em `api/`. Sem repositório nem serviço com lógica: as fichas consumidoras preenchem.
 
-**Exceção DB-05 aos imports entre modelos (proposta, `DECISIONS.md` §16 F4, só até a demo):** `registry/models.py` importa `lastro.access.models`, e os `models.py` de `uploads`, `classification` e `review` importam `lastro.access.models` e `lastro.registry.models`, só para o ORM resolver as chaves estrangeiras. Nenhum código usa classe de outro módulo. Aguarda o aval dos donos de `access` e `registry`.
+**Exceção DB-05 aos imports entre modelos (aprovada, `DECISIONS.md` §16 F4, só até a demo):** `registry/models.py` importa `lastro.access.models`, e os `models.py` de `uploads`, `classification` e `review` importam `lastro.access.models` e `lastro.registry.models`, só para o ORM resolver as chaves estrangeiras. Nenhum código usa classe de outro módulo. Aval dado por camposs04 em 02/12/2026.
 
 - O campo `modulo` da ficha é o nome da pasta (`core`, `access`, `registry`, `ai`...) ou `harness`/`ci`. A ficha só cria código na pasta do seu módulo e testes em `tests/<module>/`.
 - O prefixo do ID é histórico e não deriva da pasta: NUC → `core`, ACE → `access`, CAD → `registry`, IA → `ai`, HAR → `harness`, HX → `ci`.
