@@ -176,6 +176,13 @@ Decididas por camposs04 (responsável da ACE-05 e líder) em 01/12/2026, em resp
 | ACE-05/R2 | **O código do link não vai para o log de acesso.** Um `logging.Filter` no logger `uvicorn.access`, instalado uma vez por `create_app`, troca o segmento depois de `/api/v1/publico/` por `***`; o resto do caminho e a query ficam. Proxy reverso tem o próprio log, fora do alcance (hospedagem `[definir]`). Critério c9 (plano D8). |
 | ACE-05/R3 | **Limite de tentativas na rota pública:** 20 recusas de link (`LASTRO_LINK_TENTATIVAS`, inteiro ≥ 1) por janela fixa de 15 minutos, por IP (`request.client.host`), contada em memória. No limite, 429 RFC 9457 com título "Muitas tentativas" e detalhe "Acesso pausado por 15 minutos depois de muitas tentativas. Espere e tente de novo, ou peça um novo link ao seu contador.", cabeçalho `Retry-After`, sem consultar o banco. Abertura válida não conta. Limitações aceitas: vale só dentro de um processo; atrás de proxy, todos dividem o IP do proxy; `X-Forwarded-For` não é lido até a hospedagem ser decidida. Critério c11 (plano D11). |
 | ACE-05/R4 | **Testes dos riscos na ficha.** c9, c10 e c11 entram em `criterios` e `verificacao` da ACE-05 pelo [PR #101](https://github.com/LastroLabs/lastro-lancamentos/pull/101), contra a `developer`. Mudar só `verificacao` quebraria a validação das fichas (cada verificação precisa de um critério existente) e, com ela, o `hx` e a CI de todos. O custo do c1 (1000 gerações) fica como está e é medido no `progress` (plano D9). Pergunta 8. |
+| ACE-05/R5 | **A competência do link não tem faixa de datas, de propósito, por enquanto.** Gerar o link aceita qualquer `MM/AAAA` com mês de 01 a 12 e ano de 0001 a 9999; nenhum RF nem a D-06 definem uma faixa. O formato inválido continua 422 "Informe a competência no formato MM/AAAA.". Não acrescentar faixa sem a resposta da ACE-05/Q3: só até o mês corrente quebraria o c8, que gera o link de `11/2026` com o relógio em 01/10/2026. Decidido por camposs04 em 02/12/2026, na revisão do PR #104 (comentário 2). |
+
+### Pergunta aberta ao produto (ACE-05)
+
+| Referência | Pergunta | Situação |
+|---|---|---|
+| ACE-05/Q3 | **Qual faixa de competência o contador pode escolher ao gerar o link?** Hoje vale de 01/0001 a 12/9999 (ACE-05/R5), e cada geração grava a linha em `competencia`, que nada apaga. Opções: (a) livre, como hoje; (b) a partir de um ano mínimo e até N meses à frente; (c) só até o mês corrente, o que muda o teste do c8. Se houver faixa, falta também o texto da recusa. | `[definir]`: produto. Aberta em 02/12/2026 na revisão do PR #104 (comentário 2). |
 
 ### Decisões para a ACE-02
 
