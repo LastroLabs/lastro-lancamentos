@@ -67,9 +67,11 @@ from lastro.registry.contracts import (
     DuplicateNicknameError,
     InvalidBankAccountDataError,
     InvalidClientDataError,
+    InvalidTransitoryAccountError,
     LedgerAccountSummary,
     ManagerOnlyError,
     PartnerSummary,
+    TransitoryAccountSummary,
 )
 
 PROBLEM_JSON = "application/problem+json"
@@ -259,6 +261,26 @@ class LedgerAccountResponse(BaseModel):
     parent_classification: str | None
 
 
+class TransitoryAccountRequest(BaseModel):
+    """Classification chosen from the current chart; the registry validates it."""
+
+    classification: str | None = None
+
+
+class TransitoryAccountResponse(BaseModel):
+    """Configured analytic account, without the firm or client identifiers."""
+
+    id: str
+    classification: str
+    name: str
+
+
+class TransitoryAccountReadResponse(BaseModel):
+    """Current transitory account, or null when none is configured."""
+
+    account: TransitoryAccountResponse | None
+
+
 class AccountantRequest(BaseModel):
     """Name and login typed by the manager; emptiness is checked by the access module."""
 
@@ -432,6 +454,15 @@ async def _invalid_bank_account_data(
     )
 
 
+async def _invalid_transitory_account(
+    _request: Request, error: Exception
+) -> JSONResponse:
+    assert isinstance(error, InvalidTransitoryAccountError)
+    return _problem(
+        status.HTTP_422_UNPROCESSABLE_CONTENT, INVALID_DATA_TITLE, error.message
+    )
+
+
 async def _duplicate_nickname(_request: Request, _error: Exception) -> JSONResponse:
     return _problem(
         status.HTTP_409_CONFLICT, DUPLICATE_NICKNAME_TITLE, DUPLICATE_NICKNAME_DETAIL
@@ -523,6 +554,7 @@ EXCEPTION_HANDLERS = {
     ClientNotFoundError: _client_not_found,
     DuplicateCnpjError: _duplicate_cnpj,
     InvalidBankAccountDataError: _invalid_bank_account_data,
+    InvalidTransitoryAccountError: _invalid_transitory_account,
     DuplicateNicknameError: _duplicate_nickname,
     AccountantNotFoundError: _accountant_not_found,
     ResponsibleNotFoundError: _responsible_not_found,
@@ -1011,6 +1043,67 @@ async def list_chart_of_accounts(
         db, _membership(member), client_id, access.responsible_member_ids
     )
     return [_ledger_account_response(account) for account in accounts]
+
+
+def _transitory_account_response(
+    account: TransitoryAccountSummary,
+) -> TransitoryAccountResponse:
+    return TransitoryAccountResponse(
+        id=account.account_id,
+        classification=account.classification,
+        name=account.name,
+    )
+
+
+TRANSITORY_ACCOUNT_RESPONSES = {
+    **UNAUTHORIZED_RESPONSES,
+    status.HTTP_403_FORBIDDEN: {"model": Problem},
+    status.HTTP_404_NOT_FOUND: {"model": Problem},
+}
+
+
+@router.get(
+    "/clients/{client_id}/transitory-account",
+    response_model=TransitoryAccountReadResponse,
+    responses=TRANSITORY_ACCOUNT_RESPONSES,
+)
+async def get_transitory_account(
+    client_id: str,
+    member: Annotated[SignedInMember, Depends(require_signed_in_member)],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> TransitoryAccountReadResponse:
+    """Show the client's configured transitory account (CAD-06)."""
+    account = await registry.get_transitory_account(
+        db, _membership(member), client_id, access.responsible_member_ids
+    )
+    return TransitoryAccountReadResponse(
+        account=None if account is None else _transitory_account_response(account)
+    )
+
+
+@router.put(
+    "/clients/{client_id}/transitory-account",
+    response_model=TransitoryAccountResponse,
+    responses={
+        **TRANSITORY_ACCOUNT_RESPONSES,
+        status.HTTP_422_UNPROCESSABLE_CONTENT: {"model": Problem},
+    },
+)
+async def set_transitory_account(
+    client_id: str,
+    body: TransitoryAccountRequest,
+    member: Annotated[SignedInMember, Depends(require_signed_in_member)],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> TransitoryAccountResponse:
+    """Choose an analytic account of the current chart as transitory (CAD-06)."""
+    account = await registry.set_transitory_account(
+        db,
+        _membership(member),
+        client_id,
+        access.responsible_member_ids,
+        body.classification,
+    )
+    return _transitory_account_response(account)
 
 
 def _invitation_validity(request: Request) -> timedelta:

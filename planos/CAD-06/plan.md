@@ -26,7 +26,7 @@ A ficha `features/CAD-06.json` define os critérios c1–c7 e oito comandos de t
 
 - `registry.service.set_transitory_account(db, membership, client_id, find_responsibles, classification) -> TransitoryAccountSummary`, com a exceção `InvalidTransitoryAccountError(message)` em `registry.contracts`.
 - `registry.service.get_transitory_account(db, membership, client_id, find_responsibles) -> TransitoryAccountSummary | None` faz a leitura. O repositório concentra a busca da conta do plano atual e a gravação do ponteiro. A API chama apenas o serviço. `ClientDetail` não muda.
-- Atualizar `ARCHITECTURE.md` §6 e `docs/modulos/registry.md` no mesmo PR. O contrato novo será comunicado ao dono da API por issue `contrato:` antes da implementação, conforme AGENTS.md §3.11.
+- Atualizar `ARCHITECTURE.md` §6 e `docs/modulos/registry.md` no mesmo PR. O contrato foi comunicado na issue `contrato:` #124, com aviso a @marrathomaz, conforme AGENTS.md §3.11.
 - [ ] D3 aprovada pela responsável.
 
 ## 2. Prova antes do código
