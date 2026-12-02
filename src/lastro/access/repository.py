@@ -518,6 +518,66 @@ async def insert_assignment(
 
 
 @dataclass(frozen=True, slots=True)
+class OpenAssignmentRow:
+    """The locked active assignment of one client."""
+
+    assignment_id: UUID
+    member_id: UUID
+
+
+async def lock_open_assignment(
+    db: AsyncSession, firm_id: UUID, client_id: UUID
+) -> OpenAssignmentRow | None:
+    """Lock the active assignment so a replacement cannot race another replacement."""
+    row = (
+        await db.execute(
+            select(Assignment.id, Assignment.membro_id)
+            .where(
+                Assignment.escritorio_id == firm_id,
+                Assignment.cliente_id == client_id,
+                Assignment.fim.is_(None),
+            )
+            .with_for_update()
+        )
+    ).one_or_none()
+    return None if row is None else OpenAssignmentRow(*row)
+
+
+async def replace_open_assignment(
+    db: AsyncSession,
+    firm_id: UUID,
+    client_id: UUID,
+    current: OpenAssignmentRow,
+    new_member_id: UUID,
+    assigned_by: UUID,
+) -> None:
+    """End the locked assignment and start its successor at one database instant.
+
+    The caller commits both statements together. Previous rows remain as history.
+    """
+    changed_at = (await db.execute(select(func.clock_timestamp()))).scalar_one()
+    await db.execute(
+        update(Assignment)
+        .where(
+            Assignment.escritorio_id == firm_id,
+            Assignment.cliente_id == client_id,
+            Assignment.id == current.assignment_id,
+            Assignment.fim.is_(None),
+        )
+        .values(fim=changed_at)
+    )
+    await db.execute(
+        insert(Assignment).values(
+            escritorio_id=firm_id,
+            cliente_id=client_id,
+            membro_id=new_member_id,
+            atribuido_por=assigned_by,
+            inicio=changed_at,
+        )
+    )
+
+
+@dataclass(frozen=True, slots=True)
 class ClientLinkLookup:
     """What `buscar_link_por_hash` says about a link that was not invalidated (ACE-05, D6).
 

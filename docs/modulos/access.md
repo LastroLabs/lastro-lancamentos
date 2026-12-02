@@ -243,6 +243,25 @@ dict[str, Responsible | None]`. Faz duas consultas para a lista inteira (atribui
 pessoas ativas do escritório) e lê `usuario` só por colunas (NUC-03/R4, ACE-03/A1). A ACE-04
 pode reaproveitá-la na lista depois da troca de responsável.
 
+## Reatribuição e revogação de acesso (ACE-04)
+
+`PUT /api/v1/clients/{client_id}/assignment` recebe `{"member_id": "<id do membro>"}` e
+devolve `{"responsible": {"id", "name", "username"}}` com status 200. É a troca de responsável;
+o `POST` da ACE-02 continua sendo a primeira atribuição. O chefe pode escolher um contador ativo
+do próprio escritório ou a si mesmo. Repetir o `PUT` com o responsável atual não cria outra
+linha no histórico. Sem atribuição ativa, o `PUT` devolve 409 "Este cliente ainda não tem
+responsável. Faça a primeira atribuição.".
+
+A autorização usa `Action.MANAGE_ASSIGNMENT`: cliente inexistente ou de outro escritório recebe
+404 idêntico, contador recebe 403, e membro de destino inexistente ou de outro escritório recebe
+o mesmo 404. Na troca, a linha anterior de `atribuicao` recebe `fim`, e a nova linha começa no
+mesmo instante do banco. As duas gravações formam uma transação. As listas e os detalhes já
+consultam a atribuição aberta em cada requisição; por isso, sessões antigas perdem o acesso e
+sessões do novo responsável passam a acessar o cliente sem novo login.
+
+O cadastro do cliente permanece em `registry`; a troca não altera nome, CNPJ nem configurações.
+As linhas anteriores de `atribuicao` permanecem para a futura consulta de histórico (RF-AUT-05).
+
 ## Link do cliente (ACE-05)
 
 Decisões em `planos/ACE-05/plan.md` (D1 a D7) e em `DECISIONS.md`, seção 10 (ACE-05/Q1, Q2 e N1).

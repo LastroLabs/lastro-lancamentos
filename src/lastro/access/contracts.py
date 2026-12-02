@@ -177,6 +177,10 @@ class ClientAlreadyAssignedError(Exception):
     """The client already has an active responsible; changing it is ACE-04."""
 
 
+class ClientWithoutAssignmentError(Exception):
+    """The client has no active responsible; first assignment belongs to POST."""
+
+
 @dataclass(frozen=True, slots=True)
 class IssuedClientLink:
     """Client link just created: the only time its code is shown (ACE-05, plan D4).

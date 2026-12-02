@@ -23,6 +23,7 @@ from lastro.access.contracts import (
     AccountantAlreadyActiveError,
     AccountantNotFoundError,
     ClientAlreadyAssignedError,
+    ClientWithoutAssignmentError,
     CreatedFirm,
     InvalidAccessDataError,
     InvalidClientLinkError,
@@ -488,6 +489,47 @@ async def assign_client(
         # The unique index of open assignments refused it: someone assigned it meanwhile.
         await db.rollback()
         raise ClientAlreadyAssignedError from error
+    except BaseException:
+        await db.rollback()
+        raise
+
+
+async def reassign_client(
+    db: AsyncSession,
+    membership: Membership,
+    client_id: str,
+    member_id: str,
+    client_exists: ClientExists,
+) -> None:
+    """Replace an active assignment atomically, preserving the closed row (ACE-04).
+
+    A repeated request for the same responsible leaves the history unchanged.
+    The initial assignment remains the responsibility of ``assign_client``.
+    """
+    firm_id = _firm_of(membership)
+    scope = await _client_scope(db, membership, client_id, client_exists)
+    decision = decide_access(membership, Action.MANAGE_ASSIGNMENT, scope)
+    if decision is AccessDecision.FORBIDDEN_ROLE:
+        raise ManagerOnlyError
+    if decision is not AccessDecision.ALLOWED or scope is None:
+        raise ClientNotFoundError
+    target = await _find_person_or_none(db, firm_id, member_id)
+    if target is None:
+        raise ResponsibleNotFoundError
+    try:
+        current = await repository.lock_open_assignment(db, firm_id, UUID(client_id))
+        if current is None:
+            raise ClientWithoutAssignmentError
+        if current.member_id != target.member_id:
+            await repository.replace_open_assignment(
+                db,
+                firm_id,
+                UUID(client_id),
+                current,
+                target.member_id,
+                UUID(membership.member_id),
+            )
+        await db.commit()
     except BaseException:
         await db.rollback()
         raise
