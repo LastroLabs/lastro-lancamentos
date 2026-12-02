@@ -57,7 +57,7 @@
 
 ## [ ] T5 · Documentação, contrato e verificação
 - **Critérios de aceite:**
-  - [ ] `docs/modulos/parsing.md` (contrato, regras e mensagens) e linha `parsing → uploads` no `ARCHITECTURE.md` §6
-  - [ ] Issue `contrato:` do `ParsedStatement`, avisando ENV-01 (camposs04) e CLA-01 (guin409)
+  - [x] `docs/modulos/parsing.md` (contrato, regras e mensagens) e linha `parsing → uploads` no `ARCHITECTURE.md` §6
+  - [x] Issue `contrato:` #121 do `ParsedStatement`, avisando ENV-01 (camposs04) e CLA-01 (guin409)
   - [ ] `git diff <hash-dos-testes> -- tests/` vazio; `hx check-clean`, `hx verify` e `hx feature verify LEI-01` em OK
 - **Pronto quando:** os três comandos do `hx` terminam com código 0
