@@ -16,13 +16,11 @@ Como preencher (agente, ao encerrar a sessão):
 O responsável ativo gera um link de 43 caracteres para uma competência, com validade de `LASTRO_LINK_DIAS`, e pode invalidá-lo; o cliente abre sem login e vê só o próprio cliente e a competência.
 
 ## Próxima ação
-Revisão humana do PR #104 depois da rodada de ajustes de 02/12 (comentários 1 a 5 e revisão da Raissa). Confirmar a D12 no plano. Acompanhar a issue de contrato [#119](https://github.com/LastroLabs/lastro-lancamentos/issues/119): avisar os donos de `access` e `registry` quando estiverem definidos. Responder a ACE-05/Q3 (faixa da competência) com o produto.
+Nova revisão do PR #104 pela rubrica, depois da D12 confirmada e do corpo do PR atualizado. Responder a ACE-05/Q3 (faixa da competência) com o produto.
 
 ## Bloqueios e perguntas
 - ACE-05/Q3 (`DECISIONS.md`): faixa de competência aceita ao gerar o link, `[definir]` pelo produto. Até lá, a faixa é livre (ACE-05/R5).
-- Os donos dos módulos `access` e `registry` não estão no CODEOWNERS nem em `docs/modulos/`, por isso a issue #119 saiu sem marcar ninguém.
-- A D12 foi escolhida pelo agente e ainda falta a confirmação humana.
-- A evidência da ficha gravada pelo `hx feature verify` de 02/12 (S4, commit 288d71d) ficou sem commit, aguardando decisão da responsável.
+- A revisão humana dos testes de c9 a c11 aconteceu depois do código (`e46cd08` antes de `1e11974`); isso não se corrige mais e está explicado no PR.
 
 ## Feito
 - 01/12 · S2 · T2: `LASTRO_LINK_DIAS` (padrão 7, ≥ 1) em `core/config.py` e `.env.example`; `get_clock` em `api/routes.py`; contratos `IssuedClientLink`, `OpenedClientLink`, `InvalidClientLinkError`.
@@ -69,6 +67,8 @@ Revisão humana do PR #104 depois da rodada de ajustes de 02/12 (comentários 1 
 - 02/12 · S3 · O teste do c9 sobe o uvicorn real num socket local com `log_config=None`, para o handler do teste não ser removido; o log de acesso fica ligado.
 - 02/12 · S4 · D12: com o teto atingido, um IP novo não é contado; o IP já guardado mantém a contagem (nunca libera o pausado). Substitui a frase "apagadas a cada chamada" da D11.
 - 02/12 · S4 · Faixa da competência livre de propósito (ACE-05/R5); a pergunta ao produto ficou como ACE-05/Q3 `[definir]` (comentário 2, decisão de camposs04).
+- 02/12 · S5 · D12 confirmada por camposs04, inclusive o efeito do teto (recusas de IP novo não contadas com 10.000 IPs guardados); citada na ACE-05/R3 (`d0b7aad`).
+- 02/12 · S5 · camposs04 é a responsável por `access` e `registry` na issue de contrato #119.
 
 ## Riscos que eram de c9 a c11 (resolvidos em 02/12)
 - O código do link vai no caminho e aparece no log de acesso do uvicorn (D8, T8, c9).
