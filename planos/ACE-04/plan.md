@@ -1,6 +1,6 @@
 # Plano — ACE-04 · Revogar acesso ao reatribuir cliente
 
-**Estado:** aguardando aprovação humana para escrever os testes  
+**Estado:** aprovado pelo usuário em 02/12/2026
 **Branch:** `feat/ACE-04-revogar-acesso-do-contador-anterior`  
 **Responsável:** RaissaOliveira19 · **Data:** 02/12/2026  
 **Tasks:** `planos/ACE-04/tasks.md`
@@ -13,7 +13,7 @@ O chefe troca o responsável de um cliente do próprio escritório. A atribuiç�
 
 1. **Rota:** `PUT /api/v1/clients/{client_id}/assignment`, com o mesmo corpo `{"member_id": "..."}` e a mesma resposta `{"responsible": {"id", "name", "username"}}` usados no `POST` da ACE-02. `POST` continua exclusivo da primeira atribuição.
 2. **Mesmo responsável:** o `PUT` devolve o responsável atual sem criar outra linha histórica. O requisito não define esse caso; esta é a proposta para tornar a repetição segura.
-3. **Cliente sem atribuição:** usar o `POST` existente; o `PUT` exige atribuição ativa. A mensagem de recusa e o status ficam `[definir]` antes de escrever o teste desse caso, pois a ficha não o cobre.
+3. **Cliente sem atribuição:** usar o `POST` existente; o `PUT` exige atribuição ativa e retorna 409 com orientação para fazer a primeira atribuição. O usuário delegou esta escolha em 02/12/2026; o caso não integra os nove critérios da ficha.
 
 ## Implementação proposta
 
@@ -39,5 +39,5 @@ O chefe troca o responsável de um cliente do próprio escritório. A atribuiç�
 
 ## Aprovação
 
-- [ ] Responsável humano aprovou as decisões 1 e 2 e a ordem de implementação.
-- [ ] Caso de `PUT` sem atribuição definido, se for necessário cobri-lo nesta feature.
+- [x] Responsável humano aprovou as decisões 1 e 2 e a ordem de implementação em 02/12/2026.
+- [x] Usuário delegou a decisão do `PUT` sem atribuição em 02/12/2026; definido 409.

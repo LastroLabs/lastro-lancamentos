@@ -30,6 +30,7 @@ from lastro.access.contracts import (
     AccountantAlreadyActiveError,
     AccountantNotFoundError,
     ClientAlreadyAssignedError,
+    ClientWithoutAssignmentError,
     InvalidAccessDataError,
     InvalidCredentialsError,
     InvalidInvitationError,
@@ -106,6 +107,10 @@ DEAD_INVITATION_DETAIL = (
 )
 ALREADY_ASSIGNED_TITLE = "Cliente já atribuído"
 ALREADY_ASSIGNED_DETAIL = "Este cliente já tem um responsável. Use a reatribuição."
+WITHOUT_ASSIGNMENT_TITLE = "Cliente sem responsável"
+WITHOUT_ASSIGNMENT_DETAIL = (
+    "Este cliente ainda não tem responsável. Faça a primeira atribuição."
+)
 PASSWORD_CREATED_MESSAGE = "Senha criada. Agora é só entrar."
 INVITATION_PATH_PREFIX = "/convite/"
 
@@ -417,6 +422,14 @@ async def _client_already_assigned(
     )
 
 
+async def _client_without_assignment(
+    _request: Request, _error: Exception
+) -> JSONResponse:
+    return _problem(
+        status.HTTP_409_CONFLICT, WITHOUT_ASSIGNMENT_TITLE, WITHOUT_ASSIGNMENT_DETAIL
+    )
+
+
 # Registered by `create_app()`: error answers in RFC 9457 (plans ACE-01 D6, D10 and
 # CAD-03 D4; I-14).
 EXCEPTION_HANDLERS = {
@@ -438,6 +451,7 @@ EXCEPTION_HANDLERS = {
     UsernameTakenError: _username_taken,
     AccountantAlreadyActiveError: _accountant_already_active,
     ClientAlreadyAssignedError: _client_already_assigned,
+    ClientWithoutAssignmentError: _client_without_assignment,
 }
 
 UNAUTHORIZED_RESPONSES = {status.HTTP_401_UNAUTHORIZED: {"model": Problem}}
@@ -927,6 +941,32 @@ async def assign_client(
     """Assign a client without a responsible to an active member (ACE-02, c6, c7, c8, c9)."""
     membership = _membership(member)
     await access.assign_client(
+        db, membership, client_id, body.member_id, registry.client_exists
+    )
+    responsible = await access.get_responsible(
+        db, membership, client_id, registry.client_exists
+    )
+    return AssignmentResponse(responsible=_responsible_response(responsible))
+
+
+@router.put(
+    "/clients/{client_id}/assignment",
+    response_model=AssignmentResponse,
+    responses={
+        **MANAGER_RESPONSES,
+        status.HTTP_404_NOT_FOUND: {"model": Problem},
+        status.HTTP_409_CONFLICT: {"model": Problem},
+    },
+)
+async def reassign_client(
+    client_id: str,
+    body: AssignmentRequest,
+    member: Annotated[SignedInMember, Depends(require_signed_in_member)],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> AssignmentResponse:
+    """Replace a client's active responsible and revoke the old portfolio access (ACE-04)."""
+    membership = _membership(member)
+    await access.reassign_client(
         db, membership, client_id, body.member_id, registry.client_exists
     )
     responsible = await access.get_responsible(

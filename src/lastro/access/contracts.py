@@ -175,3 +175,7 @@ class ResponsibleNotFoundError(Exception):
 
 class ClientAlreadyAssignedError(Exception):
     """The client already has an active responsible; changing it is ACE-04."""
+
+
+class ClientWithoutAssignmentError(Exception):
+    """The client has no active responsible; first assignment belongs to POST."""
