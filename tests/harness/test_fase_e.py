@@ -8,10 +8,13 @@ Contrato assumido (plano, fase e):
 - `harness.slug(titulo)` devolve o slug do título (minúsculas, sem acento, só [a-z0-9] e "-",
   hífens colapsados, no máximo 40 caracteres, sem hífen no fim).
 - o comando é `harness.main(["feature", "start", ID], raiz=...)`; a identidade do dev vem de
-  HX_USUARIO (ou de `git config user.name`), comparada de forma normalizada com `responsavel`.
+  HX_USUARIO (ou de `git config user.name`). O start não recusa por responsável diferente: quem
+  inicia vira o `responsavel` da ficha e do progress (auditoria). Mesma pessoa (comparação
+  normalizada) mantém a grafia da ficha. Sem identidade nenhuma, recusa (exit 2).
 - a data do progress (DD/MM/AAAA) vem de `harness._agora()`.
-- ordem das checagens: fichas válidas → ID existe → responsável → estado → dependências →
-  WIP (`git branch`) → `git fetch` → `git ls-remote` → `git status`. Só então escreve.
+- ordem das checagens: fichas válidas → ID existe → identidade → estado → dependências →
+  `git fetch` → `git ls-remote` → `git status`. Só então escreve. Não há checagem de WIP: outra
+  branch `feat/*` ou PR aberto não bloqueia o start.
 - execução: `git switch -c <branch> origin/developer` → progress → ficha → `git add` →
   `git commit -m "chore(<ID>): inicia feature"` → `git push -u origin <branch>`.
 - confirmação (HX-09 c5): depois de todas as checagens, em terminal interativo, o comando pergunta
@@ -113,7 +116,6 @@ class GitFalso:
 
     PADRAO = {
         ("config", "user.name"): (0, "Caio\n"),
-        ("branch",): (0, ""),
         ("fetch",): (0, ""),
         ("ls-remote",): (0, "1111111111111111111111111111111111111111\trefs/heads/main\n"),
         ("status",): (0, ""),
@@ -228,7 +230,7 @@ def test_slug(titulo, esperado):
 
 
 # ---------------------------------------------------------------------------
-# HX-08 c1: ficha inexistente e responsável diferente (sem tocar a rede)
+# HX-08 c1: ficha inexistente e sem identidade (sem tocar a rede); responsável diferente assume
 # ---------------------------------------------------------------------------
 
 
@@ -241,8 +243,46 @@ def test_ficha_inexistente(tmp_path, capsys, preparar):
     assert "ZZ-99" in err
 
 
-def test_responsavel_diferente_recusa(tmp_path, capsys, preparar):
+def test_responsavel_diferente_assume_a_ficha(tmp_path, capsys, preparar):
+    # Modo intenso: qualquer dev pode pegar a ficha de outra pessoa. Quem inicia vira o
+    # `responsavel` (auditoria), na ficha e no progress, e a troca aparece na saída.
     git = preparar(usuario="ana")  # a ficha é de "caio"
+
+    codigo, out, err = _iniciar(tmp_path, capsys)
+
+    assert codigo == 0, err
+    ficha = _ler(tmp_path / "features" / f"{ID}.json")
+    assert ficha["estado"] == "in_progress"
+    assert ficha["responsavel"] == "ana"
+    assert "Responsável: ana" in (tmp_path / "progress" / f"{ID}.md").read_text(encoding="utf-8")
+    assert "caio" in out and "ana" in out  # a troca é avisada
+    assert git.chamada("add")[-2:] == ["progress/HAR-02.md", "features/HAR-02.json"]  # vai no commit
+
+
+def test_mesmo_responsavel_nao_muda_a_ficha(tmp_path, capsys, preparar):
+    # "CAIO" e "caio" são a mesma pessoa (comparação normalizada): a grafia da ficha fica.
+    preparar(usuario="CAIO")
+
+    codigo, out, err = _iniciar(tmp_path, capsys)
+
+    assert codigo == 0, err
+    assert _ler(tmp_path / "features" / f"{ID}.json")["responsavel"] == "caio"
+    assert "trocado" not in out.lower()
+
+
+def test_identidade_vem_do_git_se_nao_ha_variavel(tmp_path, capsys, preparar, monkeypatch):
+    preparar(respostas={("config", "user.name"): (0, "ana\n")})
+    monkeypatch.delenv("HX_USUARIO")
+
+    codigo, _, err = _iniciar(tmp_path, capsys)
+
+    assert codigo == 0, err
+    assert _ler(tmp_path / "features" / f"{ID}.json")["responsavel"] == "ana"
+
+
+def test_sem_identidade_recusa_sem_rede_nem_escrita(tmp_path, capsys, preparar, monkeypatch):
+    git = preparar(respostas={("config", "user.name"): (1, "")})
+    monkeypatch.delenv("HX_USUARIO")
     caminho = tmp_path / "features" / f"{ID}.json"
     antes = caminho.read_bytes()
 
@@ -315,21 +355,24 @@ def test_regressed_pode_reiniciar(tmp_path, capsys, preparar):
 
 
 # ---------------------------------------------------------------------------
-# HX-08 c3: WIP e branch remota
+# HX-08 c3: outra branch ativa (não bloqueia) e branch remota da própria feature
 # ---------------------------------------------------------------------------
 
 
-def test_wip_recusa_com_branch_aberta(tmp_path, capsys, preparar):
-    git = preparar(respostas={("branch",): (0, "  feat/HAR-03-x\n")})
+def test_outra_branch_ativa_nao_bloqueia(tmp_path, capsys, preparar):
+    # Modo intenso: não há mais WIP=1. Outra feat/* ainda fora da developer (PR aberto ou não)
+    # não impede o start; o hx nem consulta `git branch`.
+    outras = (
+        "1111111111111111111111111111111111111111\trefs/heads/main\n"
+        "3333333333333333333333333333333333333333\trefs/heads/feat/HAR-03-x\n"
+    )
+    git = preparar(respostas={("ls-remote",): (0, outras)})
 
     codigo, _, err = _iniciar(tmp_path, capsys)
 
-    _recusou_sem_rede_nem_escrita(codigo, err, git)
-    assert "feat/HAR-03-x" in err  # cita a branch aberta
-    consulta = git.chamada("branch")
-    assert "--list" in consulta and "feat/*" in consulta
-    assert "--no-merged" in consulta and "origin/developer" in consulta
-    assert not (set(git.verbos) & {"fetch", "ls-remote"})  # a checagem é local
+    assert codigo == 0, err
+    assert "branch" not in git.verbos
+    assert "push" in git.verbos
 
 
 def test_branch_remota_existente_recusa(tmp_path, capsys, preparar):
@@ -392,7 +435,6 @@ CENARIOS_SEM_REDE = {
     "ficha_invalida_em_outra": dict(
         fichas=[_ficha(), _ficha("HAR-05", estado="estado_que_nao_existe")]
     ),
-    "responsavel_diferente": dict(usuario="ana"),
     "bloqueada": dict(fichas=[_ficha(estado="blocked", bloqueada_por="D-05")]),
     "in_progress": dict(fichas=[_ficha(estado="in_progress")]),
     "passing": dict(fichas=[_ficha(estado="passing")]),
@@ -400,7 +442,6 @@ CENARIOS_SEM_REDE = {
         fichas=[_ficha("HAR-01", estado="in_progress", responsavel="ana"),
                 _ficha(depende_de=["HAR-01"])]  # fmt: skip
     ),
-    "wip": dict(respostas={("branch",): (0, "  feat/HAR-03-x\n")}),
 }
 
 
@@ -424,9 +465,9 @@ def test_ordem_das_verificacoes_no_caminho_feliz(tmp_path, capsys, preparar):
     codigo, _, err = _iniciar(tmp_path, capsys)
 
     assert codigo == 0, err
-    # WIP (local) → fetch → ls-remote → status → só então escreve (switch, add, commit, push)
+    # fetch → ls-remote → status → só então escreve (switch, add, commit, push)
     ordem = [v for v in git.ordem if v != "config"]
-    assert ordem == ["branch", "fetch", "ls-remote", "status", "switch", "add", "commit", "push"]
+    assert ordem == ["fetch", "ls-remote", "status", "switch", "add", "commit", "push"]
 
 
 # ---------------------------------------------------------------------------
