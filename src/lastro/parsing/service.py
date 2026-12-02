@@ -3,11 +3,15 @@
 `read_ofx` is a pure function: no database, no network, no log of the content.
 """
 
+from lastro.parsing import ofx
 from lastro.parsing.contracts import ParsedStatement
 
 
 def read_ofx(data: bytes) -> ParsedStatement:
-    """Read an OFX 1.x bank statement of any bank.
+    """Read an OFX 1.x bank statement of any bank, without a per-bank layout (RF-LEI-02).
+
+    The format comes from the content, never from the file name (RF-LEI-01). Rules and
+    messages are in `docs/modulos/parsing.md`.
 
     Args:
         data: bytes of the file, as received.
@@ -19,4 +23,4 @@ def read_ofx(data: bytes) -> ParsedStatement:
         UnreadableStatementError: the file is not an OFX statement we can read; the
             `message` says what to do.
     """
-    raise NotImplementedError
+    return ofx.read(data)
