@@ -13,28 +13,40 @@ Como preencher (agente, ao encerrar a sessão):
 -->
 
 ## Objetivo
-(1 a 2 linhas: o comportamento que esta feature entrega)
+Material da demo: `demo_world` (cadastro sintético e sessões para os testes), `hx demo setup` (cadastro pela API), `hx demo pdf` (recusa), `hx demo preview` (texto que vai à IA) e `hx demo score` (acerto por origem).
 
 ## Próxima ação
-(a primeira coisa a fazer ao retomar; de preferência um comando ou um arquivo)
+Acompanhar a revisão do PR. Ele empilha sobre a LEI-01 (#122): depois do merge dela, trazer a `developer` para esta branch. Quando a REV-01 existir, rodar `hx demo score` de verdade.
 
 ## Bloqueios e perguntas
 - (nenhum)
 
 ## Feito
-- DD/MM · S1 ·
+- 02/12 · S1 · Ficha assumida de RaissaOliveira19 no modo intenso (janela das 8h às 12h vencida sem branch); plan e tasks aprovados por arthurlleite.
+- 02/12 · S1 · Empilhada sobre a LEI-01: o c6 espera a TED com `CPF [CPF] CNPJ [CNPJ]`, que depende da lista nova.
+- 02/12 · S1 · Testes de c1 a c7, commit só de testes `c0c8444`.
+- 02/12 · S1 · `demo_world` em `tests/conftest.py`, empurrado logo depois do c1 e c2 (`8d89fb5`).
+- 02/12 · S1 · `tools/demo.py` (setup, PDF, prévia, placar, `ler_quadro`) e subcomandos `hx demo`; seção Demo em `docs/modulos/harness.md`.
 
 ## Rodei
-- DD/MM · S1 · `comando` → resultado resumido
+- 02/12 · S1 · Testes antes do código → c1/c2 sem a fixture `demo_world`; c3 a c7 sem o módulo `demo`.
+- 02/12 · S1 · Ensaio real num projeto Docker separado (`COMPOSE_PROJECT_NAME=lastrodemoensaio`, apagado depois com `down -v`): `hx demo setup` sem senha → saída 2; com senha → dois escritórios em ~4 s, saída 0; de novo → "O ambiente já está pronto. Nada foi alterado."; pela API real, contador_a vê só o EMP-1, contador_b recebe 404 no EMP-1, chefe vê os responsáveis; API parada → ERRO/MOTIVO/CORREÇÃO e saída 2. A senha não apareceu em `ps`.
+- 02/12 · S1 · `hx demo pdf` duas vezes → mesmo SHA-256; `pdfinfo` 1 página, PDF 1.4; `pdftotext` lê o texto com acento.
+- 02/12 · S1 · `hx demo preview` → 30 linhas; TED `TED ENVIADA CPF [CPF] CNPJ [CNPJ] [AGENCIA] [CONTA]`; sócio como `PESSOA_001`.
+- 02/12 · S1 · `hx check-clean` → 0 achados. `hx verify` → OK. `hx feature verify HAR-06` → c1 a c7 OK.
 
 ## Falhou
-- DD/MM · S1 · o que falhou e a causa, se souber
+- 02/12 · S1 · `check-clean` acusou "possível segredo" nas constantes com o nome da variável (`PASSWORD_VARIABLE = "LASTRO_DEMO_SENHA"`): a regra pega nome com senha/password e valor de 16+ caracteres. Renomeadas (`ACCESS_VARIABLE`, `VARIAVEL_DE_ACESSO`); no teste, em commit próprio (`964b0bd`), sem mudar asserção.
+- 02/12 · S1 · `ruff format` reformatou linhas antigas de `tools/harness.py` e `tests/conftest.py`; desfeito, ficou só o acréscimo da HAR-06.
+- 02/12 · S1 · Ensaio: a API não subiu numa recriação rápida do projeto (DNS do Docker não resolveu `db`); `up --force-recreate` resolveu. Sem relação com o código.
 
 ## Decisões
-- DD/MM · S1 · decisão e o porquê (se for D-xx, registre também em `docs/decisoes/DECISIONS.md`)
+- 02/12 · S1 · D1 a D3 e perguntas 1 e 2 do plan aprovadas por arthurlleite.
+- 02/12 · S1 · `hx demo score` lê `GET /clients/{id}/review?period=MM/AAAA` (contexto da REV-01); ajuste em `demo.placar` se a REV-01 mudar nomes.
+- 02/12 · S1 · `hx fixtures build` apaga `fixtures/demo/`; registrado como armadilha, sem mudar o fixtures build (fora do escopo).
 
 ## Fim de sessão
-- [ ] `hx verify` verde, ou a falha está descrita em "Falhou"
-- [ ] Nada quebrado nem pela metade na branch; commit feito
-- [ ] "Próxima ação" atualizada
-- [ ] Nenhum dado real nem segredo nas anotações
+- [x] `hx verify` verde, ou a falha está descrita em "Falhou"
+- [x] Nada quebrado nem pela metade na branch; commit feito
+- [x] "Próxima ação" atualizada
+- [x] Nenhum dado real nem segredo nas anotações

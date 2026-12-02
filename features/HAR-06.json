@@ -9,7 +9,7 @@
   "prioridade": "must",
   "onda": 3,
   "essencial": false,
-  "estado": "in_progress",
+  "estado": "passing",
   "responsavel": "arthurlleite",
   "depende_de": [
     "HAR-03",
@@ -108,5 +108,45 @@
       "comando": "pytest tests/harness/test_demo_tools.py::test_har06_placar_por_origem -q"
     }
   ],
-  "evidencia": null
+  "evidencia": {
+    "verificado_em": "2026-12-02T18:22:37Z",
+    "commit": "454b8261612b",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/harness/test_demo_world.py::test_har06_mundo_comum_monta_cadastro_e_sessoes -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/harness/test_demo_world.py::test_har06_plano_do_mundo_igual_a_carga -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/harness/test_demo_tools.py::test_har06_setup_monta_cadastro_pela_api_e_para_no_erro -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/harness/test_demo_tools.py::test_har06_senha_so_por_variavel_e_nunca_impressa -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c5",
+        "comando": "pytest tests/harness/test_demo_tools.py::test_har06_pdf_deterministico_sem_dado_pessoal -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c6",
+        "comando": "pytest tests/harness/test_demo_tools.py::test_har06_previa_mostra_texto_anonimizado -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c7",
+        "comando": "pytest tests/harness/test_demo_tools.py::test_har06_placar_por_origem -q",
+        "resultado": "ok"
+      }
+    ]
+  }
 }
