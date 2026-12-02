@@ -1603,7 +1603,7 @@ def cmd_demo_preview(args: argparse.Namespace, raiz: Path) -> int:
 def cmd_demo_score(args: argparse.Namespace, raiz: Path) -> int:
     """Compara o quadro da revisão (REV-01) com o gabarito, por origem (c7)."""
     demo, gerador = _modulos_da_demo()
-    senha = os.environ.get(demo.VARIAVEL_SENHA, "")
+    senha = os.environ.get(demo.VARIAVEL_DE_ACESSO, "")
     if not senha:
         print(demo.MSG_SEM_SENHA, file=sys.stderr)
         return demo.SAIDA_USO

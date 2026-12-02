@@ -27,9 +27,7 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parents[1]
 TOOLS_DIR = REPO_ROOT / "tools"
 GENERATOR_MODULE = "fixtures_sinteticas"  # tools/fixtures_sinteticas.py (HAR-03, D1)
-FIXTURES_FOLDER = (
-    "fixtures"  # same name as the root folder, so `hx fixtures build --check` works
-)
+FIXTURES_FOLDER = "fixtures"  # same name as the root folder, so `hx fixtures build --check` works
 
 # Parallel runs (issue #93, plan D6, DECISIONS §12 V2): rules for tests in CODING_STANDARDS.md.
 MAX_TEST_PROCESSES = 4
@@ -97,12 +95,8 @@ def postgres_server():
         )
         roles_sql = _CORE.CREATE_ROLES_SQL
         if not roles_sql.is_file():
-            pytest.fail(
-                f"Missing roles script: {roles_sql.relative_to(REPO_ROOT)} (plan D5)"
-            )
-        admin = _CORE.FreshDatabase(server=server, name="postgres").conninfo(
-            _CORE.SUPERUSER
-        )
+            pytest.fail(f"Missing roles script: {roles_sql.relative_to(REPO_ROOT)} (plan D5)")
+        admin = _CORE.FreshDatabase(server=server, name="postgres").conninfo(_CORE.SUPERUSER)
         with _CORE.connect(admin) as conn, conn.cursor() as cursor:
             cursor.execute(roles_sql.read_text(encoding="utf-8"))
             _CORE._set_password(cursor, _CORE.OWNER_ROLE, server.owner_password)
@@ -130,9 +124,7 @@ class _DatabaseTemplates:
         return _CORE.FreshDatabase(server=self._server, name=name)
 
     def _execute(self, query):
-        with _CORE.connect(
-            self._database("postgres").conninfo(_CORE.SUPERUSER)
-        ) as conn:
+        with _CORE.connect(self._database("postgres").conninfo(_CORE.SUPERUSER)) as conn:
             conn.execute(query)
 
     def _template(self, revision):
@@ -155,9 +147,7 @@ class _DatabaseTemplates:
                 f"{_CORE.process_output(result)}"
             )
         self._execute(
-            sql.SQL("ALTER DATABASE {} WITH ALLOW_CONNECTIONS false").format(
-                sql.Identifier(name)
-            )
+            sql.SQL("ALTER DATABASE {} WITH ALLOW_CONNECTIONS false").format(sql.Identifier(name))
         )
         self._names[revision] = name
         return name
@@ -170,9 +160,7 @@ class _DatabaseTemplates:
         name = f"test_{secrets.token_hex(6)}"
         self._execute(
             sql.SQL("CREATE DATABASE {} TEMPLATE {} OWNER {}").format(
-                sql.Identifier(name),
-                sql.Identifier(template),
-                sql.Identifier(_CORE.OWNER_ROLE),
+                sql.Identifier(name), sql.Identifier(template), sql.Identifier(_CORE.OWNER_ROLE)
             )
         )
         try:
@@ -182,11 +170,7 @@ class _DatabaseTemplates:
 
     def _drop(self, name):
         sql = _CORE._psycopg().sql
-        self._execute(
-            sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(
-                sql.Identifier(name)
-            )
-        )
+        self._execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(sql.Identifier(name)))
 
     def drop_templates(self):
         for name in self._names.values():

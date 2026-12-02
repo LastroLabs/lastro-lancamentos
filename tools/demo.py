@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Protocol, TextIO
 
 API_PREFIX = "/api/v1"
-VARIAVEL_SENHA = "LASTRO_DEMO_SENHA"
+VARIAVEL_DE_ACESSO = "LASTRO_DEMO_SENHA"
 VARIAVEL_API = "LASTRO_DEMO_API"
 API_PADRAO = "http://localhost:8000"
 COOKIE_DE_SESSAO = "lastro_session"
@@ -384,7 +384,7 @@ def comando_setup(
     """`hx demo setup`: password from the environment, lines to `saida`, error to `erro`."""
     saida = saida or sys.stdout
     erro = erro or sys.stderr
-    senha = ambiente.get(VARIAVEL_SENHA, "")
+    senha = ambiente.get(VARIAVEL_DE_ACESSO, "")
     if not senha:
         print(MSG_SEM_SENHA, file=erro)
         return SAIDA_USO
