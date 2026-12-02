@@ -1,0 +1,100 @@
+{
+  "id": "WEB-02",
+  "titulo": "Telas do contador: entrar, carteira, cliente com contas, gerar e invalidar o link do mês, e os componentes do envio e da revisão",
+  "modulo": "web",
+  "requisitos": ["RF-AUT-01", "RF-AUT-02", "RF-AVI-02", "RF-ENV-01", "RF-SEG-01"],
+  "prioridade": "must",
+  "onda": 3,
+  "essencial": false,
+  "estado": "not_started",
+  "responsavel": "jvsauma",
+  "depende_de": ["WEB-01", "ACE-01", "CAD-03", "CAD-04"],
+  "bloqueada_por": null,
+  "tipo_verificacao": "comando",
+  "criterios": [
+    {
+      "id": "c1",
+      "descricao": "O front alcança a API pela mesma origem, sem CORS",
+      "exemplo": {
+        "entrada": "web/vite.config.ts e web/.env.example",
+        "saida": "server.proxy['/api'] aponta para http://localhost:8000, trocável por LASTRO_API_PROXY; VITE_API_URL vazio no .env.example"
+      }
+    },
+    {
+      "id": "c2",
+      "descricao": "Entrar leva à carteira do papel, e o erro mostra a mensagem da API",
+      "exemplo": {
+        "entrada": "API falsa: contador_a com a senha certa e GET /clients com 'CLIENTE SINTETICO 1'; depois senha errada com 401 'Usuário ou senha incorretos.'",
+        "saida": "o contador vai para /contador e vê 'CLIENTE SINTETICO 1'; com a senha errada a tela de Entrar mostra 'Usuário ou senha incorretos.' e continua no formulário"
+      }
+    },
+    {
+      "id": "c3",
+      "descricao": "Sair encerra a sessão, e a sessão vencida leva de volta a Entrar com o motivo",
+      "exemplo": {
+        "entrada": "clicar em Sair; em outra tela, uma chamada que volta 401 'Sua sessão terminou. Entre de novo.'",
+        "saida": "DELETE /api/v1/session e volta a /entrar; no 401, /entrar com 'Sua sessão terminou. Entre de novo.'"
+      }
+    },
+    {
+      "id": "c4",
+      "descricao": "A página do cliente mostra as contas bancárias",
+      "exemplo": {
+        "entrada": "/contador/clientes/{id} com API falsa de 2 contas",
+        "saida": "'Conta movimento · 001 Banco do Brasil S.A.' e 'Conta reserva · 077 Banco Inter S.A.'"
+      }
+    },
+    {
+      "id": "c5",
+      "descricao": "Os componentes do envio e da revisão funcionam só com props e dados de exemplo",
+      "exemplo": {
+        "entrada": "ReviewBoard com 13 itens de origem regra e 17 sem conta; formatMoney de -61163, 0 e 1021392; UploadForm enviado sem arquivo e sem conta; AccountPicker com 23 contas, 10 de tipo S",
+        "saida": "'Prontas (13)', 'Confirmadas pelo cliente (0)', 'Pendentes (17)'; 'R$ -611,63', 'R$ 0,00', 'R$ 10.213,92'; 'Escolha o arquivo OFX do extrato.' e 'Escolha a conta bancária.'; o AccountPicker oferece só as 13 analíticas"
+      }
+    },
+    {
+      "id": "c6",
+      "descricao": "A competência do link começa no mês anterior e é conferida antes de chamar a API",
+      "exemplo": {
+        "entrada": "página do cliente aberta em 01/12/2026; trocar para 10/2026 e gerar; depois digitar 13/2026",
+        "saida": "'11/2026' já escolhido; o POST /clients/{id}/links leva {period: '10/2026'}; com 13/2026, 'Escolha um mês válido.' e nenhuma chamada"
+      }
+    },
+    {
+      "id": "c7",
+      "descricao": "Gerar o link mostra o endereço completo, a validade e copia ao clicar",
+      "exemplo": {
+        "entrada": "API falsa responde {id: 'l1', code: 'abc123', period: '10/2026', expires_at: '2026-12-10T17:05:00Z'}; clicar em Copiar",
+        "saida": "'{origin}/enviar/abc123', 'Vale até 10/12/2026' e o endereço no clipboard; 'Link copiado.'"
+      }
+    },
+    {
+      "id": "c8",
+      "descricao": "Invalidar o link chama a API e confirma",
+      "exemplo": {
+        "entrada": "depois de c7, clicar em Invalidar",
+        "saida": "DELETE /api/v1/clients/{id}/links/l1 e 'Link invalidado. Gere outro quando precisar.'; o endereço some da tela"
+      }
+    },
+    {
+      "id": "c9",
+      "descricao": "Erros da API aparecem em português, sem termo técnico",
+      "exemplo": {
+        "entrada": "ao gerar o link: 403; 422 com detail 'Informe a competência no formato MM/AAAA.'; falha de rede",
+        "saida": "'Atribua este cliente a você para fazer isso.'; o texto do detail; 'Não foi possível falar com o Lastro. Confira sua conexão e tente de novo.'"
+      }
+    }
+  ],
+  "verificacao": [
+    { "criterio": "c1", "comando": "pytest tests/web/test_web02_telas_do_contador.py::test_web02_mesma_origem_pelo_proxy -q" },
+    { "criterio": "c2", "comando": "pytest tests/web/test_web02_telas_do_contador.py::test_web02_entrar_leva_a_carteira -q" },
+    { "criterio": "c3", "comando": "pytest tests/web/test_web02_telas_do_contador.py::test_web02_sair_e_sessao_vencida -q" },
+    { "criterio": "c4", "comando": "pytest tests/web/test_web02_telas_do_contador.py::test_web02_pagina_do_cliente_mostra_contas -q" },
+    { "criterio": "c5", "comando": "pytest tests/web/test_web02_telas_do_contador.py::test_web02_componentes_com_dados_de_exemplo -q" },
+    { "criterio": "c6", "comando": "pytest tests/web/test_web02_telas_do_contador.py::test_web03_competencia_padrao_e_conferida -q" },
+    { "criterio": "c7", "comando": "pytest tests/web/test_web02_telas_do_contador.py::test_web03_gerar_mostra_endereco_validade_e_copia -q" },
+    { "criterio": "c8", "comando": "pytest tests/web/test_web02_telas_do_contador.py::test_web03_invalidar_link -q" },
+    { "criterio": "c9", "comando": "pytest tests/web/test_web02_telas_do_contador.py::test_web03_erros_em_portugues -q" }
+  ],
+  "evidencia": null
+}

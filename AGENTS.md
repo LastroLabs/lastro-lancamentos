@@ -11,7 +11,7 @@ Lastro (nome provisório) lê o extrato bancário de clientes pequenos de escrit
 ## 2. Comandos
 
 - `hx state`: painel de features e quem está com cada uma (responde "qual o progresso?")
-- `hx feature start <ID> --owner <nome>`: pega a feature (branch, progress, estado)
+- `hx feature start <ID>`: pega a feature (branch, progress, estado). Quem inicia é `HX_USUARIO` ou `git config user.name`, igual ao `responsavel` da ficha
 - `/planejar <ID>`: (comando do Claude Code, em sessão nova) avalia a feature e gera `planos/<ID>/plan.md` e `tasks.md`. Rode depois do `start`; um humano aprova antes dos testes.
 - `hx verify`: lint e testes · `hx feature verify <ID>`: prova pela ficha e grava `passing`
 - `hx check-clean`: procura dado real e segredo; rode antes de todo PR
