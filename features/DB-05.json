@@ -1,0 +1,127 @@
+{
+  "id": "DB-05",
+  "titulo": "Preparar a base da demo: tabelas do envio, da classificação e da revisão com RLS, dependências, roteadores novos e dinheiro formatado",
+  "modulo": "core",
+  "requisitos": ["BD-02", "RF-SEG-02", "RF-LEI-05", "RF-AVI-02"],
+  "prioridade": "must",
+  "onda": 3,
+  "essencial": false,
+  "estado": "not_started",
+  "responsavel": "jvsauma",
+  "depende_de": ["NUC-01", "NUC-03", "DB-03", "DB-04"],
+  "bloqueada_por": null,
+  "tipo_verificacao": "comando",
+  "criterios": [
+    {
+      "id": "c1",
+      "descricao": "A migração 0009 cria as 7 tabelas da demo, com dinheiro em BIGINT",
+      "exemplo": {
+        "entrada": "banco zerado; alembic upgrade head",
+        "saida": "alembic heads = 0009; existem envio, extrato, movimentacao, sugestao, regra_historico, conta_regra_cliente e revisao; extrato.saldo_final_centavos (aceita nulo), extrato.soma_centavos e movimentacao.valor_centavos são bigint"
+      }
+    },
+    {
+      "id": "c2",
+      "descricao": "As 7 tabelas têm RLS forçada: sem escritório na sessão, nada é visto nem gravado",
+      "exemplo": {
+        "entrada": "lastro_app sem app.firm_id; SELECT em cada tabela nova e INSERT em movimentacao",
+        "saida": "0 linhas em cada SELECT; o INSERT falha com 'new row violates row-level security policy'; em pg_class, relrowsecurity e relforcerowsecurity verdadeiros nas 7; cada uma com a política isolamento_escritorio (USING e WITH CHECK)"
+      }
+    },
+    {
+      "id": "c3",
+      "descricao": "Um escritório não vê nem grava linhas do outro nas tabelas novas",
+      "exemplo": {
+        "entrada": "ESC-1 e ESC-2 com uma movimentação cada; sessão do ESC-1 lê movimentacao e tenta INSERT com escritorio_id do ESC-2",
+        "saida": "a leitura traz 1 linha, a do ESC-1; o INSERT é recusado pela RLS"
+      }
+    },
+    {
+      "id": "c4",
+      "descricao": "A mesma transação bancária não entra duas vezes na mesma conta",
+      "exemplo": {
+        "entrada": "duas movimentações na mesma conta bancária com id_externo F220920030; depois o mesmo id_externo em outra conta; depois duas com id_externo nulo",
+        "saida": "a segunda viola a UNIQUE (escritorio_id, conta_bancaria_id, id_externo); em outra conta é aceita; as duas nulas são aceitas"
+      }
+    },
+    {
+      "id": "c5",
+      "descricao": "Unicidades do extrato e da classificação",
+      "exemplo": {
+        "entrada": "no EMP-1: segundo extrato da mesma conta em 10/2026; segunda sugestao com atual = true na mesma movimentação; segunda regra_historico ativa com padrão PAGTO ALUGUEL; uma inativa com o mesmo padrão; segunda conta_regra_cliente do tipo imposto",
+        "saida": "o segundo extrato é recusado; a segunda sugestão atual é recusada; a segunda regra ativa é recusada e a inativa é aceita; a segunda conta de imposto é recusada"
+      }
+    },
+    {
+      "id": "c6",
+      "descricao": "As colunas que dependem umas das outras são conferidas pelo banco",
+      "exemplo": {
+        "entrada": "sugestao com origem nenhuma e conta_codigo 2102; envio com origem link sem link_id; envio com sha256 de 63 caracteres; envio com tamanho_bytes 20971521; revisao trocar sem conta_para; sugestao com conta_codigo 2.1.02; extrato sem saldo_final_centavos",
+        "saida": "as seis primeiras são recusadas por CHECK; o extrato sem saldo final é aceito"
+      }
+    },
+    {
+      "id": "c7",
+      "descricao": "O downgrade volta à 0008 sem deixar tabela nem política",
+      "exemplo": {
+        "entrada": "banco na 0009; alembic downgrade -1; depois alembic upgrade head",
+        "saida": "revisão 0008; as 7 tabelas e as suas políticas não existem; o upgrade volta à 0009 sem erro"
+      }
+    },
+    {
+      "id": "c8",
+      "descricao": "Os modelos ORM gravam e leem as tabelas novas sob use_firm",
+      "exemplo": {
+        "entrada": "Upload, Statement, BankTransaction, SuggestionRow, HistoryRule, RuleAccount e Review; uma linha de cada no EMP-1, numa sessão do lastro_app com use_firm do ESC-1",
+        "saida": "cada insert é lido de volta com os mesmos valores; numa sessão com use_firm do ESC-2 nenhuma é lida"
+      }
+    },
+    {
+      "id": "c9",
+      "descricao": "python-multipart e httpx estão no grupo principal das dependências",
+      "exemplo": {
+        "entrada": "pyproject.toml e uv.lock",
+        "saida": "python-multipart e httpx em [project].dependencies; o uv.lock lista os dois como dependências do projeto; import multipart e import httpx funcionam"
+      }
+    },
+    {
+      "id": "c10",
+      "descricao": "O formato das respostas de erro não muda ao mover o problem para api/problems.py",
+      "exemplo": {
+        "entrada": "problem(422, 'Dados inválidos', 'Informe o nome.'); depois POST /api/v1/session com senha errada",
+        "saida": "status 422, media type application/problem+json e corpo {type: 'about:blank', title: 'Dados inválidos', status: 422, detail: 'Informe o nome.'}; o login errado continua 401 'Usuário ou senha incorretos.'"
+      }
+    },
+    {
+      "id": "c11",
+      "descricao": "Os três roteadores novos entram no app com os seus tratadores de erro, sem rota nova no OpenAPI",
+      "exemplo": {
+        "entrada": "create_app(); um erro de teste registrado em statement_routes.ERROR_HANDLERS e levantado por uma rota de teste incluída em statement_routes.router",
+        "saida": "a resposta é a do tratador registrado (418, application/problem+json); o OpenAPI do app sem a rota de teste não tem caminho a mais que o docs/api/openapi.json versionado"
+      }
+    },
+    {
+      "id": "c12",
+      "descricao": "O dinheiro é formatado em reais só com inteiros",
+      "exemplo": {
+        "entrada": "format_brl de 1021392, -1000033, 0, 5, -5, 123456789012, 1.5 e True",
+        "saida": "'R$ 10.213,92', 'R$ -10.000,33', 'R$ 0,00', 'R$ 0,05', 'R$ -0,05', 'R$ 1.234.567.890,12'; 1.5 e True levantam TypeError"
+      }
+    }
+  ],
+  "verificacao": [
+    { "criterio": "c1", "comando": "pytest tests/core/test_core_demo_schema.py::test_db05_sete_tabelas_com_dinheiro_bigint -q" },
+    { "criterio": "c2", "comando": "pytest tests/core/test_core_demo_schema.py::test_db05_rls_forcada_sem_escritorio_nada_e_visto -q" },
+    { "criterio": "c3", "comando": "pytest tests/core/test_core_demo_schema.py::test_db05_escritorio_nao_ve_nem_grava_linha_de_outro -q" },
+    { "criterio": "c4", "comando": "pytest tests/core/test_core_demo_schema.py::test_db05_mesma_transacao_bancaria_nao_entra_duas_vezes -q" },
+    { "criterio": "c5", "comando": "pytest tests/core/test_core_demo_schema.py::test_db05_unicidades_do_extrato_e_da_classificacao -q" },
+    { "criterio": "c6", "comando": "pytest tests/core/test_core_demo_schema.py::test_db05_colunas_dependentes_conferidas_pelo_banco -q" },
+    { "criterio": "c7", "comando": "pytest tests/core/test_core_demo_schema.py::test_db05_downgrade_volta_a_0008_sem_sobras -q" },
+    { "criterio": "c8", "comando": "pytest tests/core/test_core_demo_schema.py::test_db05_modelos_gravam_e_leem_sob_use_firm -q" },
+    { "criterio": "c9", "comando": "pytest tests/api/test_api_demo_base.py::test_nuc04_multipart_e_httpx_no_grupo_principal -q" },
+    { "criterio": "c10", "comando": "pytest tests/api/test_api_demo_base.py::test_nuc04_formato_do_erro_nao_muda -q" },
+    { "criterio": "c11", "comando": "pytest tests/api/test_api_demo_base.py::test_nuc04_roteadores_novos_com_tratadores_sem_rota_nova -q" },
+    { "criterio": "c12", "comando": "pytest tests/core/test_core_money.py::test_nuc04_dinheiro_formatado_so_com_inteiros -q" }
+  ],
+  "evidencia": null
+}
