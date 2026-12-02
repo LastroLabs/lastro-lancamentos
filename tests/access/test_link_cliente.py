@@ -5,10 +5,10 @@
 # `head` was tried on 01/12/2026: 68 DB-01 schema tests of test_identity_schema.py fail (catalog
 # vs. models, required columns, checks, hash uniqueness, foreign keys of another firm, ...); no
 # ACE-02 test depends on it.
-"""ACE-05: client link with a validity, that the responsible can invalidate (c1 to c8).
+"""ACE-05: client link with a validity, that the responsible can invalidate (c1 to c11).
 
-The ten names of `features/ACE-05.json` (c1 to c8). Tests of c9 to c11 (T8, T10, T11) come later,
-after the criteria are approved (PR #101).
+The thirteen names of `features/ACE-05.json`: c1 to c8 (T1) and c9 to c11 (T8, T10, T11, written
+after the criteria were approved in PR #101).
 
 Routes and fields follow `planos/ACE-05/plan.md` (D4 and answers 3 to 6):
 
@@ -29,13 +29,21 @@ contador_a... and random 14-digit CNPJs that are never committed.
 """
 
 import hashlib
+import logging
 import secrets
+import socket
+import threading
+import time
 import uuid
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from http.cookies import SimpleCookie
 
+import httpx
 import psycopg
 import pytest
+import uvicorn
 from fastapi.testclient import TestClient
 from sqlalchemy import event
 from sqlalchemy.engine import Engine
@@ -541,3 +549,221 @@ def test_link_mostra_so_o_proprio_cliente_e_competencia(world):
     _assert_no_leak(plain, *_leaks_of(world, "EMP-2"), NEXT_PERIOD, other_period)
     assert tampered.status_code == 200, tampered.text
     assert tampered.json() == body
+
+
+# ---------------------------------------------------------------------------
+# c9: the code of the link never reaches the access log of the server (T8)
+# ---------------------------------------------------------------------------
+
+
+class _AccessLog(logging.Handler):
+    """Every line the real uvicorn writes to its access log while the handler is attached."""
+
+    def __init__(self) -> None:
+        super().__init__(level=logging.INFO)
+        self.lines: list[str] = []
+
+    def emit(self, record: logging.LogRecord) -> None:
+        self.lines.append(record.getMessage())
+
+
+@contextmanager
+def _real_server(app):
+    """The app served by a real uvicorn in a thread, on a free local port; yields the port.
+
+    `log_config=None` keeps the handler of the test (uvicorn would reconfigure the loggers);
+    the access log stays on, as in production.
+    """
+    sock = socket.socket()
+    sock.bind(("127.0.0.1", 0))
+    server = uvicorn.Server(
+        uvicorn.Config(app, log_config=None, log_level="info", access_log=True)
+    )
+    thread = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
+    thread.start()
+    deadline = time.monotonic() + 15
+    while not server.started and time.monotonic() < deadline:
+        time.sleep(0.05)
+    assert server.started, "uvicorn did not start"
+    try:
+        yield sock.getsockname()[1]
+    finally:
+        server.should_exit = True
+        thread.join(timeout=15)
+        sock.close()
+
+
+def test_log_de_acesso_nao_mostra_codigo_do_link(world):
+    app = create_app(
+        settings=Settings(
+            database_url=world.database.database_url,
+            migrations_database_url=world.database.migrations_database_url,
+        )
+    )
+    handler = _AccessLog()
+    access_logger = logging.getLogger("uvicorn.access")
+    access_logger.addHandler(handler)
+    unknown = secrets.token_urlsafe(32)
+    try:
+        with (
+            _real_server(app) as port,
+            httpx.Client(base_url=f"http://127.0.0.1:{port}") as http,
+        ):
+            signed_in = http.post(
+                SESSION_PATH,
+                json={
+                    "username": "contador_a",
+                    "password": world.people["contador_a"].password,
+                },
+            )
+            assert signed_in.status_code == 200, signed_in.text
+            cookie = SimpleCookie(signed_in.headers["set-cookie"])
+            session = {"Cookie": f"lastro_session={cookie['lastro_session'].value}"}
+            created = http.post(
+                _links_path(world.clients["EMP-1"]),
+                json={"period": PERIOD},
+                headers=session,
+            )
+            assert created.status_code == 201, created.text
+            code = created.json()["code"]
+
+            opened = http.get(f"{PUBLIC_PATH}/{code}")  # (a)
+            refused = http.get(f"{PUBLIC_PATH}/{unknown}")  # (b)
+            listed = http.get("/api/v1/clients", headers=session)  # (c)
+    finally:
+        access_logger.removeHandler(handler)
+
+    assert opened.status_code == 200, opened.text
+    assert refused.status_code == 404, refused.text
+    assert listed.status_code == 200, listed.text
+    log = "\n".join(handler.lines)
+    assert f'"GET {PUBLIC_PATH}/*** HTTP/1.1" 200' in log, log
+    assert f'"GET {PUBLIC_PATH}/*** HTTP/1.1" 404' in log, log
+    assert code not in log, log
+    assert unknown not in log, log
+    assert '"GET /api/v1/clients HTTP/1.1" 200' in log, log
+
+
+# ---------------------------------------------------------------------------
+# c10: inactive client, no responsible or inactive responsible: same refusal (T10)
+# ---------------------------------------------------------------------------
+
+
+def _add_member(world: World, login: str, role: str = "contador") -> None:
+    password = secrets.token_urlsafe(12)
+    with _connect(world.database) as conn:
+        user_id = conn.execute(
+            "INSERT INTO usuario (identificador_login, nome, credencial_hash)"
+            " VALUES (%s, %s, %s) RETURNING id",
+            (login, f"Pessoa Teste {login}", hash_password(password)),
+        ).fetchone()[0]
+        member_id = conn.execute(
+            "INSERT INTO membro (escritorio_id, usuario_id, papel) VALUES (%s, %s, %s)"
+            " RETURNING id",
+            (world.firm_ids[FIRM_1], user_id, role),
+        ).fetchone()[0]
+    world.people[login] = Person(login, password, str(member_id))
+
+
+def _add_client(world: World, name: str, responsible: str) -> None:
+    with _connect(world.database) as conn:
+        client_id = conn.execute(
+            "INSERT INTO cliente (escritorio_id, nome, cnpj_normalizado)"
+            " VALUES (%s, %s, %s) RETURNING id",
+            (world.firm_ids[FIRM_1], _client_name(name), f"{secrets.randbelow(10**14):014d}"),
+        ).fetchone()[0]
+        conn.execute(
+            "INSERT INTO atribuicao (escritorio_id, cliente_id, membro_id, atribuido_por,"
+            " inicio) VALUES (%s, %s, %s, %s, now())",
+            (
+                world.firm_ids[FIRM_1],
+                client_id,
+                world.people[responsible].member_id,
+                world.people["chefe_1"].member_id,
+            ),
+        )
+    world.clients[name] = str(client_id)
+
+
+def test_abrir_link_de_cliente_inativo_ou_sem_responsavel_recusa(world):
+    _add_member(world, "contador_c")
+    _add_client(world, "EMP-3", "contador_c")
+    clock = Clock(T0)
+    app = _app(world, clock)
+    contador_a = _signed_in(app, world, "contador_a")
+    contador_c = _signed_in(app, world, "contador_c")
+    anonymous = _anonymous(app)
+    l1 = _generated(contador_a, world.clients["EMP-1"])
+    l2 = _generated(contador_a, world.clients["EMP-2"])
+    l3 = _generated(contador_c, world.clients["EMP-3"])
+    for link, name in ((l1, "EMP-1"), (l2, "EMP-2"), (l3, "EMP-3")):
+        _assert_opens(_open(anonymous, link["code"]), client=name)
+
+    with _connect(world.database) as conn:
+        conn.execute(
+            "UPDATE cliente SET ativo = false WHERE id = %s", (world.clients["EMP-1"],)
+        )
+        conn.execute(
+            "UPDATE atribuicao SET fim = clock_timestamp() WHERE cliente_id = %s",
+            (world.clients["EMP-2"],),
+        )
+        conn.execute(
+            "UPDATE membro SET ativo = false WHERE id = %s",
+            (world.people["contador_c"].member_id,),
+        )
+    clock.now = T0 + timedelta(hours=1)
+
+    refused = [_open(anonymous, link["code"]) for link in (l1, l2, l3)]
+    unknown = _open(anonymous, secrets.token_urlsafe(32))
+
+    expected = _assert_problem(unknown, 404, MSG_DEAD_LINK)
+    for response in refused:
+        assert _assert_problem(response, 404, MSG_DEAD_LINK) == expected
+        for name in ("EMP-1", "EMP-2", "EMP-3"):
+            _assert_no_leak(response, *_leaks_of(world, name))
+
+
+# ---------------------------------------------------------------------------
+# c11: after 20 refusals in 15 minutes the same IP is paused (T11)
+# ---------------------------------------------------------------------------
+
+TITLE_TOO_MANY = "Muitas tentativas"
+MSG_TOO_MANY = (
+    "Acesso pausado por 15 minutos depois de muitas tentativas. "
+    "Espere e tente de novo, ou peça um novo link ao seu contador."
+)
+REFUSALS_PER_WINDOW = 20
+WINDOW = timedelta(minutes=15)
+IP_1, IP_2, IP_3 = "203.0.113.1", "203.0.113.2", "203.0.113.3"  # documentation range
+
+
+def _from_ip(app, ip: str) -> TestClient:
+    return TestClient(app, base_url=BASE_URL, client=(ip, 50000))
+
+
+def test_abrir_link_bloqueia_ip_apos_muitas_tentativas(world):
+    clock = Clock(T0)
+    app = _app(world, clock)
+    l1 = _generated(_signed_in(app, world, "contador_a"), world.clients["EMP-1"])
+    code_hash = hashlib.sha256(l1["code"].encode()).hexdigest()
+    ip_1, ip_2, ip_3 = _from_ip(app, IP_1), _from_ip(app, IP_2), _from_ip(app, IP_3)
+
+    refusals = [_open(ip_1, secrets.token_urlsafe(32)) for _ in range(REFUSALS_PER_WINDOW)]  # (a)
+    with _SqlLog() as paused_log:
+        paused = _open(ip_1, l1["code"])  # (b)
+    other_ip = _open(ip_2, l1["code"])  # (c)
+    clock.now = T0 + WINDOW + ONE_SECOND
+    after_window = _open(ip_1, l1["code"])  # (d)
+    valid = [_open(ip_3, l1["code"]) for _ in range(30)]  # (e)
+
+    for response in refusals:
+        _assert_problem(response, 404, MSG_DEAD_LINK)
+    body = _assert_problem(paused, 429, MSG_TOO_MANY)
+    assert body["title"] == TITLE_TOO_MANY
+    assert 0 < int(paused.headers["retry-after"]) <= int(WINDOW.total_seconds())
+    _assert_no_leak(paused, *_leaks_of(world, "EMP-1"))
+    assert not paused_log.calls_lookup_with(code_hash), paused_log.statements
+    _assert_opens(other_ip)
+    _assert_opens(after_window)
+    for response in valid:
+        _assert_opens(response)
