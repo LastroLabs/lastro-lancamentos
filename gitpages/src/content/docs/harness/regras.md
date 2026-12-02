@@ -62,7 +62,7 @@ A rubrica tem **6 itens, cada um de 0 a 2 pontos** (total 12). O revisor dá a n
 | **Verificação** | Há critério sem teste, ou teste que não prova nada (passaria com qualquer código) | Todo critério tem teste, mas algum é fraco, ou o `git diff` dos testes não está vazio e não foi explicado | Todo critério tem teste real, escrito antes do código, e o `git diff` dos testes está vazio |
 | **Escopo** | Mexeu em outro módulo, fez o que a ficha não pede, ou mudou contrato sem issue `contrato:` | Pequena sobra de escopo, explicada no PR | Só o que a ficha pede, na pasta do módulo |
 | **Clareza** | Código ou mensagens de erro difíceis de entender; o revisor precisou adivinhar | Legível, com pontos confusos | Fácil de ler; erros no formato ERRO / MOTIVO / CORREÇÃO |
-| **Segurança** | Dado real, segredo, ou LLM fora de `src/lastro/ia/` | Dúvida sobre algum ponto (por exemplo, um nome que parece real), ainda sem resposta | Nada sensível; o checklist de segurança do PR confere com o diff |
+| **Segurança** | Dado real, segredo, ou LLM fora de `src/lastro/ai/` | Dúvida sobre algum ponto (por exemplo, um nome que parece real), ainda sem resposta | Nada sensível; o checklist de segurança do PR confere com o diff |
 | **Documentação** | `progress/` desatualizado ou ausente | `progress/` em dia; falta registrar em `docs/modulos/` ou em `DECISIONS.md` | `progress/`, página do módulo e decisões em dia |
 
 | Decisão | Quando |
@@ -102,7 +102,7 @@ Um PR que muda prompt ou modelo deve anexar o resultado do `verify` antes e depo
 ## Regras de segurança
 
 - Use só fixtures sintéticas. CPF e CNPJ de teste em arquivo versionado têm dígito verificador inválido. Recebeu um extrato real? Ele não entra no repositório: descreva só a estrutura e gere uma fixture sintética equivalente.
-- Chamadas a LLM passam somente por `src/lastro/ia/`, depois de `anonimizar()`.
+- Chamadas a LLM passam somente por `src/lastro/ai/`, depois de `anonimizar()`.
 - Rode `hx check-clean` antes do PR, com `LASTRO_NOMES_PROIBIDOS` definida. A CI roda o mesmo comando em todo push e PR (`.github/workflows/pr.yml`).
 - Chaves de API só em secrets (GitHub Actions ou provedor), nunca no código. Localmente, `.env` fora do git.
 - O guardião de dados revisa os PRs que tocam em dado ou IA.

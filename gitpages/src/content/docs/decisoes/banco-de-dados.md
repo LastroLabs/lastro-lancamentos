@@ -7,7 +7,7 @@ description: PostgreSQL relacional, isolamento por escritório e carteira, centa
 |---|---|---|
 | Aprovada (BD-01 a BD-08) | Estudo de 10/11/2026; aprovação em 18/11/2026 | Banco de dados para o Lastro, v1.0; `docs/decisoes/DECISIONS.md`, seção 1 |
 
-O estudo apresentava a escolha como "decisão recomendada". A líder aprovou BD-01 a BD-08 em 18/11/2026, o que destrava migrações e isolamento (fichas NUC-01 e NUC-03, em revisão).
+O estudo apresentava a escolha como "decisão recomendada". A líder aprovou BD-01 a BD-08 em 18/11/2026, o que destravou migrações e isolamento (fichas NUC-01 e NUC-03, hoje `passing`).
 
 ## Contexto
 

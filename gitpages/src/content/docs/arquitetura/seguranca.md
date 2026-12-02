@@ -38,7 +38,7 @@ Decisão P-01, aprovada em 18/11/2026 (`docs/decisoes/DECISIONS.md`, seção 4):
 | Com sessão, mas o papel não permite | 403 |
 | Recurso de outra carteira, de outro escritório ou inexistente | 404, com corpo idêntico ao de um recurso inexistente, inclusive em rotas que alteram dados |
 
-Assim ninguém descobre, pela resposta, que um cliente de outro escritório existe. A recusa por dado inválido (400 ou 422) ainda está pendente (P-13). Detalhes em [Decisão: acesso e cadastro](/lastro-lancamentos/decisoes/acesso-e-cadastro/).
+Assim ninguém descobre, pela resposta, que um cliente de outro escritório existe. A recusa por dado inválido é 422, em RFC 9457 (P-13, aprovada em 25/11). Detalhes em [Decisão: acesso e cadastro](/lastro-lancamentos/decisoes/acesso-e-cadastro/).
 
 | Quem | O que acessa |
 |---|---|
@@ -59,16 +59,15 @@ Nenhum extrato, CNPJ, CPF, nome de cliente ou de escritório entra no git.
 
 - As fixtures são sintéticas.
 - CPF e CNPJ de teste em arquivo versionado têm dígito verificador inválido. O `hx check-clean` trata número com dígito válido como possível dado real (`docs/SECURITY.md`).
-- O CNPJ alfanumérico (padrão da Receita a partir de julho/2026) também precisa ser tratado: hoje o `hx check-clean` só reconhece CNPJ numérico.
+- O CNPJ alfanumérico (padrão da Receita a partir de julho/2026) também é tratado: o `hx check-clean` reconhece CNPJ numérico e alfanumérico (HAR-04).
 - Os rótulos reais da contadora ficam em pasta privada do grupo, fora do repositório.
-- Chamadas a LLM passam somente por `src/lastro/ia/`, depois de `anonimizar()`.
+- Chamadas a LLM passam somente por `src/lastro/ai/`, depois de `anonimizar()`.
 - Rodar `hx check-clean` antes do PR. Com `LASTRO_NOMES_PROIBIDOS` definida, ele também procura os nomes da lista.
 - Recebeu um extrato real? Não entra no repositório. Descreva só a estrutura e gere uma fixture sintética equivalente.
 
-:::note[Planejado]
-- **Gerador de fixtures:** `hx fixtures build` ainda não existe. Vem da ficha **HAR-03** (em revisão), que gera CNPJs válidos só em tempo de execução, nunca em arquivo versionado.
-- **CNPJ alfanumérico no `check-clean`:** vem da ficha **HAR-04** (em revisão).
-- **Pasta `docs/bancos/`:** ainda não existe no repositório; nasce com a primeira ficha de leitura de banco.
+:::note[Implementado e planejado]
+- **Implementado:** `hx fixtures build` (HAR-03) gera as fixtures sintéticas e o gabarito; o `hx check-clean` reconhece CNPJ alfanumérico (HAR-04).
+- **Planejado — pasta `docs/bancos/`:** ainda não existe no repositório; nasce com a primeira ficha de leitura de banco.
 :::
 
 Fontes: Lastro — Arquitetura do Sistema, seção 8; Banco de dados para o Lastro v1.0, p. 6; Lastro: guia do harness v0.1; Fluxo de desenvolvimento do Lastro.
