@@ -62,7 +62,9 @@ export interface paths {
         };
         /**
          * List Clients
-         * @description Clients of the firm that the member may see (CAD-03, c1, c3; P-09).
+         * @description Clients the member may see, each with its active responsible (CAD-03; ACE-03; P-09).
+         *
+         *     The manager gets the whole firm; an accountant, only their portfolio (D-07).
          */
         get: operations["list_clients_api_v1_clients_get"];
         put?: never;
@@ -454,6 +456,22 @@ export interface components {
             id: string;
             /** Period */
             period: string;
+        };
+        /**
+         * ClientListItem
+         * @description Client in the list: primary data and active responsible, nothing else (ACE-03, c6).
+         *
+         *     Never the firm id, accounts, chart, transitory account, partners, links or statements
+         *     (P-09). The detail and the registration keep `ClientResponse` (plan ACE-03, D1).
+         */
+        ClientListItem: {
+            /** Cnpj */
+            cnpj: string;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            responsible: components["schemas"]["ResponsibleResponse"] | null;
         };
         /**
          * ClientRequest
@@ -907,7 +925,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ClientResponse"][];
+                    "application/json": components["schemas"]["ClientListItem"][];
                 };
             };
             /** @description Unauthorized */

@@ -1,0 +1,100 @@
+{
+  "id": "INT-01",
+  "titulo": "Classificar o extrato logo depois do envio, completar o ambiente da demo e provar o fluxo de ponta a ponta",
+  "modulo": "api",
+  "requisitos": ["RF-CLA-05", "RF-SEG-03", "RF-REV-01", "BD-07"],
+  "prioridade": "must",
+  "onda": 3,
+  "essencial": false,
+  "estado": "not_started",
+  "responsavel": "caio-nascime",
+  "depende_de": ["DB-05", "IA-05", "HAR-06", "CAD-05"],
+  "bloqueada_por": null,
+  "tipo_verificacao": "comando",
+  "criterios": [
+    {
+      "id": "c1",
+      "descricao": "O extrato enviado pelo link já sai classificado, sem o cliente esperar a IA",
+      "exemplo": {
+        "entrada": "demo_world com contas das regras {tarifa_bancaria: 4101, imposto: 2102}; IA falsa que responde 'não sei'; o cliente envia EMP-1-01.ofx pelo link do EMP-1 de 10/2026",
+        "saida": "201; depois, 13 sugestões atuais de origem regra e 17 de origem nenhuma; extrato com classificação concluida e ia_ligada true; GET /api/v1/clients/{id}/statements?period=10/2026 mostra o extrato com classification 'concluida'"
+      }
+    },
+    {
+      "id": "c2",
+      "descricao": "Arquivo recusado não classifica nem chama a IA",
+      "exemplo": {
+        "entrada": "o cliente envia um PDF sintético pelo link",
+        "saida": "422; a IA falsa recebeu 0 pedidos; nenhuma linha em sugestao"
+      }
+    },
+    {
+      "id": "c3",
+      "descricao": "Sem IA configurada, o fluxo segue com as camadas de regra e histórico",
+      "exemplo": {
+        "entrada": "app sem LASTRO_LLM_API_KEY (app.state.llm_client None); mesmo envio de c1",
+        "saida": "13 de origem regra e 17 nenhuma; extrato concluida com ia_ligada false"
+      }
+    },
+    {
+      "id": "c4",
+      "descricao": "Falha da IA não afeta o envio e só o tipo do erro vai para o log",
+      "exemplo": {
+        "entrada": "IA falsa que levanta TimeoutError; mesmo envio de c1",
+        "saida": "o envio continua 201; 13 regra e 17 nenhuma; extrato concluida; no log, o nome do erro e as contagens, sem descrição, nome de arquivo nem código do link"
+      }
+    },
+    {
+      "id": "c5",
+      "descricao": "Classificar de novo não mexe no que o contador já revisou",
+      "exemplo": {
+        "entrada": "depois de c1, 13 movimentações de regra aceitas e 1 trocada (linhas em revisao gravadas direto no banco); IA falsa nova que responde a conta do gabarito, inclusive 9999 para as 4 linhas da transitória (dublê de teste: a IA real devolve \"não sei\" nelas); POST /api/v1/clients/{id}/statements/{statement_id}/classify como contador_a",
+        "saida": "200 {regra: 0, historico: 0, ia: 16, nenhuma: 0}; as 14 revisadas mantêm a sugestão anterior; uma sugestão atual por movimentação"
+      }
+    },
+    {
+      "id": "c6",
+      "descricao": "As rotas do extrato para o contador seguem a regra de acesso P-09",
+      "exemplo": {
+        "entrada": "classify e GET statements do EMP-1: por contador_b, por chefe_1 (não atribuído), sem sessão; e o statement_id do EMP-2 no caminho do EMP-1",
+        "saida": "404 'Você não tem acesso a este cliente.'; 403 'Atribua este cliente a você para fazer isso.'; 401; 404"
+      }
+    },
+    {
+      "id": "c7",
+      "descricao": "O pedido que sai para a IA está anonimizado de ponta a ponta",
+      "exemplo": {
+        "entrada": "IA falsa que grava os pedidos; envio de c1 em nível estrito",
+        "saida": "nenhum CPF, CNPJ, agência, conta, firm_id, client_id nem nome de sócio nos pedidos; a TED chega como 'TED ENVIADA CPF [CPF] CNPJ [CNPJ] [AGENCIA] [CONTA]'"
+      }
+    },
+    {
+      "id": "c8",
+      "descricao": "O setup da demo completa o cadastro com o plano de contas e as contas das regras",
+      "exemplo": {
+        "entrada": "API em processo com banco zerado; hx demo setup completo; depois de novo",
+        "saida": "EMP-1, EMP-2 e EMP-9 com o plano carregado pela rota da CAD-05 (23 contas, 13 analíticas); EMP-1 com {tarifa_bancaria: 4101, imposto: 2102}; na segunda vez, 'O ambiente já está pronto. Nada foi alterado.'"
+      }
+    },
+    {
+      "id": "c9",
+      "descricao": "O smoke percorre o fluxo da demo e diz em que passo parou",
+      "exemplo": {
+        "entrada": "hx demo smoke contra a API em processo, com IA falsa; depois com a API respondendo 500 no envio",
+        "saida": "'API no ar', 'Ambiente pronto', 'Link gerado', 'PDF recusado com a mensagem certa', 'Extrato recebido: 30 movimentações', 'Classificação concluída' como OK, e o quadro da revisão como OK ou PULADO se a rota ainda não existir; saída 0; com o 500: 'FALHOU no passo 5: envio do extrato (erro 500)' e saída 1"
+      }
+    }
+  ],
+  "verificacao": [
+    { "criterio": "c1", "comando": "pytest tests/api/test_api_demo_flow.py::test_int01_extrato_recebido_ja_sai_classificado -q" },
+    { "criterio": "c2", "comando": "pytest tests/api/test_api_demo_flow.py::test_int01_recusado_nao_classifica_nem_chama_ia -q" },
+    { "criterio": "c3", "comando": "pytest tests/api/test_api_demo_flow.py::test_int01_sem_ia_fluxo_segue -q" },
+    { "criterio": "c4", "comando": "pytest tests/api/test_api_demo_flow.py::test_int01_falha_da_ia_nao_afeta_envio -q" },
+    { "criterio": "c5", "comando": "pytest tests/api/test_api_demo_flow.py::test_int01_classificar_de_novo_preserva_revisado -q" },
+    { "criterio": "c6", "comando": "pytest tests/api/test_api_demo_flow.py::test_int01_rotas_do_extrato_seguem_p09 -q" },
+    { "criterio": "c7", "comando": "pytest tests/api/test_api_demo_flow.py::test_int01_pedido_a_ia_anonimizado_ponta_a_ponta -q" },
+    { "criterio": "c8", "comando": "pytest tests/harness/test_demo_smoke.py::test_har07_setup_completa_plano_e_contas_das_regras -q" },
+    { "criterio": "c9", "comando": "pytest tests/harness/test_demo_smoke.py::test_int01_smoke_percorre_fluxo_e_diz_onde_parou -q" }
+  ],
+  "evidencia": null
+}

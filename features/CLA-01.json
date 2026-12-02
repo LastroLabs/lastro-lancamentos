@@ -1,0 +1,136 @@
+{
+  "id": "CLA-01",
+  "titulo": "Classificar as movimentações por palavra-chave, histórico e IA, só com conta do plano, e gravar as contas das regras do cliente",
+  "modulo": "classification",
+  "requisitos": ["RF-CLA-01", "RF-CLA-02a", "RF-CLA-03", "RF-CLA-05", "RF-CLA-06", "RF-CLA-09", "RF-CLA-10", "RF-APR-02", "RF-APR-03"],
+  "prioridade": "must",
+  "onda": 3,
+  "essencial": false,
+  "estado": "not_started",
+  "responsavel": "guin409",
+  "depende_de": ["IA-02", "CAD-04"],
+  "bloqueada_por": null,
+  "tipo_verificacao": "comando",
+  "criterios": [
+    {
+      "id": "c1",
+      "descricao": "Palavra-chave com conta configurada resolve com confiança alta",
+      "exemplo": {
+        "entrada": "as 30 movimentações do EMP-1-01 gravadas no banco; plano atual do EMP-1; contas das regras {tarifa_bancaria: 4101, imposto: 2102}; IA falsa que responde 'não sei'",
+        "saida": "as 6 TARIFA PACOTE SERVICOS em 4101 e as 7 PAGTO DARF IMPOSTOS em 2102, origem regra e confiança alta; 13 sugestões de regra no total"
+      }
+    },
+    {
+      "id": "c2",
+      "descricao": "O tipo da palavra-chave é reconhecido por palavra inteira, com DAS só em contexto de pagamento e precedência fixa",
+      "exemplo": {
+        "entrada": "match_rule_kind de 'PIX RECEBIDO MARIA DAS DORES TESTE', 'PAGTO DAS SIMPLES', 'TARIFA IOF', 'PAGTO DARF IMPOSTOS', 'TAR PACOTE', 'PIX TARDE', 'RESGATE APLICACAO CDB'; normalize_pattern de 'Pagto Aluguel - Out/2026'",
+        "saida": "None, imposto, iof, imposto, tarifa_bancaria, None, aplicacao; 'PAGTO ALUGUEL OUT'"
+      }
+    },
+    {
+      "id": "c3",
+      "descricao": "Tipo reconhecido sem conta configurada passa para a camada seguinte e fica marcado",
+      "exemplo": {
+        "entrada": "mesmo cenário de c1 com as contas das regras vazias",
+        "saida": "nenhuma sugestão de origem regra; as 13 linhas de tarifa e imposto chegam à IA falsa; cada uma com tipo_regra_sem_conta tarifa_bancaria ou imposto"
+      }
+    },
+    {
+      "id": "c4",
+      "descricao": "O histórico do cliente resolve antes da IA, ignorando dígitos",
+      "exemplo": {
+        "entrada": "learn('BOLETO PAGO FORNECEDOR 22', '2101', origem aceite); depois classificar uma linha 'BOLETO PAGO FORNECEDOR 37'",
+        "saida": "conta 2101, origem historico, confiança alta; a IA falsa não recebe essa linha"
+      }
+    },
+    {
+      "id": "c5",
+      "descricao": "A IA recebe só o que sobrou, só contas analíticas e só texto anonimizado",
+      "exemplo": {
+        "entrada": "cenário de c1, nível estrito, sócios SOCIO TESTE 01 e 02; IA falsa que grava o pedido",
+        "saida": "um pedido com 17 entradas e 13 contas, nenhuma de tipo S; a entrada da TED é 'TED ENVIADA CPF [CPF] CNPJ [CNPJ] [AGENCIA] [CONTA]'; 'PAGTO ALUGUEL' chega legível; nenhum CPF, CNPJ, firm_id, client_id nem nome de sócio no pedido"
+      }
+    },
+    {
+      "id": "c6",
+      "descricao": "A resposta da IA vira sugestão de confiança média, ou 'não sei' quando a conta não serve",
+      "exemplo": {
+        "entrada": "IA falsa responde 4103 para CONTA ENERGIA, 41 (grupo) para PAGTO ALUGUEL e 7777 (inexistente) para FOLHA PAGAMENTO",
+        "saida": "CONTA ENERGIA em 4103, origem ia, confiança media; as outras duas sem conta, origem nenhuma, confiança baixa"
+      }
+    },
+    {
+      "id": "c7",
+      "descricao": "Falha da IA ou IA desligada não derruba a classificação",
+      "exemplo": {
+        "entrada": "IA falsa que levanta InvalidLLMResponseError; depois IA falsa que levanta RuntimeError; depois sem cliente de IA (None)",
+        "saida": "nos três: as 13 de regra gravadas, as 17 restantes sem conta (origem nenhuma) e nenhuma exceção para quem chamou; nos dois primeiros ai_failed true; no terceiro ai_enabled false e sent_to_ai 0"
+      }
+    },
+    {
+      "id": "c8",
+      "descricao": "O aprendizado é por cliente, a correção substitui a regra anterior e padrão vazio é ignorado",
+      "exemplo": {
+        "entrada": "learn de 'PAGTO ALUGUEL' para 4102 no EMP-1; classificar 'PAGTO ALUGUEL' no EMP-2; learn de 'PAGTO ALUGUEL' para 4103 no EMP-1; learn de '12345' no EMP-1",
+        "saida": "o EMP-2 não usa a regra do EMP-1; no EMP-1 fica uma regra ativa, com 4103, e a de 4102 inativa; '12345' não cria regra"
+      }
+    },
+    {
+      "id": "c9",
+      "descricao": "Classificar de novo mantém uma única sugestão atual por movimentação",
+      "exemplo": {
+        "entrada": "classificar a mesma movimentação duas vezes; depois current_suggestions dos ids dela",
+        "saida": "2 linhas em sugestao, só 1 com atual true; current_suggestions devolve a mais nova"
+      }
+    },
+    {
+      "id": "c10",
+      "descricao": "Outros módulos leem o plano atual e os sócios do cliente sem membership",
+      "exemplo": {
+        "entrada": "list_ledger_accounts e partner_names do EMP-1 com sessão do ESC-1; o mesmo com sessão do ESC-2; list_ledger_accounts de um cliente sem plano",
+        "saida": "23 contas ordenadas pelo código, com classification sem pontos, name, kind S ou A, reduced_code, account_id e parent_classification (13 com kind A); sócios 'SOCIO TESTE 01' e 'SOCIO TESTE 02'; no ESC-2 as duas listas vazias; sem plano, lista vazia"
+      }
+    },
+    {
+      "id": "c11",
+      "descricao": "As contas das regras do cliente são gravadas, trocadas e lidas por tipo",
+      "exemplo": {
+        "entrada": "set_rule_account tarifa_bancaria 4101 e imposto 2102 no EMP-1; depois imposto 2101; get_rule_accounts; get_rule_accounts do EMP-1 com sessão do ESC-2",
+        "saida": "{tarifa_bancaria: 4101, imposto: 2101}, com uma linha só de imposto; iof e aplicacao ausentes; no ESC-2, {}"
+      }
+    },
+    {
+      "id": "c12",
+      "descricao": "Conta das regras só vale se for analítica do plano atual, e uma nova carga não exige remapear",
+      "exemplo": {
+        "entrada": "set imposto 21; set imposto 7777; set imposto num cliente sem plano; depois, com tarifa 4101 gravada, um plano novo do EMP-1 sem 4101 publicado direto no banco; depois outro com 4101",
+        "saida": "InvalidRuleAccountError 'A conta 21 é um grupo. Escolha uma conta analítica do plano do cliente.'; 'A conta 7777 não está no plano do cliente.'; 'Carregue o plano de contas do cliente antes de indicar as contas das regras.'; com o plano sem 4101, get sem tarifa; com o plano que tem 4101 de novo, a tarifa volta sem regravar"
+      }
+    },
+    {
+      "id": "c13",
+      "descricao": "O comando de linha grava a conta das regras e responde em português",
+      "exemplo": {
+        "entrada": "python -m lastro.registry.rule_accounts --escritorio-id <ESC-1> --cliente-id <EMP-1> --tipo imposto --conta 2102; depois com --conta 21; depois com o EMP-9 (outro escritório)",
+        "saida": "saída 0 e 'Conta das regras de imposto do cliente: 2102 Impostos a recolher.'; saída 1 e a mensagem do grupo de c12; saída 1 e 'Cliente não encontrado neste escritório.'"
+      }
+    }
+  ],
+  "verificacao": [
+    { "criterio": "c1", "comando": "pytest tests/classification/test_classification_layers.py::test_cla01_palavra_chave_com_conta_resolve_alta -q" },
+    { "criterio": "c2", "comando": "pytest tests/classification/test_classification_layers.py::test_cla01_tipo_por_palavra_inteira_das_e_precedencia -q" },
+    { "criterio": "c3", "comando": "pytest tests/classification/test_classification_layers.py::test_cla01_tipo_sem_conta_passa_adiante_marcado -q" },
+    { "criterio": "c4", "comando": "pytest tests/classification/test_classification_layers.py::test_cla01_historico_antes_da_ia_ignorando_digitos -q" },
+    { "criterio": "c5", "comando": "pytest tests/classification/test_classification_layers.py::test_cla01_ia_recebe_so_o_resto_analiticas_anonimizado -q" },
+    { "criterio": "c6", "comando": "pytest tests/classification/test_classification_layers.py::test_cla01_resposta_da_ia_vira_media_ou_nao_sei -q" },
+    { "criterio": "c7", "comando": "pytest tests/classification/test_classification_layers.py::test_cla01_falha_ou_ia_desligada_nao_derruba -q" },
+    { "criterio": "c8", "comando": "pytest tests/classification/test_classification_layers.py::test_cla01_aprendizado_por_cliente_correcao_substitui -q" },
+    { "criterio": "c9", "comando": "pytest tests/classification/test_classification_layers.py::test_cla01_reclassificar_uma_sugestao_atual -q" },
+    { "criterio": "c10", "comando": "pytest tests/registry/test_registry_reads_for_modules.py::test_cla01_plano_atual_e_socios_sem_membership -q" },
+    { "criterio": "c11", "comando": "pytest tests/registry/test_registry_rule_accounts.py::test_cad08_gravar_trocar_e_ler_por_tipo -q" },
+    { "criterio": "c12", "comando": "pytest tests/registry/test_registry_rule_accounts.py::test_cad08_so_analitica_do_plano_atual_sem_remapear -q" },
+    { "criterio": "c13", "comando": "pytest tests/registry/test_registry_rule_accounts.py::test_cad08_comando_grava_e_responde_em_portugues -q" }
+  ],
+  "evidencia": null
+}

@@ -55,7 +55,7 @@ Handles e cartões em [Equipe](/lastro-lancamentos/home/equipe/).
 | 10 | Revisor | `git diff <hash> -- tests/`, `hx feature verify <ID>` na própria máquina e a rubrica | Aceitar (≥ 9/12 e nenhum 0 em Correção, Verificação ou Escopo), pedir ajustes ou bloquear |
 | 11 | Revisor | Merge na `developer` | A feature entra na branch da verdade (PROC-01) |
 
-Depois do merge, a dev pode abrir a próxima feature: o `hx feature start` recusa enquanto existir outra branch `feat/*` dela fora da `developer` (WIP = 1).
+A dev pode abrir a próxima feature sem esperar o merge: o `hx feature start` não olha outras branches `feat/*` nem PRs abertos, só exige as dependências `passing`.
 
 A `main` recebe só a release e o site. Não há comando do `hx` para a release; ela é um PR da `developer` para a `main`.
 

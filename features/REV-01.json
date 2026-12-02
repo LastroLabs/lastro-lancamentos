@@ -1,0 +1,91 @@
+{
+  "id": "REV-01",
+  "titulo": "Revisar as movimentações do mês: quadro em grupos, aceitar, trocar a conta, deixar pendente e aceitar várias, ensinando o histórico",
+  "modulo": "review",
+  "requisitos": ["RF-REV-01", "RF-REV-02", "RF-APR-01", "RF-APR-02", "RF-APR-03", "RF-CLA-06", "RF-CLA-10"],
+  "prioridade": "must",
+  "onda": 3,
+  "essencial": false,
+  "estado": "not_started",
+  "responsavel": "caio-nascime",
+  "depende_de": ["DB-05", "HAR-06"],
+  "bloqueada_por": null,
+  "tipo_verificacao": "comando",
+  "criterios": [
+    {
+      "id": "c1",
+      "descricao": "O quadro do mês mostra cada movimentação em um só grupo, com origem, confiança e o extrato recebido",
+      "exemplo": {
+        "entrada": "EMP-1 com o EMP-1-01 recebido pelo link e classificado (13 regra, 17 nenhuma); GET /api/v1/clients/{id}/review?period=10/2026 como contador_a",
+        "saida": "200; ready.count 13, client_confirmed.count 0, pending.count 17; cada item com transaction_id, posted_on, amount_cents, description, bank_account_nickname, account_code, account_name, source, confidence e state a_revisar; statements com a Conta movimento, origem link, 30 linhas, saldo final -1000033 e classificação concluida; accounts com as 13 contas analíticas do plano (code e name) para a troca; reviewed_count 0 e total_count 30"
+      }
+    },
+    {
+      "id": "c2",
+      "descricao": "Aceitar registra a revisão com data e usuário e ensina o histórico",
+      "exemplo": {
+        "entrada": "POST /api/v1/clients/{id}/transactions/{tid}/review {action: 'aceitar'} numa PAGTO DARF IMPOSTOS",
+        "saida": "200 com o item em state aceita; linha em revisao com acao aceitar, conta_para 2102, membro e data; regra ativa PAGTO DARF IMPOSTOS → 2102 com origem aceite; reviewed_count 1"
+      }
+    },
+    {
+      "id": "c3",
+      "descricao": "Trocar registra de e para e ensina a conta nova",
+      "exemplo": {
+        "entrada": "{action: 'trocar', account_code: '4102'} na PAGTO ALUGUEL, que estava sem sugestão",
+        "saida": "200; revisão com conta_de nula e conta_para 4102; a linha passa para ready com state trocada e account_name 'Aluguel'; regra ativa PAGTO ALUGUEL → 4102 com origem correcao"
+      }
+    },
+    {
+      "id": "c4",
+      "descricao": "Deixar pendente registra a revisão e não ensina",
+      "exemplo": {
+        "entrada": "{action: 'pendente'} na PIX RECEBIDO CONTRAPARTE 90",
+        "saida": "200; continua em pending com state pendente; nenhuma regra com padrão PIX RECEBIDO CONTRAPARTE"
+      }
+    },
+    {
+      "id": "c5",
+      "descricao": "Aceitar várias é tudo ou nada",
+      "exemplo": {
+        "entrada": "POST /api/v1/clients/{id}/review/accept {transaction_ids: os 13 de origem regra}; depois um lote com 12 de regra e a CONTA ENERGIA de 01/10/2026, sem sugestão",
+        "saida": "200 {accepted: 13} e 2 regras novas (tarifa e DARF); no segundo, 422 'A movimentação de 01/10/2026 (R$ -486,26) não tem conta sugerida. Escolha uma conta ou deixe pendente.' e nada gravado"
+      }
+    },
+    {
+      "id": "c6",
+      "descricao": "Só conta analítica do plano atual é aceita na troca",
+      "exemplo": {
+        "entrada": "trocar para 41; trocar para 7777; aceitar uma linha sem sugestão",
+        "saida": "422 'A conta 41 é um grupo. Escolha uma conta analítica do plano do cliente.'; 422 'A conta 7777 não está no plano do cliente.'; 422 'Esta movimentação não tem conta sugerida. Escolha uma conta ou deixe pendente.'; nada gravado"
+      }
+    },
+    {
+      "id": "c7",
+      "descricao": "O acesso segue a P-09, inclusive no lote",
+      "exemplo": {
+        "entrada": "quadro e ações do EMP-1 por contador_b, por chefe_1 (não atribuído) e sem sessão; lote do contador_a com um id do EMP-2",
+        "saida": "404 'Você não tem acesso a este cliente.'; 403 'Atribua este cliente a você para fazer isso.'; 401; o lote com id do EMP-2 → 404 e nada gravado"
+      }
+    },
+    {
+      "id": "c8",
+      "descricao": "O quadro avisa o que falta configurar e quando a IA estava desligada",
+      "exemplo": {
+        "entrada": "EMP-1 classificado sem contas das regras e com a IA desligada",
+        "saida": "notices com 'Falta indicar a conta de imposto deste cliente: 7 movimentações seguiram para as outras camadas.', 'Falta indicar a conta de tarifa bancária deste cliente: 6 movimentações seguiram para as outras camadas.' e 'A classificação automática da IA estava desligada neste extrato.'"
+      }
+    }
+  ],
+  "verificacao": [
+    { "criterio": "c1", "comando": "pytest tests/review/test_review_transactions.py::test_rev01_quadro_em_grupos_com_origem_e_extrato -q" },
+    { "criterio": "c2", "comando": "pytest tests/review/test_review_transactions.py::test_rev01_aceitar_registra_e_ensina -q" },
+    { "criterio": "c3", "comando": "pytest tests/review/test_review_transactions.py::test_rev01_trocar_registra_de_para_e_ensina -q" },
+    { "criterio": "c4", "comando": "pytest tests/review/test_review_transactions.py::test_rev01_pendente_nao_ensina -q" },
+    { "criterio": "c5", "comando": "pytest tests/review/test_review_transactions.py::test_rev01_aceitar_varias_tudo_ou_nada -q" },
+    { "criterio": "c6", "comando": "pytest tests/review/test_review_transactions.py::test_rev01_so_conta_analitica_do_plano -q" },
+    { "criterio": "c7", "comando": "pytest tests/review/test_review_transactions.py::test_rev01_acesso_p09_inclusive_no_lote -q" },
+    { "criterio": "c8", "comando": "pytest tests/review/test_review_transactions.py::test_rev01_avisos_de_configuracao_e_ia -q" }
+  ],
+  "evidencia": null
+}

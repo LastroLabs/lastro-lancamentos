@@ -545,7 +545,8 @@ def test_lista_de_clientes_nao_expoe_socios(world):
         assert listed.status_code == 200, listed.text
         items = listed.json()
         assert len(items) == 1
-        assert set(items[0]) == {"id", "name", "cnpj"}
+        # `responsible` comes from ACE-03 (c6); partners must never be listed.
+        assert set(items[0]) == {"id", "name", "cnpj", "responsible"}
         assert "partners" not in items[0]
         for leaked in (PARTNER_A, PARTNER_B):
             assert leaked not in listed.text

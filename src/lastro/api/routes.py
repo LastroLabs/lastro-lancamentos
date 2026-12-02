@@ -307,6 +307,19 @@ class ResponsibleResponse(BaseModel):
     username: str
 
 
+class ClientListItem(BaseModel):
+    """Client in the list: primary data and active responsible, nothing else (ACE-03, c6).
+
+    Never the firm id, accounts, chart, transitory account, partners, links or statements
+    (P-09). The detail and the registration keep `ClientResponse` (plan ACE-03, D1).
+    """
+
+    id: str
+    name: str
+    cnpj: str
+    responsible: ResponsibleResponse | None
+
+
 class AssignmentResponse(BaseModel):
     """Who is responsible for a client; `responsible` is null when no one is."""
 
@@ -640,17 +653,31 @@ async def register_client(
 
 
 @router.get(
-    "/clients", response_model=list[ClientResponse], responses=UNAUTHORIZED_RESPONSES
+    "/clients", response_model=list[ClientListItem], responses=UNAUTHORIZED_RESPONSES
 )
 async def list_clients(
     member: Annotated[SignedInMember, Depends(require_signed_in_member)],
     db: Annotated[AsyncSession, Depends(get_session)],
-) -> list[ClientResponse]:
-    """Clients of the firm that the member may see (CAD-03, c1, c3; P-09)."""
+) -> list[ClientListItem]:
+    """Clients the member may see, each with its active responsible (CAD-03; ACE-03; P-09).
+
+    The manager gets the whole firm; an accountant, only their portfolio (D-07).
+    """
     clients = await registry.list_clients(
         db, _membership(member), access.responsible_member_ids
     )
-    return [_client_response(client) for client in clients]
+    responsibles = await access.responsibles_of(
+        db, member.firm_id, [client.client_id for client in clients]
+    )
+    return [
+        ClientListItem(
+            id=client.client_id,
+            name=client.name,
+            cnpj=client.cnpj,
+            responsible=_responsible_response(responsibles.get(client.client_id)),
+        )
+        for client in clients
+    ]
 
 
 @router.get(
