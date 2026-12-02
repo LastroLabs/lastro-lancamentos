@@ -21,6 +21,7 @@ Client link routes (plan ACE-05, D4): the active responsible creates a link for 
 client opens it without a session at `GET /publico/{code}` (I-6). Dates come from `get_clock`.
 """
 
+from collections.abc import AsyncGenerator
 from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Literal
 
@@ -28,6 +29,8 @@ from fastapi import APIRouter, Depends, Request, Response, status
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.datastructures import UploadFile
+from starlette.formparsers import MultiPartException, MultiPartParser
 
 from lastro.access import service as access
 from lastro.access.contracts import (
@@ -65,6 +68,7 @@ from lastro.registry.contracts import (
     DuplicateNicknameError,
     InvalidBankAccountDataError,
     InvalidClientDataError,
+    LedgerAccountSummary,
     ManagerOnlyError,
     PartnerSummary,
 )
@@ -224,6 +228,26 @@ class BankAccountResponse(BaseModel):
     currency: str
     first_month: str | None
     last_month: str | None
+
+
+class ChartLoadResponse(BaseModel):
+    """Outcome of loading a client's chart of accounts from a TXT file (CAD-05)."""
+
+    previous_count: int
+    current_count: int
+    errors: list[str]
+    warnings: list[str]
+
+
+class LedgerAccountResponse(BaseModel):
+    """Account in the client's current chart: never carries the firm id (CAD-05)."""
+
+    id: str
+    reduced_code: str | None
+    classification: str
+    name: str
+    kind: Literal["S", "A"]
+    parent_classification: str | None
 
 
 class AccountantRequest(BaseModel):
@@ -840,6 +864,138 @@ async def update_bank_account(
         changes,
     )
     return _account_response(account)
+
+
+def _ledger_account_response(account: LedgerAccountSummary) -> LedgerAccountResponse:
+    return LedgerAccountResponse(
+        id=account.account_id,
+        reduced_code=account.reduced_code,
+        classification=account.classification,
+        name=account.name,
+        kind=account.kind,
+        parent_classification=account.parent_classification,
+    )
+
+
+# Room for the multipart framing of one file part (boundary and part headers) above the TXT
+# limit. A larger body is refused while it is received, before it is parsed (plan CAD-05, D7).
+CHART_MULTIPART_MARGIN_BYTES = 64 * 1024
+CHART_BODY_LIMIT_BYTES = registry.MAX_CHART_BYTES + CHART_MULTIPART_MARGIN_BYTES
+
+# The route reads the body itself (no `File()` parameter), so FastAPI does not parse the
+# multipart before the session and the access are checked; the body is declared here.
+_CHART_UPLOAD_OPENAPI = {
+    "requestBody": {
+        "content": {
+            "multipart/form-data": {
+                "schema": {
+                    "title": "ChartUpload",
+                    "type": "object",
+                    "properties": {
+                        "file": {
+                            "title": "File",
+                            "type": "string",
+                            "contentMediaType": "application/octet-stream",
+                        }
+                    },
+                }
+            }
+        }
+    }
+}
+
+
+class _ChartBodyTooLargeError(Exception):
+    """The request body went over `CHART_BODY_LIMIT_BYTES` while it was received."""
+
+
+async def _limited_body(request: Request) -> AsyncGenerator[bytes]:
+    """Chunks of the request body, stopping as soon as they go over the limit."""
+    received = 0
+    async for chunk in request.stream():
+        received += len(chunk)
+        if received > CHART_BODY_LIMIT_BYTES:
+            raise _ChartBodyTooLargeError
+        yield chunk
+
+
+async def _read_chart_upload(request: Request) -> bytes | None:
+    """TXT bytes of the `file` part, or `None` when missing or the multipart is malformed.
+
+    Called by the service only after the access check (plan CAD-05, D2 and D7).
+
+    Raises:
+        InvalidClientDataError: body over `CHART_BODY_LIMIT_BYTES` (declared or received).
+    """
+    content_type = request.headers.get("content-type", "").lower()
+    if not content_type.startswith("multipart/form-data"):
+        return None
+    declared = request.headers.get("content-length", "")
+    if declared.isdigit() and int(declared) > CHART_BODY_LIMIT_BYTES:
+        raise InvalidClientDataError(registry.CHART_TOO_LARGE_MESSAGE)
+    parser = MultiPartParser(request.headers, _limited_body(request))
+    try:
+        form = await parser.parse()
+    except _ChartBodyTooLargeError:
+        raise InvalidClientDataError(registry.CHART_TOO_LARGE_MESSAGE) from None
+    except MultiPartException:
+        return None
+    try:
+        upload = form.get("file")
+        if not isinstance(upload, UploadFile):
+            return None
+        return await upload.read(registry.MAX_CHART_BYTES + 1)
+    finally:
+        await form.close()
+
+
+@router.post(
+    "/clients/{client_id}/chart-of-accounts",
+    status_code=status.HTTP_201_CREATED,
+    response_model=ChartLoadResponse,
+    responses={
+        **ACCOUNT_RESPONSES,
+        status.HTTP_422_UNPROCESSABLE_CONTENT: {"model": Problem},
+    },
+    openapi_extra=_CHART_UPLOAD_OPENAPI,
+)
+async def load_chart_of_accounts(
+    client_id: str,
+    request: Request,
+    member: Annotated[SignedInMember, Depends(require_signed_in_member)],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> ChartLoadResponse:
+    """Load a new published chart of accounts from a fixed-width TXT file (CAD-05)."""
+
+    async def read_data() -> bytes | None:
+        return await _read_chart_upload(request)
+
+    summary = await registry.load_chart_of_accounts(
+        db, _membership(member), client_id, access.responsible_member_ids, read_data
+    )
+    return ChartLoadResponse(
+        previous_count=summary.previous_count,
+        current_count=summary.current_count,
+        errors=list(summary.errors),
+        warnings=list(summary.warnings),
+    )
+
+
+@router.get(
+    "/clients/{client_id}/chart-of-accounts",
+    response_model=list[LedgerAccountResponse],
+    responses=ACCOUNT_RESPONSES,
+)
+async def list_chart_of_accounts(
+    client_id: str,
+    member: Annotated[SignedInMember, Depends(require_signed_in_member)],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> list[LedgerAccountResponse]:
+    """List the accounts of the client's current chart of accounts (CAD-05)."""
+    accounts = await registry.list_chart_of_accounts(
+        db, _membership(member), client_id, access.responsible_member_ids
+    )
+    return [_ledger_account_response(account) for account in accounts]
 
 
 def _invitation_validity(request: Request) -> timedelta:
