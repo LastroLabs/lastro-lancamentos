@@ -9,7 +9,7 @@
   "prioridade": "must",
   "onda": 3,
   "essencial": false,
-  "estado": "in_progress",
+  "estado": "passing",
   "responsavel": "caio-nascime",
   "depende_de": [
     "IA-02"
@@ -164,5 +164,70 @@
       "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_prompt_diz_que_null_e_esperado -q"
     }
   ],
-  "evidencia": null
+  "evidencia": {
+    "verificado_em": "2026-12-02T22:25:30Z",
+    "commit": "d9a404c46e9b",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_sem_chave_ia_desligada_e_api_sobe -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_corpo_so_com_pedido_anonimizado_no_prompt_v1 -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_le_resposta_em_varios_formatos -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_falha_vira_nao_sei_depois_de_nova_tentativa -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c5",
+        "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_resposta_malformada_recusada -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c6",
+        "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_cache_guarda_so_codigos -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c7",
+        "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_chave_nunca_aparece -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c8",
+        "comando": "pytest tests/ai/test_ai_medir.py::test_ia05_medicao_por_familia_com_transporte_falso -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c9",
+        "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_resposta_na_transitoria_vira_nao_sei -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c10",
+        "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_429_respeita_retry_after -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c11",
+        "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_json_no_meio_do_texto -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c12",
+        "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_prompt_diz_que_null_e_esperado -q",
+        "resultado": "ok"
+      }
+    ]
+  }
 }
