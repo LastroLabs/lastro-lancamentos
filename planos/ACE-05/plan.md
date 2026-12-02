@@ -111,5 +111,5 @@ Ordem: T1 testes c1–c8 → revisão → commit só de testes → T2 a T7. Risc
 - [x] Decisões D1 a D7 confirmadas (camposs04, 01/12)
 - [x] Decisões D8 a D11 confirmadas; perguntas 7 e 8 respondidas (camposs04, 01/12)
 - [x] Decisão D12 confirmada (camposs04, 02/12)
-- [ ] Critérios c9 a c11 aprovados e [PR #101](https://github.com/LastroLabs/lastro-lancamentos/pull/101) mergeado na `developer`
+- [x] Critérios c9 a c11 aprovados e [PR #101](https://github.com/LastroLabs/lastro-lancamentos/pull/101) mergeado na `developer` (9c6beff; marcado a pedido de camposs04 em 02/12)
 - [x] Plan e tasks revisados por camposs04 em 01/12 (itens 1 a 6)
