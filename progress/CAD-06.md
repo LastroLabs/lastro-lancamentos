@@ -16,22 +16,28 @@ Como preencher (agente, ao encerrar a sessão):
 Permitir que o responsável indique uma conta analítica do plano atual como transitória e a veja na ficha do cliente, preservando o isolamento e a regra de troca de plano.
 
 ## Próxima ação
-Obter aprovação humana de `planos/CAD-06/plan.md` e `tasks.md`; então escrever os oito testes da ficha antes de alterar código.
+Registrar o commit só de testes, implementar o contrato das duas rotas da transitória e verificar a ficha.
 
 ## Bloqueios e perguntas
-- A aprovação humana do plano é obrigatória antes dos testes (AGENTS.md §2).
+- Nenhum. A responsável aprovou o plano em conversa em 02/12/2026; as caixas do plano permanecem para marcação manual.
 
 ## Feito
 - 02/12 · S1 · Ficha iniciada pelo harness; plano e tasks propostos para revisão.
+- 02/12 · S1 · Responsável aprovou D1–D3 e as tarefas em conversa.
+- 02/12 · S1 · O contrato da CAD-07 exige formato exato em `GET /clients/{id}`; D1 foi ajustada para uma rota de leitura da transitória, preservando a ficha existente.
+- 02/12 · S1 · Oito testes da CAD-06 escritos antes de qualquer alteração em `src/`.
 
 ## Rodei
 - 02/12 · S1 · `./tools/hx feature start CAD-06 --sem-branch` com `HX_USUARIO=RaissaOliveira19` → ficha em andamento e progress criado; sem commit.
+- 02/12 · S1 · `docker compose run --rm -T dev pytest tests/registry/test_conta_transitoria.py -q` → 8 falhas esperadas: a rota ainda não existe (404).
+- 02/12 · S1 · `ruff check --fix` e `ruff format` no novo teste → organização dos imports e formatação concluídas antes da implementação.
 
 ## Falhou
 - 02/12 · S1 · `python tools/harness.py feature --help` não iniciou: o comando `python` não existe neste ambiente. `python3` funcionou.
 
 ## Decisões
 - 02/12 · S1 · D1–D3 estão propostos no plano e aguardam aprovação; nenhum contrato de produto foi implementado.
+- 02/12 · S1 · Aprovação humana de D1–D3 recebida; seguir os contratos descritos no plano.
 
 ## Fim de sessão
 - [ ] `hx verify` verde, ou a falha está descrita em "Falhou"

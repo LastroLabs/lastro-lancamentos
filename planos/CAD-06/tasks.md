@@ -12,10 +12,10 @@
 
 ## T3 · Implementação
 
-- [ ] Criar contratos da transitória e ampliar `ClientDetail` em `registry/contracts.py`.
+- [ ] Criar o contrato da transitória em `registry/contracts.py`, preservando `ClientDetail`.
 - [ ] Implementar busca e atualização no `registry/repository.py`, com filtro de escritório/cliente/plano e trava do cliente.
-- [ ] Implementar serviço de indicação e incluir a transitória na consulta da ficha em `registry/service.py`.
-- [ ] Adicionar rota `PUT` e campo de resposta da ficha em `api/routes.py`, com erros RFC 9457.
+- [ ] Implementar serviços de indicação e leitura da transitória em `registry/service.py`.
+- [ ] Adicionar rotas `PUT` e `GET` da transitória em `api/routes.py`, com erros RFC 9457.
 - [ ] Atualizar `docs/modulos/registry.md` e `ARCHITECTURE.md`.
 
 ## T4 · Verificação e entrega
