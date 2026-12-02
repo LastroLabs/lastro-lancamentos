@@ -177,8 +177,8 @@
     }
   ],
   "evidencia": {
-    "verificado_em": "2026-12-02T22:25:30Z",
-    "commit": "d9a404c46e9b",
+    "verificado_em": "2026-12-02T23:03:01Z",
+    "commit": "cb28339bfefb",
     "resultados": [
       {
         "criterio": "c1",
@@ -238,6 +238,11 @@
       {
         "criterio": "c12",
         "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_prompt_diz_que_null_e_esperado -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c13",
+        "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_prompt_v2_diz_quando_responder -q",
         "resultado": "ok"
       }
     ]
