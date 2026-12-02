@@ -16,11 +16,13 @@ Como preencher (agente, ao encerrar a sessão):
 O responsável ativo gera um link de 43 caracteres para uma competência, com validade de `LASTRO_LINK_DIAS`, e pode invalidá-lo; o cliente abre sem login e vê só o próprio cliente e a competência.
 
 ## Próxima ação
-Rodar `hx feature verify ACE-05` (grava `passing` e a evidência na ficha), commitar a ficha e tirar o PR #104 do rascunho. Falta só a aprovação humana do plano e a revisão dos testes de c9 a c11, que foram escritos e commitados na mesma sessão (`e46cd08`).
+Revisão humana do PR #104 depois da rodada de ajustes de 02/12 (comentários 1 a 5 e revisão da Raissa). Confirmar a D12 no plano. Acompanhar a issue de contrato [#119](https://github.com/LastroLabs/lastro-lancamentos/issues/119): avisar os donos de `access` e `registry` quando estiverem definidos. Responder a ACE-05/Q3 (faixa da competência) com o produto.
 
 ## Bloqueios e perguntas
-- O PR #101 (critérios c9 a c11) já está mergeado na `developer`; o merge dela entrou nesta branch.
-- Revisão humana dos testes de c9 a c11 (T8, T10, T11) não aconteceu antes do código: o commit só de testes é `e46cd08`, e o código veio depois (`1e11974`). Se o revisor achar um teste errado, o código muda junto.
+- ACE-05/Q3 (`DECISIONS.md`): faixa de competência aceita ao gerar o link, `[definir]` pelo produto. Até lá, a faixa é livre (ACE-05/R5).
+- Os donos dos módulos `access` e `registry` não estão no CODEOWNERS nem em `docs/modulos/`, por isso a issue #119 saiu sem marcar ninguém.
+- A D12 foi escolhida pelo agente e ainda falta a confirmação humana.
+- A evidência da ficha gravada pelo `hx feature verify` de 02/12 (S4, commit 288d71d) ficou sem commit, aguardando decisão da responsável.
 
 ## Feito
 - 01/12 · S2 · T2: `LASTRO_LINK_DIAS` (padrão 7, ≥ 1) em `core/config.py` e `.env.example`; `get_clock` em `api/routes.py`; contratos `IssuedClientLink`, `OpenedClientLink`, `InvalidClientLinkError`.
@@ -31,6 +33,7 @@ Rodar `hx feature verify ACE-05` (grava `passing` e a evidência na ficha), comm
 - 02/12 · S3 · T10: `registry.client_name` só devolve cliente ativo (`find_active_client_name`); `access.repository.has_active_responsible` (atribuição aberta, `membro.ativo` e `usuario.ativo`); `open_client_link` recusa nos três casos com o mesmo `InvalidClientLinkError`.
 - 02/12 · S3 · T11: `api/public_limit.py` (`PublicLinkLimiter`), `LASTRO_LINK_TENTATIVAS` em `core/config.py` e `.env.example`, 429 com `Retry-After` na rota pública; OpenAPI e `schema.d.ts` gerados de novo; `docs/modulos/access.md` e `ARCHITECTURE.md` atualizados.
 - 02/12 · S3 · T9: custo do c1 medido (ver "Rodei").
+- 02/12 · S4 · T12: testes extras no fim de `tests/access/test_link_cliente.py` (`eec44a0`); varredura 1x por minuto e teto de 10.000 IPs no `PublicLinkLimiter` (`c6de729`); docs dos comentários 2, 4 e 5 (`81ddd14`, `1625c8d`, `d4edc33`); D12 e T12 (`288d71d`); issue `contrato:` #119 para a revisão da Raissa.
 
 ## Rodei
 - 01/12 · S2 · `docker compose run --rm dev pytest tests/access/test_link_cliente.py -q` → 10 passed em 33,5 s (o c1 ainda sem `--durations`; medir na T9).
@@ -46,6 +49,13 @@ Rodar `hx feature verify ACE-05` (grava `passing` e a evidência na ficha), comm
 - 02/12 · S3 · `hx verify` depois do código → ruff OK, pytest OK, RESULTADO: OK.
 - 02/12 · S3 · `hx check-clean` → 0 achados, mas a verificação de nomes foi pulada (`LASTRO_NOMES_PROIBIDOS` não definida nesta máquina).
 
+- 02/12 · S4 · `hx verify` depois do `pull` (HEAD 97cf7e8), antes das mudanças → RESULTADO: OK.
+- 02/12 · S4 · testes extras antes do código → 2 failed, 8 passed. Falharam os dois do limitador: a varredura rodava a cada chamada (2 IPs em vez de 3) e não havia teto (10.052 IPs). Os 8 dos caminhos de erro já passavam.
+- 02/12 · S4 · `pytest tests/access/test_link_cliente.py -k "limitador or bloqueia_ip"` depois do código → 3 passed.
+- 02/12 · S4 · `hx verify` → ruff OK, pytest OK, RESULTADO: OK.
+- 02/12 · S4 · `hx check-clean` com `LASTRO_NOMES_PROIBIDOS` carregada → 0 achados, OK.
+- 02/12 · S4 · `hx feature verify ACE-05` → c1 a c11 OK, RESULTADO: OK; estado continua `passing`.
+
 ## Falhou
 - 01/12 · S2 · 1º `hx verify`: o `vite build` não sobrescreveu `web/dist`, que pertencia ao root (sobra de uma execução anterior do container sem `--user`). Não era do código: `web/dist` está no `.gitignore` e foi apagado pelo container; a 2ª rodada passou.
 - 02/12 · S3 · 1º `hx verify` depois do código: `test_web01_cliente_da_api_gerado_do_openapi_e_estavel` falhou porque o `docs/api/openapi.json` regenerado ainda não estava commitado (o teste compara com o versionado). Passou depois do commit do código.
@@ -57,6 +67,8 @@ Rodar `hx feature verify ACE-05` (grava `passing` e a evidência na ficha), comm
 - 02/12 · S3 · O IP do limite é `request.client.host`; `X-Forwarded-For` não é lido (falsificável; hospedagem `[definir]`). A janela termina em `início + 15 min` (`agora >= fim` libera).
 - 02/12 · S3 · Responsável inativo conta `membro.ativo` falso ou `usuario.ativo` falso, igual ao login. Nova função só no `repository` de cada módulo; nenhuma segunda função no `registry.service`.
 - 02/12 · S3 · O teste do c9 sobe o uvicorn real num socket local com `log_config=None`, para o handler do teste não ser removido; o log de acesso fica ligado.
+- 02/12 · S4 · D12: com o teto atingido, um IP novo não é contado; o IP já guardado mantém a contagem (nunca libera o pausado). Substitui a frase "apagadas a cada chamada" da D11.
+- 02/12 · S4 · Faixa da competência livre de propósito (ACE-05/R5); a pergunta ao produto ficou como ACE-05/Q3 `[definir]` (comentário 2, decisão de camposs04).
 
 ## Riscos que eram de c9 a c11 (resolvidos em 02/12)
 - O código do link vai no caminho e aparece no log de acesso do uvicorn (D8, T8, c9).
