@@ -11,7 +11,7 @@ const { ids } = Astro.props;
 
 <span class="rc">
 	{
-		ids.map((id) => {
+		ids.map((id: string) => {
 			const p = prioridadeDe.get(id);
 			return (
 				<a class={`rc-chip ${p ? classePrioridade(p) : ''}`} href={linkRequisito(id)} title={p ? `${id} · ${p}` : id}>

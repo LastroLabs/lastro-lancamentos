@@ -1,0 +1,1631 @@
+{
+	"_aviso": "Arquivo gerado por scripts/gerar-status.mjs. Não edite à mão: rode o script de novo.",
+	"coleta": {
+		"geradoEm": "2026-12-02T21:44:17.079Z",
+		"branch": "docs/site-status-implementacao",
+		"commit": "70a8213",
+		"dataDoCommit": "2026-12-02T18:41:26-03:00",
+		"fontes": [
+			"features/*.json",
+			"docs/requisitos/requisitos_lastro.json"
+		],
+		"commitDasFontes": "20eb544",
+		"dataDasFontes": "2026-12-02T16:21:20-03:00"
+	},
+	"formula": {
+		"principal": "critérios das fichas passing ÷ total de critérios das fichas",
+		"fichas": "fichas passing ÷ total de fichas",
+		"escopo": "requisitos Must cujas fichas estão todas passing ÷ total de requisitos Must"
+	},
+	"geral": {
+		"fichas": 42,
+		"fichasPassing": 30,
+		"pctFichas": 71.4,
+		"criterios": 294,
+		"criteriosPassing": 192,
+		"pctCriterios": 65.3,
+		"porEstado": {
+			"passing": 30,
+			"in_progress": 0,
+			"regressed": 0,
+			"blocked": 0,
+			"not_started": 12
+		}
+	},
+	"porModulo": [
+		{
+			"modulo": "access",
+			"fichas": 8,
+			"fichasPassing": 8,
+			"pctFichas": 100,
+			"criterios": 59,
+			"criteriosPassing": 59,
+			"pctCriterios": 100,
+			"porEstado": {
+				"passing": 8,
+				"in_progress": 0,
+				"regressed": 0,
+				"blocked": 0,
+				"not_started": 0
+			}
+		},
+		{
+			"modulo": "ai",
+			"fichas": 4,
+			"fichasPassing": 2,
+			"pctFichas": 50,
+			"criterios": 27,
+			"criteriosPassing": 13,
+			"pctCriterios": 48.1,
+			"porEstado": {
+				"passing": 2,
+				"in_progress": 0,
+				"regressed": 0,
+				"blocked": 0,
+				"not_started": 2
+			}
+		},
+		{
+			"modulo": "api",
+			"fichas": 1,
+			"fichasPassing": 0,
+			"pctFichas": 0,
+			"criterios": 9,
+			"criteriosPassing": 0,
+			"pctCriterios": 0,
+			"porEstado": {
+				"passing": 0,
+				"in_progress": 0,
+				"regressed": 0,
+				"blocked": 0,
+				"not_started": 1
+			}
+		},
+		{
+			"modulo": "ci",
+			"fichas": 3,
+			"fichasPassing": 3,
+			"pctFichas": 100,
+			"criterios": 13,
+			"criteriosPassing": 13,
+			"pctCriterios": 100,
+			"porEstado": {
+				"passing": 3,
+				"in_progress": 0,
+				"regressed": 0,
+				"blocked": 0,
+				"not_started": 0
+			}
+		},
+		{
+			"modulo": "classification",
+			"fichas": 1,
+			"fichasPassing": 0,
+			"pctFichas": 0,
+			"criterios": 13,
+			"criteriosPassing": 0,
+			"pctCriterios": 0,
+			"porEstado": {
+				"passing": 0,
+				"in_progress": 0,
+				"regressed": 0,
+				"blocked": 0,
+				"not_started": 1
+			}
+		},
+		{
+			"modulo": "core",
+			"fichas": 4,
+			"fichasPassing": 3,
+			"pctFichas": 75,
+			"criterios": 34,
+			"criteriosPassing": 22,
+			"pctCriterios": 64.7,
+			"porEstado": {
+				"passing": 3,
+				"in_progress": 0,
+				"regressed": 0,
+				"blocked": 0,
+				"not_started": 1
+			}
+		},
+		{
+			"modulo": "harness",
+			"fichas": 5,
+			"fichasPassing": 4,
+			"pctFichas": 80,
+			"criterios": 28,
+			"criteriosPassing": 21,
+			"pctCriterios": 75,
+			"porEstado": {
+				"passing": 4,
+				"in_progress": 0,
+				"regressed": 0,
+				"blocked": 0,
+				"not_started": 1
+			}
+		},
+		{
+			"modulo": "parsing",
+			"fichas": 1,
+			"fichasPassing": 1,
+			"pctFichas": 100,
+			"criterios": 11,
+			"criteriosPassing": 11,
+			"pctCriterios": 100,
+			"porEstado": {
+				"passing": 1,
+				"in_progress": 0,
+				"regressed": 0,
+				"blocked": 0,
+				"not_started": 0
+			}
+		},
+		{
+			"modulo": "registry",
+			"fichas": 9,
+			"fichasPassing": 8,
+			"pctFichas": 88.9,
+			"criterios": 55,
+			"criteriosPassing": 48,
+			"pctCriterios": 87.3,
+			"porEstado": {
+				"passing": 8,
+				"in_progress": 0,
+				"regressed": 0,
+				"blocked": 0,
+				"not_started": 1
+			}
+		},
+		{
+			"modulo": "review",
+			"fichas": 1,
+			"fichasPassing": 0,
+			"pctFichas": 0,
+			"criterios": 8,
+			"criteriosPassing": 0,
+			"pctCriterios": 0,
+			"porEstado": {
+				"passing": 0,
+				"in_progress": 0,
+				"regressed": 0,
+				"blocked": 0,
+				"not_started": 1
+			}
+		},
+		{
+			"modulo": "uploads",
+			"fichas": 1,
+			"fichasPassing": 0,
+			"pctFichas": 0,
+			"criterios": 13,
+			"criteriosPassing": 0,
+			"pctCriterios": 0,
+			"porEstado": {
+				"passing": 0,
+				"in_progress": 0,
+				"regressed": 0,
+				"blocked": 0,
+				"not_started": 1
+			}
+		},
+		{
+			"modulo": "web",
+			"fichas": 4,
+			"fichasPassing": 1,
+			"pctFichas": 25,
+			"criterios": 24,
+			"criteriosPassing": 5,
+			"pctCriterios": 20.8,
+			"porEstado": {
+				"passing": 1,
+				"in_progress": 0,
+				"regressed": 0,
+				"blocked": 0,
+				"not_started": 3
+			}
+		}
+	],
+	"porOnda": [
+		{
+			"onda": 1,
+			"fichas": 14,
+			"fichasPassing": 14,
+			"pctFichas": 100,
+			"criterios": 82,
+			"criteriosPassing": 82,
+			"pctCriterios": 100,
+			"porEstado": {
+				"passing": 14,
+				"in_progress": 0,
+				"regressed": 0,
+				"blocked": 0,
+				"not_started": 0
+			}
+		},
+		{
+			"onda": 2,
+			"fichas": 16,
+			"fichasPassing": 15,
+			"pctFichas": 93.8,
+			"criterios": 106,
+			"criteriosPassing": 99,
+			"pctCriterios": 93.4,
+			"porEstado": {
+				"passing": 15,
+				"in_progress": 0,
+				"regressed": 0,
+				"blocked": 0,
+				"not_started": 1
+			}
+		},
+		{
+			"onda": 3,
+			"fichas": 11,
+			"fichasPassing": 1,
+			"pctFichas": 9.1,
+			"criterios": 100,
+			"criteriosPassing": 11,
+			"pctCriterios": 11,
+			"porEstado": {
+				"passing": 1,
+				"in_progress": 0,
+				"regressed": 0,
+				"blocked": 0,
+				"not_started": 10
+			}
+		},
+		{
+			"onda": 4,
+			"fichas": 1,
+			"fichasPassing": 0,
+			"pctFichas": 0,
+			"criterios": 6,
+			"criteriosPassing": 0,
+			"pctCriterios": 0,
+			"porEstado": {
+				"passing": 0,
+				"in_progress": 0,
+				"regressed": 0,
+				"blocked": 0,
+				"not_started": 1
+			}
+		}
+	],
+	"escopoMust": {
+		"total": 56,
+		"coberto": 9,
+		"parcial": 9,
+		"naoIniciado": 14,
+		"semFicha": 24,
+		"pctCoberto": 16.1
+	},
+	"requisitosMust": [
+		{
+			"id": "RF-AUT-01",
+			"area": "Acesso e segurança",
+			"situacao": "parcial",
+			"fichas": [
+				"ACE-01",
+				"DB-01",
+				"WEB-02"
+			]
+		},
+		{
+			"id": "RF-AUT-02",
+			"area": "Acesso e segurança",
+			"situacao": "parcial",
+			"fichas": [
+				"ACE-03",
+				"WEB-02"
+			]
+		},
+		{
+			"id": "RF-AUT-03",
+			"area": "Acesso e segurança",
+			"situacao": "coberto",
+			"fichas": [
+				"ACE-02",
+				"ADM-01",
+				"CAD-03",
+				"DB-01"
+			]
+		},
+		{
+			"id": "RF-AUT-04",
+			"area": "Acesso e segurança",
+			"situacao": "coberto",
+			"fichas": [
+				"ACE-04"
+			]
+		},
+		{
+			"id": "RF-SEG-01",
+			"area": "Acesso e segurança",
+			"situacao": "parcial",
+			"fichas": [
+				"ACE-05",
+				"DB-03",
+				"ENV-01",
+				"WEB-02",
+				"WEB-04"
+			]
+		},
+		{
+			"id": "RF-SEG-02",
+			"area": "Acesso e segurança",
+			"situacao": "parcial",
+			"fichas": [
+				"ACE-03",
+				"ACE-05",
+				"DB-05",
+				"NUC-03"
+			]
+		},
+		{
+			"id": "RF-SEG-03",
+			"area": "Acesso e segurança",
+			"situacao": "parcial",
+			"fichas": [
+				"HAR-06",
+				"IA-01",
+				"IA-02",
+				"IA-03",
+				"IA-05",
+				"INT-01",
+				"LEI-01"
+			]
+		},
+		{
+			"id": "RF-CAD-01",
+			"area": "Cadastro",
+			"situacao": "coberto",
+			"fichas": [
+				"CAD-01",
+				"CAD-03"
+			]
+		},
+		{
+			"id": "RF-CAD-02",
+			"area": "Cadastro",
+			"situacao": "coberto",
+			"fichas": [
+				"CAD-04",
+				"DB-02"
+			]
+		},
+		{
+			"id": "RF-CAD-03",
+			"area": "Cadastro",
+			"situacao": "coberto",
+			"fichas": [
+				"CAD-02",
+				"CAD-05",
+				"DB-02",
+				"DB-04"
+			]
+		},
+		{
+			"id": "RF-CAD-04",
+			"area": "Cadastro",
+			"situacao": "parcial",
+			"fichas": [
+				"CAD-06",
+				"DB-02"
+			]
+		},
+		{
+			"id": "RF-CAD-06",
+			"area": "Cadastro",
+			"situacao": "coberto",
+			"fichas": [
+				"CAD-07",
+				"DB-02"
+			]
+		},
+		{
+			"id": "RF-ENV-01",
+			"area": "Envio e coleta",
+			"situacao": "parcial",
+			"fichas": [
+				"DB-03",
+				"WEB-02"
+			]
+		},
+		{
+			"id": "RF-ENV-02",
+			"area": "Envio e coleta",
+			"situacao": "naoIniciado",
+			"fichas": [
+				"ENV-01",
+				"WEB-04"
+			]
+		},
+		{
+			"id": "RF-ENV-03",
+			"area": "Envio e coleta",
+			"situacao": "semFicha",
+			"fichas": []
+		},
+		{
+			"id": "RF-ENV-04",
+			"area": "Envio e coleta",
+			"situacao": "semFicha",
+			"fichas": []
+		},
+		{
+			"id": "RF-LEI-01",
+			"area": "Leitura",
+			"situacao": "coberto",
+			"fichas": [
+				"LEI-01"
+			]
+		},
+		{
+			"id": "RF-LEI-02",
+			"area": "Leitura",
+			"situacao": "coberto",
+			"fichas": [
+				"LEI-01"
+			]
+		},
+		{
+			"id": "RF-LEI-03",
+			"area": "Leitura",
+			"situacao": "semFicha",
+			"fichas": []
+		},
+		{
+			"id": "RF-LEI-04",
+			"area": "Leitura",
+			"situacao": "coberto",
+			"fichas": [
+				"LEI-01"
+			]
+		},
+		{
+			"id": "RF-LEI-05",
+			"area": "Leitura",
+			"situacao": "naoIniciado",
+			"fichas": [
+				"DB-05",
+				"ENV-01"
+			]
+		},
+		{
+			"id": "RF-VAL-01",
+			"area": "Conferência de valores",
+			"situacao": "semFicha",
+			"fichas": []
+		},
+		{
+			"id": "RF-VAL-02",
+			"area": "Conferência de valores",
+			"situacao": "semFicha",
+			"fichas": []
+		},
+		{
+			"id": "RF-VAL-03",
+			"area": "Conferência de valores",
+			"situacao": "semFicha",
+			"fichas": []
+		},
+		{
+			"id": "RF-VAL-04",
+			"area": "Conferência de valores",
+			"situacao": "semFicha",
+			"fichas": []
+		},
+		{
+			"id": "RF-VAL-05",
+			"area": "Conferência de valores",
+			"situacao": "semFicha",
+			"fichas": []
+		},
+		{
+			"id": "RF-AVI-01",
+			"area": "Avisos",
+			"situacao": "naoIniciado",
+			"fichas": [
+				"ENV-01",
+				"WEB-04"
+			]
+		},
+		{
+			"id": "RF-AVI-02",
+			"area": "Avisos",
+			"situacao": "parcial",
+			"fichas": [
+				"DB-05",
+				"ENV-01",
+				"WEB-01",
+				"WEB-02",
+				"WEB-04",
+				"WEB-05"
+			]
+		},
+		{
+			"id": "RF-CLA-01",
+			"area": "Classificação",
+			"situacao": "naoIniciado",
+			"fichas": [
+				"CLA-01"
+			]
+		},
+		{
+			"id": "RF-CLA-02a",
+			"area": "Classificação",
+			"situacao": "naoIniciado",
+			"fichas": [
+				"CLA-01"
+			]
+		},
+		{
+			"id": "RF-CLA-02b",
+			"area": "Classificação",
+			"situacao": "semFicha",
+			"fichas": []
+		},
+		{
+			"id": "RF-CLA-02c",
+			"area": "Classificação",
+			"situacao": "semFicha",
+			"fichas": []
+		},
+		{
+			"id": "RF-CLA-03",
+			"area": "Classificação",
+			"situacao": "naoIniciado",
+			"fichas": [
+				"CLA-01"
+			]
+		},
+		{
+			"id": "RF-CLA-04",
+			"area": "Classificação",
+			"situacao": "semFicha",
+			"fichas": []
+		},
+		{
+			"id": "RF-CLA-05",
+			"area": "Classificação",
+			"situacao": "parcial",
+			"fichas": [
+				"CLA-01",
+				"IA-05",
+				"INT-01",
+				"LEI-01"
+			]
+		},
+		{
+			"id": "RF-CLA-06",
+			"area": "Classificação",
+			"situacao": "naoIniciado",
+			"fichas": [
+				"CLA-01",
+				"REV-01",
+				"WEB-05"
+			]
+		},
+		{
+			"id": "RF-CLA-07",
+			"area": "Classificação",
+			"situacao": "semFicha",
+			"fichas": []
+		},
+		{
+			"id": "RF-CLA-09",
+			"area": "Classificação",
+			"situacao": "naoIniciado",
+			"fichas": [
+				"CLA-01"
+			]
+		},
+		{
+			"id": "RF-CLA-10",
+			"area": "Classificação",
+			"situacao": "naoIniciado",
+			"fichas": [
+				"CLA-01",
+				"REV-01"
+			]
+		},
+		{
+			"id": "RF-MAQ-01",
+			"area": "Maquininha (mínimo)",
+			"situacao": "semFicha",
+			"fichas": []
+		},
+		{
+			"id": "RF-PER-01",
+			"area": "Perguntas ao cliente",
+			"situacao": "semFicha",
+			"fichas": []
+		},
+		{
+			"id": "RF-PER-02",
+			"area": "Perguntas ao cliente",
+			"situacao": "semFicha",
+			"fichas": []
+		},
+		{
+			"id": "RF-PER-03",
+			"area": "Perguntas ao cliente",
+			"situacao": "semFicha",
+			"fichas": []
+		},
+		{
+			"id": "RF-PER-04",
+			"area": "Perguntas ao cliente",
+			"situacao": "semFicha",
+			"fichas": []
+		},
+		{
+			"id": "RF-PER-05",
+			"area": "Perguntas ao cliente",
+			"situacao": "semFicha",
+			"fichas": []
+		},
+		{
+			"id": "RF-APR-01",
+			"area": "Aprendizado",
+			"situacao": "naoIniciado",
+			"fichas": [
+				"REV-01"
+			]
+		},
+		{
+			"id": "RF-APR-02",
+			"area": "Aprendizado",
+			"situacao": "naoIniciado",
+			"fichas": [
+				"CLA-01",
+				"REV-01"
+			]
+		},
+		{
+			"id": "RF-APR-03",
+			"area": "Aprendizado",
+			"situacao": "naoIniciado",
+			"fichas": [
+				"CLA-01",
+				"REV-01"
+			]
+		},
+		{
+			"id": "RF-REV-01",
+			"area": "Revisão",
+			"situacao": "naoIniciado",
+			"fichas": [
+				"INT-01",
+				"REV-01",
+				"WEB-05"
+			]
+		},
+		{
+			"id": "RF-REV-02",
+			"area": "Revisão",
+			"situacao": "naoIniciado",
+			"fichas": [
+				"REV-01",
+				"WEB-05"
+			]
+		},
+		{
+			"id": "RF-REV-03",
+			"area": "Revisão",
+			"situacao": "semFicha",
+			"fichas": []
+		},
+		{
+			"id": "RF-REV-04",
+			"area": "Revisão",
+			"situacao": "semFicha",
+			"fichas": []
+		},
+		{
+			"id": "RF-EXP-01",
+			"area": "Exportação",
+			"situacao": "semFicha",
+			"fichas": []
+		},
+		{
+			"id": "RF-EXP-02",
+			"area": "Exportação",
+			"situacao": "semFicha",
+			"fichas": []
+		},
+		{
+			"id": "RF-EXP-03",
+			"area": "Exportação",
+			"situacao": "semFicha",
+			"fichas": []
+		},
+		{
+			"id": "RF-EXP-04",
+			"area": "Exportação",
+			"situacao": "semFicha",
+			"fichas": []
+		}
+	],
+	"fichas": [
+		{
+			"id": "ACE-01",
+			"titulo": "Entrar com login individual e encerrar a sessão",
+			"modulo": "access",
+			"onda": 2,
+			"prioridade": "must",
+			"estado": "passing",
+			"responsavel": "arthurlleite",
+			"requisitos": [
+				"RF-AUT-01"
+			],
+			"dependeDe": [
+				"NUC-01",
+				"DB-01"
+			],
+			"criterios": 6,
+			"evidencia": {
+				"commit": "5808c87352d9",
+				"verificadoEm": "2026-11-24T16:15:01Z"
+			}
+		},
+		{
+			"id": "ACE-02",
+			"titulo": "Cadastrar contador por convite e atribuir cliente pelo chefe",
+			"modulo": "access",
+			"onda": 2,
+			"prioridade": "must",
+			"estado": "passing",
+			"responsavel": "jvsauma",
+			"requisitos": [
+				"RF-AUT-03"
+			],
+			"dependeDe": [
+				"ACE-01",
+				"CAD-03",
+				"DB-01",
+				"NUC-03"
+			],
+			"criterios": 11,
+			"evidencia": {
+				"commit": "1cda080cc8ce",
+				"verificadoEm": "2026-11-27T03:41:39Z"
+			}
+		},
+		{
+			"id": "ACE-03",
+			"titulo": "Mostrar a cada contador só os clientes da sua carteira",
+			"modulo": "access",
+			"onda": 2,
+			"prioridade": "must",
+			"estado": "passing",
+			"responsavel": "arthurlleite",
+			"requisitos": [
+				"RF-AUT-02",
+				"RF-SEG-02"
+			],
+			"dependeDe": [
+				"ACE-02",
+				"NUC-02"
+			],
+			"criterios": 8,
+			"evidencia": {
+				"commit": "e9b01444fe98",
+				"verificadoEm": "2026-11-30T19:23:30Z"
+			}
+		},
+		{
+			"id": "ACE-04",
+			"titulo": "Revogar acesso do contador anterior ao reatribuir cliente",
+			"modulo": "access",
+			"onda": 2,
+			"prioridade": "must",
+			"estado": "passing",
+			"responsavel": "RaissaOliveira19",
+			"requisitos": [
+				"RF-AUT-04"
+			],
+			"dependeDe": [
+				"ACE-02",
+				"ACE-03"
+			],
+			"criterios": 9,
+			"evidencia": {
+				"commit": "417cc9d3e900",
+				"verificadoEm": "2026-12-02T14:17:13Z"
+			}
+		},
+		{
+			"id": "ACE-05",
+			"titulo": "Gerar link do cliente com validade e permitir invalidar",
+			"modulo": "access",
+			"onda": 2,
+			"prioridade": "must",
+			"estado": "passing",
+			"responsavel": "camposs04",
+			"requisitos": [
+				"RF-SEG-01",
+				"RF-SEG-02"
+			],
+			"dependeDe": [
+				"ACE-02",
+				"NUC-02",
+				"NUC-03"
+			],
+			"criterios": 11,
+			"evidencia": {
+				"commit": "eab6cdeaa5f2",
+				"verificadoEm": "2026-12-02T13:45:03Z"
+			}
+		},
+		{
+			"id": "ADM-01",
+			"titulo": "Criar um escritório e o seu chefe por comando, para o primeiro acesso",
+			"modulo": "access",
+			"onda": 2,
+			"prioridade": "must",
+			"estado": "passing",
+			"responsavel": "jvsauma",
+			"requisitos": [
+				"RF-AUT-03"
+			],
+			"dependeDe": [
+				"DB-01",
+				"ACE-01"
+			],
+			"criterios": 4,
+			"evidencia": {
+				"commit": "3c534dead43d",
+				"verificadoEm": "2026-11-25T00:19:05Z"
+			}
+		},
+		{
+			"id": "CAD-01",
+			"titulo": "Validar CNPJ numérico e alfanumérico do cliente",
+			"modulo": "registry",
+			"onda": 1,
+			"prioridade": "must",
+			"estado": "passing",
+			"responsavel": "marrathomaz",
+			"requisitos": [
+				"RF-CAD-01"
+			],
+			"dependeDe": [],
+			"criterios": 4,
+			"evidencia": {
+				"commit": "c1b581454576",
+				"verificadoEm": "2026-11-24T14:24:48Z"
+			}
+		},
+		{
+			"id": "CAD-02",
+			"titulo": "Ler o plano de contas em TXT e apontar linha inválida",
+			"modulo": "registry",
+			"onda": 1,
+			"prioridade": "must",
+			"estado": "passing",
+			"responsavel": "marrathomaz",
+			"requisitos": [
+				"RF-CAD-03"
+			],
+			"dependeDe": [],
+			"criterios": 12,
+			"evidencia": {
+				"commit": "84efeac49d1f",
+				"verificadoEm": "2026-11-27T17:19:55Z"
+			}
+		},
+		{
+			"id": "CAD-03",
+			"titulo": "Cadastrar cliente com nome e CNPJ",
+			"modulo": "registry",
+			"onda": 2,
+			"prioridade": "must",
+			"estado": "passing",
+			"responsavel": "caio-nascime",
+			"requisitos": [
+				"RF-CAD-01",
+				"RF-AUT-03"
+			],
+			"dependeDe": [
+				"CAD-01",
+				"ACE-01",
+				"NUC-02"
+			],
+			"criterios": 4,
+			"evidencia": {
+				"commit": "99b2fe8f3b4b",
+				"verificadoEm": "2026-11-26T00:18:09Z"
+			}
+		},
+		{
+			"id": "CAD-04",
+			"titulo": "Informar as contas bancárias do cliente com banco, apelido e meses de uso",
+			"modulo": "registry",
+			"onda": 2,
+			"prioridade": "must",
+			"estado": "passing",
+			"responsavel": "jvsauma",
+			"requisitos": [
+				"RF-CAD-02"
+			],
+			"dependeDe": [
+				"ACE-02",
+				"NUC-02",
+				"DB-02"
+			],
+			"criterios": 8,
+			"evidencia": {
+				"commit": "1b6143376065",
+				"verificadoEm": "2026-11-28T03:21:33Z"
+			}
+		},
+		{
+			"id": "CAD-05",
+			"titulo": "Carregar o plano de contas do cliente por arquivo TXT",
+			"modulo": "registry",
+			"onda": 2,
+			"prioridade": "must",
+			"estado": "passing",
+			"responsavel": "marrathomaz",
+			"requisitos": [
+				"RF-CAD-03"
+			],
+			"dependeDe": [
+				"CAD-02",
+				"HAR-05",
+				"DB-04",
+				"ACE-02",
+				"NUC-02"
+			],
+			"criterios": 7,
+			"evidencia": {
+				"commit": "027667780358",
+				"verificadoEm": "2026-12-02T15:02:08Z"
+			}
+		},
+		{
+			"id": "CAD-06",
+			"titulo": "Indicar a conta transitória do cliente dentre as do plano",
+			"modulo": "registry",
+			"onda": 2,
+			"prioridade": "must",
+			"estado": "not_started",
+			"responsavel": "RaissaOliveira19",
+			"requisitos": [
+				"RF-CAD-04"
+			],
+			"dependeDe": [
+				"CAD-05"
+			],
+			"criterios": 7,
+			"evidencia": null
+		},
+		{
+			"id": "CAD-07",
+			"titulo": "Cadastrar os sócios do cliente e mostrá-los na ficha",
+			"modulo": "registry",
+			"onda": 2,
+			"prioridade": "must",
+			"estado": "passing",
+			"responsavel": "marrathomaz",
+			"requisitos": [
+				"RF-CAD-06"
+			],
+			"dependeDe": [
+				"ACE-02",
+				"NUC-02"
+			],
+			"criterios": 5,
+			"evidencia": {
+				"commit": "095f920ae3e8",
+				"verificadoEm": "2026-11-30T22:42:12Z"
+			}
+		},
+		{
+			"id": "CLA-01",
+			"titulo": "Classificar as movimentações por palavra-chave, histórico e IA, só com conta do plano, e gravar as contas das regras do cliente",
+			"modulo": "classification",
+			"onda": 3,
+			"prioridade": "must",
+			"estado": "not_started",
+			"responsavel": "guin409",
+			"requisitos": [
+				"RF-CLA-01",
+				"RF-CLA-02a",
+				"RF-CLA-03",
+				"RF-CLA-05",
+				"RF-CLA-06",
+				"RF-CLA-09",
+				"RF-CLA-10",
+				"RF-APR-02",
+				"RF-APR-03"
+			],
+			"dependeDe": [
+				"IA-02",
+				"CAD-04"
+			],
+			"criterios": 13,
+			"evidencia": null
+		},
+		{
+			"id": "DB-01",
+			"titulo": "Criar as tabelas de identidade e carteira: escritório, usuário, membro, sessão, convite, cliente e atribuição",
+			"modulo": "access",
+			"onda": 1,
+			"prioridade": "must",
+			"estado": "passing",
+			"responsavel": "guin409",
+			"requisitos": [
+				"BD-02",
+				"RF-AUT-01",
+				"RF-AUT-03"
+			],
+			"dependeDe": [
+				"NUC-01"
+			],
+			"criterios": 6,
+			"evidencia": {
+				"commit": "71fb62f57bfd",
+				"verificadoEm": "2026-11-23T16:27:45Z"
+			}
+		},
+		{
+			"id": "DB-02",
+			"titulo": "Criar as tabelas de cadastro e plano de contas: conta bancária, sócio, plano de contas e conta contábil",
+			"modulo": "registry",
+			"onda": 1,
+			"prioridade": "must",
+			"estado": "passing",
+			"responsavel": "RaissaOliveira19",
+			"requisitos": [
+				"BD-02",
+				"RF-CAD-02",
+				"RF-CAD-03",
+				"RF-CAD-04",
+				"RF-CAD-06"
+			],
+			"dependeDe": [
+				"DB-01"
+			],
+			"criterios": 4,
+			"evidencia": {
+				"commit": "f733c4f62139",
+				"verificadoEm": "2026-11-24T13:06:35Z"
+			}
+		},
+		{
+			"id": "DB-03",
+			"titulo": "Criar as tabelas de competência e de link do cliente",
+			"modulo": "access",
+			"onda": 1,
+			"prioridade": "must",
+			"estado": "passing",
+			"responsavel": "camposs04",
+			"requisitos": [
+				"BD-02",
+				"RF-SEG-01",
+				"RF-ENV-01"
+			],
+			"dependeDe": [
+				"DB-01"
+			],
+			"criterios": 4,
+			"evidencia": {
+				"commit": "79b7bd6e8869",
+				"verificadoEm": "2026-11-26T03:05:43Z"
+			}
+		},
+		{
+			"id": "DB-04",
+			"titulo": "Acrescentar à conta contábil o código reduzido e o tipo (sintética ou analítica)",
+			"modulo": "registry",
+			"onda": 2,
+			"prioridade": "must",
+			"estado": "passing",
+			"responsavel": "caio-nascime",
+			"requisitos": [
+				"BD-02",
+				"RF-CAD-03"
+			],
+			"dependeDe": [
+				"DB-02",
+				"NUC-03",
+				"ACE-02"
+			],
+			"criterios": 4,
+			"evidencia": {
+				"commit": "879e1a28b5a2",
+				"verificadoEm": "2026-11-27T20:53:58Z"
+			}
+		},
+		{
+			"id": "DB-05",
+			"titulo": "Preparar a base da demo: tabelas do envio, da classificação e da revisão com RLS, dependências, roteadores novos e dinheiro formatado",
+			"modulo": "core",
+			"onda": 3,
+			"prioridade": "must",
+			"estado": "not_started",
+			"responsavel": "jvsauma",
+			"requisitos": [
+				"BD-02",
+				"RF-SEG-02",
+				"RF-LEI-05",
+				"RF-AVI-02"
+			],
+			"dependeDe": [
+				"NUC-01",
+				"NUC-03",
+				"DB-03",
+				"DB-04"
+			],
+			"criterios": 12,
+			"evidencia": null
+		},
+		{
+			"id": "ENV-01",
+			"titulo": "Receber o extrato que o cliente envia pelo link: conferir o arquivo, gravar as movimentações e responder em português",
+			"modulo": "uploads",
+			"onda": 3,
+			"prioridade": "must",
+			"estado": "not_started",
+			"responsavel": "camposs04",
+			"requisitos": [
+				"RF-ENV-02",
+				"RF-LEI-05",
+				"RF-AVI-01",
+				"RF-AVI-02",
+				"RF-SEG-01"
+			],
+			"dependeDe": [
+				"HAR-03",
+				"CAD-04"
+			],
+			"criterios": 13,
+			"evidencia": null
+		},
+		{
+			"id": "HAR-02",
+			"titulo": "Filtrar hx state por estado e resumir só o que pede atenção",
+			"modulo": "harness",
+			"onda": 1,
+			"prioridade": "should",
+			"estado": "passing",
+			"responsavel": "caio-nascime",
+			"requisitos": [],
+			"dependeDe": [],
+			"criterios": 4,
+			"evidencia": {
+				"commit": "ce1f8f876b5f",
+				"verificadoEm": "2026-11-18T02:04:27Z"
+			}
+		},
+		{
+			"id": "HAR-03",
+			"titulo": "Gerar fixtures e gabarito sintéticos por semente fixa",
+			"modulo": "harness",
+			"onda": 2,
+			"prioridade": "must",
+			"estado": "passing",
+			"responsavel": "camposs04",
+			"requisitos": [
+				"BD-07"
+			],
+			"dependeDe": [
+				"HAR-04"
+			],
+			"criterios": 6,
+			"evidencia": {
+				"commit": "45abb95e6582",
+				"verificadoEm": "2026-12-01T03:36:18Z"
+			}
+		},
+		{
+			"id": "HAR-04",
+			"titulo": "Alinhar validação de fichas e check-clean às decisões de 18/11",
+			"modulo": "harness",
+			"onda": 1,
+			"prioridade": "must",
+			"estado": "passing",
+			"responsavel": "caio-nascime",
+			"requisitos": [],
+			"dependeDe": [],
+			"criterios": 8,
+			"evidencia": {
+				"commit": "21c342c7b8c1",
+				"verificadoEm": "2026-11-23T14:39:30Z"
+			}
+		},
+		{
+			"id": "HAR-05",
+			"titulo": "Gerar o plano de contas sintético em TXT, com grupos e analíticas, no lugar da planilha",
+			"modulo": "harness",
+			"onda": 2,
+			"prioridade": "must",
+			"estado": "passing",
+			"responsavel": "RaissaOliveira19",
+			"requisitos": [
+				"BD-07"
+			],
+			"dependeDe": [
+				"HAR-03"
+			],
+			"criterios": 3,
+			"evidencia": {
+				"commit": "5bd0bc576246",
+				"verificadoEm": "2026-11-27T14:43:13Z"
+			}
+		},
+		{
+			"id": "HAR-06",
+			"titulo": "Preparar o material da demo: mundo de teste comum, cadastro pela API, PDF de recusa, prévia da anonimização e placar",
+			"modulo": "harness",
+			"onda": 3,
+			"prioridade": "must",
+			"estado": "not_started",
+			"responsavel": "RaissaOliveira19",
+			"requisitos": [
+				"BD-07",
+				"RF-SEG-03"
+			],
+			"dependeDe": [
+				"HAR-03",
+				"ACE-02",
+				"CAD-04",
+				"CAD-07",
+				"ADM-01"
+			],
+			"criterios": 7,
+			"evidencia": null
+		},
+		{
+			"id": "HX-10",
+			"titulo": "Rodar verify e check-clean na CI a cada push e pull request",
+			"modulo": "ci",
+			"onda": 1,
+			"prioridade": "must",
+			"estado": "passing",
+			"responsavel": "caio-nascime",
+			"requisitos": [],
+			"dependeDe": [],
+			"criterios": 5,
+			"evidencia": {
+				"commit": "a1e66ba5f2a6",
+				"verificadoEm": "2026-11-17T21:57:11Z"
+			}
+		},
+		{
+			"id": "HX-11",
+			"titulo": "Espelhar as fichas no Project da organização com issues, responsáveis e bloqueios",
+			"modulo": "ci",
+			"onda": 1,
+			"prioridade": "should",
+			"estado": "passing",
+			"responsavel": "caio-nascime",
+			"requisitos": [],
+			"dependeDe": [],
+			"criterios": 4,
+			"evidencia": {
+				"commit": "69cef1f3394f",
+				"verificadoEm": "2026-11-23T15:09:36Z"
+			}
+		},
+		{
+			"id": "HX-12",
+			"titulo": "Workflow do sync do Project sem expor a chave do GitHub App",
+			"modulo": "ci",
+			"onda": 1,
+			"prioridade": "should",
+			"estado": "passing",
+			"responsavel": "caio-nascime",
+			"requisitos": [],
+			"dependeDe": [
+				"HX-11"
+			],
+			"criterios": 4,
+			"evidencia": {
+				"commit": "69cef1f3394f",
+				"verificadoEm": "2026-11-23T15:09:36Z"
+			}
+		},
+		{
+			"id": "IA-01",
+			"titulo": "Anonimizar descrições: remover CPF, CNPJ, agência e conta, e proteger nomes por nível, preservando palavras de operação e de atividade",
+			"modulo": "ai",
+			"onda": 1,
+			"prioridade": "must",
+			"estado": "passing",
+			"responsavel": "arthurlleite",
+			"requisitos": [
+				"RF-SEG-03"
+			],
+			"dependeDe": [],
+			"criterios": 8,
+			"evidencia": {
+				"commit": "ae65d6bc0ccf",
+				"verificadoEm": "2026-11-23T20:43:32Z"
+			}
+		},
+		{
+			"id": "IA-02",
+			"titulo": "Enviar ao serviço de IA só descrições anonimizadas",
+			"modulo": "ai",
+			"onda": 2,
+			"prioridade": "must",
+			"estado": "passing",
+			"responsavel": "caio-nascime",
+			"requisitos": [
+				"RF-SEG-03"
+			],
+			"dependeDe": [
+				"IA-01",
+				"HAR-03"
+			],
+			"criterios": 5,
+			"evidencia": {
+				"commit": "c48c20522137",
+				"verificadoEm": "2026-11-25T05:16:53Z"
+			}
+		},
+		{
+			"id": "IA-03",
+			"titulo": "Anonimizar também telefone, e-mail e chave Pix antes de enviar descrições à IA",
+			"modulo": "ai",
+			"onda": 4,
+			"prioridade": "must",
+			"estado": "not_started",
+			"responsavel": "arthurlleite",
+			"requisitos": [
+				"RF-SEG-03"
+			],
+			"dependeDe": [
+				"IA-01",
+				"IA-02"
+			],
+			"criterios": 6,
+			"evidencia": null
+		},
+		{
+			"id": "IA-05",
+			"titulo": "Chamar o provedor de IA gratuito pela porta LLMClient, com prompt v1, nova tentativa, cache e medição",
+			"modulo": "ai",
+			"onda": 3,
+			"prioridade": "must",
+			"estado": "not_started",
+			"responsavel": "caio-nascime",
+			"requisitos": [
+				"RF-CLA-05",
+				"RF-SEG-03"
+			],
+			"dependeDe": [
+				"IA-02"
+			],
+			"criterios": 8,
+			"evidencia": null
+		},
+		{
+			"id": "INT-01",
+			"titulo": "Classificar o extrato logo depois do envio, completar o ambiente da demo e provar o fluxo de ponta a ponta",
+			"modulo": "api",
+			"onda": 3,
+			"prioridade": "must",
+			"estado": "not_started",
+			"responsavel": "caio-nascime",
+			"requisitos": [
+				"RF-CLA-05",
+				"RF-SEG-03",
+				"RF-REV-01",
+				"BD-07"
+			],
+			"dependeDe": [
+				"DB-05",
+				"IA-05",
+				"HAR-06",
+				"CAD-05"
+			],
+			"criterios": 9,
+			"evidencia": null
+		},
+		{
+			"id": "LEI-01",
+			"titulo": "Ler o extrato OFX de qualquer banco e preservar as palavras contábeis na anonimização",
+			"modulo": "parsing",
+			"onda": 3,
+			"prioridade": "must",
+			"estado": "passing",
+			"responsavel": "arthurlleite",
+			"requisitos": [
+				"RF-LEI-01",
+				"RF-LEI-02",
+				"RF-LEI-04",
+				"RF-SEG-03",
+				"RF-CLA-05"
+			],
+			"dependeDe": [
+				"HAR-03",
+				"IA-01"
+			],
+			"criterios": 11,
+			"evidencia": {
+				"commit": "2b95a5daa35d",
+				"verificadoEm": "2026-12-02T17:56:56Z"
+			}
+		},
+		{
+			"id": "NUC-01",
+			"titulo": "Criar o ambiente da API e do banco e responder a saúde da API",
+			"modulo": "core",
+			"onda": 1,
+			"prioridade": "must",
+			"estado": "passing",
+			"responsavel": "camposs04",
+			"requisitos": [
+				"ARQ-01",
+				"ARQ-08",
+				"BD-01"
+			],
+			"dependeDe": [],
+			"criterios": 6,
+			"evidencia": {
+				"commit": "859ac781e01a",
+				"verificadoEm": "2026-11-23T06:06:25Z"
+			}
+		},
+		{
+			"id": "NUC-02",
+			"titulo": "Decidir o acesso por escritório, papel e carteira",
+			"modulo": "core",
+			"onda": 1,
+			"prioridade": "must",
+			"estado": "passing",
+			"responsavel": "caio-nascime",
+			"requisitos": [
+				"BD-02"
+			],
+			"dependeDe": [],
+			"criterios": 8,
+			"evidencia": {
+				"commit": "e983eebc356e",
+				"verificadoEm": "2026-11-23T00:51:55Z"
+			}
+		},
+		{
+			"id": "NUC-03",
+			"titulo": "Isolar no banco os dados de cada escritório",
+			"modulo": "core",
+			"onda": 2,
+			"prioridade": "must",
+			"estado": "passing",
+			"responsavel": "jvsauma",
+			"requisitos": [
+				"RF-SEG-02",
+				"BD-02"
+			],
+			"dependeDe": [
+				"NUC-01",
+				"CAD-03",
+				"DB-01",
+				"ACE-01",
+				"DB-02",
+				"DB-03",
+				"ADM-01"
+			],
+			"criterios": 8,
+			"evidencia": {
+				"commit": "93d278a6bae2",
+				"verificadoEm": "2026-11-27T00:18:26Z"
+			}
+		},
+		{
+			"id": "REV-01",
+			"titulo": "Revisar as movimentações do mês: quadro em grupos, aceitar, trocar a conta, deixar pendente e aceitar várias, ensinando o histórico",
+			"modulo": "review",
+			"onda": 3,
+			"prioridade": "must",
+			"estado": "not_started",
+			"responsavel": "caio-nascime",
+			"requisitos": [
+				"RF-REV-01",
+				"RF-REV-02",
+				"RF-APR-01",
+				"RF-APR-02",
+				"RF-APR-03",
+				"RF-CLA-06",
+				"RF-CLA-10"
+			],
+			"dependeDe": [
+				"DB-05",
+				"HAR-06"
+			],
+			"criterios": 8,
+			"evidencia": null
+		},
+		{
+			"id": "WEB-01",
+			"titulo": "Criar o ambiente do front-end: SPA React com rotas dos três papéis, cliente da API gerado e textos centralizados",
+			"modulo": "web",
+			"onda": 1,
+			"prioridade": "must",
+			"estado": "passing",
+			"responsavel": "jvsauma",
+			"requisitos": [
+				"ARQ-02",
+				"ARQ-05",
+				"RF-AVI-02"
+			],
+			"dependeDe": [
+				"NUC-01"
+			],
+			"criterios": 5,
+			"evidencia": {
+				"commit": "d19921d83571",
+				"verificadoEm": "2026-11-23T20:00:59Z"
+			}
+		},
+		{
+			"id": "WEB-02",
+			"titulo": "Telas do contador: entrar, carteira, cliente com contas, gerar e invalidar o link do mês, e os componentes do envio e da revisão",
+			"modulo": "web",
+			"onda": 3,
+			"prioridade": "must",
+			"estado": "not_started",
+			"responsavel": "jvsauma",
+			"requisitos": [
+				"RF-AUT-01",
+				"RF-AUT-02",
+				"RF-AVI-02",
+				"RF-ENV-01",
+				"RF-SEG-01"
+			],
+			"dependeDe": [
+				"WEB-01",
+				"ACE-01",
+				"CAD-03",
+				"CAD-04"
+			],
+			"criterios": 9,
+			"evidencia": null
+		},
+		{
+			"id": "WEB-04",
+			"titulo": "Tela do cliente no celular: abrir o link, escolher a conta, enviar o extrato e ver o resultado",
+			"modulo": "web",
+			"onda": 3,
+			"prioridade": "must",
+			"estado": "not_started",
+			"responsavel": "RaissaOliveira19",
+			"requisitos": [
+				"RF-ENV-02",
+				"RF-AVI-01",
+				"RF-AVI-02",
+				"RF-SEG-01"
+			],
+			"dependeDe": [
+				"ENV-01"
+			],
+			"criterios": 5,
+			"evidencia": null
+		},
+		{
+			"id": "WEB-05",
+			"titulo": "Tela da revisão: quadro em grupos, aceitar selecionadas, trocar a conta, deixar pendente e classificar de novo",
+			"modulo": "web",
+			"onda": 3,
+			"prioridade": "must",
+			"estado": "not_started",
+			"responsavel": "arthurlleite",
+			"requisitos": [
+				"RF-REV-01",
+				"RF-REV-02",
+				"RF-CLA-06",
+				"RF-AVI-02"
+			],
+			"dependeDe": [
+				"WEB-01"
+			],
+			"criterios": 5,
+			"evidencia": null
+		}
+	]
+}

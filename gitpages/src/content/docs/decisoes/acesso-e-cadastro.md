@@ -5,7 +5,7 @@ description: Status HTTP de recusa, cadastro de cliente pelo chefe, acesso do ch
 
 | Status | Data | Fonte |
 |---|---|---|
-| Aprovada (P-01, P-02, P-02a); assumida (P-10, P-11); pendente (P-13) | 18/11/2026 | `docs/decisoes/DECISIONS.md`, seção 4 |
+| Aprovada (P-01, P-02, P-02a; P-13 em 25/11); assumida (P-11); substituída (P-10, pela T1 em 26/11) | 18/11/2026 (P-13: 25/11/2026) | `docs/decisoes/DECISIONS.md`, seção 4 |
 | Aprovada (P-09) | 22/11/2026 | `docs/decisoes/DECISIONS.md`, seção 4 |
 
 ## Contexto
@@ -57,23 +57,23 @@ O 403 e o 404 saem antes de validar o corpo do pedido, para a recusa não vazar 
 
 ### Plano de contas (P-10 e P-11, assumidas)
 
-- A planilha do plano tem cabeçalho `código` e `nome` na linha 1. É uma suposição, a confirmar com os pilotos.
+- ~~A planilha do plano tem cabeçalho `código` e `nome` na linha 1.~~ Substituída em 26/11/2026 (T1, `DECISIONS.md` §11): o plano entra só como TXT de largura fixa.
 - Uma nova carga do plano **substitui** o anterior.
 - Se a conta transitória não estiver no plano novo, o cliente fica sem transitória.
 
-## Pendentes
+## Decididas depois de 18/11
 
-| ID | Pergunta | Onde aparece |
+| ID | Decisão | Data |
 |---|---|---|
-| P-13 | Recusa por dado inválido (CNPJ inválido, nome vazio, conta fora do plano): 400 ou 422? | As fichas usam `[definir P-13]` |
+| P-13 | Recusa por dado inválido (CNPJ inválido, nome vazio, conta fora do plano) é **422**, em RFC 9457, com a mensagem que diz o que corrigir | 25/11/2026 |
 
 ## Consequências
 
-- As fichas de acesso e cadastro (em revisão) trazem um critério de isolamento entre escritórios (ESC-1 × ESC-2) que espera 404 com corpo idêntico.
-- Enquanto a P-13 estiver pendente, a recusa por dado inválido aparece nas fichas como `[definir P-13]`.
+- As fichas de acesso e cadastro trazem um critério de isolamento entre escritórios (ESC-1 × ESC-2) que espera 404 com corpo idêntico.
+- Com a P-13 aprovada em 25/11, a recusa por dado inválido é 422; as fichas que usavam `[definir P-13]` passam a usar 422.
 - Pela P-09, CAD-04 a CAD-07 e ACE-05 ganham um critério com o chefe não atribuído (403) e o chefe atribuído (permitido). NUC-02, ACE-02, ACE-03, ACE-04 e DB-01 passam a aceitar o chefe como responsável.
 
-Fichas afetadas (em revisão): ACE-01 a ACE-05, CAD-02 a CAD-07, HAR-03, NUC-02, DB-01. Ver [Rastreabilidade](/lastro-lancamentos/requisitos/rastreabilidade/).
+Fichas afetadas: ACE-01 a ACE-05, CAD-02 a CAD-07, HAR-03, NUC-02, DB-01. Ver [Rastreabilidade](/lastro-lancamentos/requisitos/rastreabilidade/).
 
 Fonte: `docs/decisoes/DECISIONS.md` (18/11/2026), seção 4.
 

@@ -5,6 +5,12 @@ description: O que entra, o que fica fora e o que ainda depende de decisão.
 
 O MVP são os **56 requisitos Must** da v0.2. Should entra se houver contorno manual e tempo. Could, só se sobrar tempo. Won't fica fora desta versão. A lista completa está em [Requisitos v0.2](/lastro-lancamentos/visao/requisitos/).
 
+:::note[Situação em 02/12/2026]
+- **Implementado:** dos 56 Must, 9 têm todas as fichas `passing`, 9 têm parte, 14 só têm fichas não iniciadas e 24 ainda não têm ficha. A lista por requisito está em [Status da implementação](/lastro-lancamentos/status/implementacao/#requisitos-must). Os blocos de Conferência, Perguntas, Aprendizado e Exportação ainda **não têm código** (`src/lastro/validation/`, `questions/` e `export/` só têm o `__init__.py`).
+- **Recorte das demos de 03/12 e 07/12** (`docs/decisoes/DECISIONS.md` §16): sem conferência de saldo na demo (D-G, aprovada: o saldo do arquivo é só informação e a conferência volta como VAL-01); o cliente envia pelo link, sem login (D-B); as contas das regras automáticas ficam em `conta_regra_cliente` (D-E). As propostas D7 e D8 trocam o worker por `BackgroundTasks` e o S3 por arquivo no banco, só até a demo.
+- Nenhum requisito saiu do MVP: o recorte vale para a demo.
+:::
+
 ## Modelo de dados do MVP
 
 A [modelagem](/lastro-lancamentos/modelagem/) especifica 27 entidades de domínio e acesso, com [vínculo dos 56 Must](/lastro-lancamentos/modelagem/rastreabilidade/?prioridade=Must). Should e Could mantêm suas prioridades, mesmo quando uma estrutura oferece apoio parcial. Os padrões de 18/11 estão detalhados em [Premissas e decisões](/lastro-lancamentos/modelagem/decisoes/).
@@ -14,7 +20,7 @@ A [modelagem](/lastro-lancamentos/modelagem/) especifica 27 entidades de domíni
 | Bloco | O MVP entrega | Requisitos |
 |---|---|---|
 | Acesso | Login individual, carteira por contador, papel de chefe, reatribuição com revogação imediata, isolamento por escritório | RF-AUT-01 a 04, RF-SEG-01 a 03 |
-| Cadastro | Cliente, contas bancárias, plano de contas por planilha, conta transitória, sócios | RF-CAD-01 a 04, RF-CAD-06 |
+| Cadastro | Cliente, contas bancárias, plano de contas em TXT de largura fixa (T1, 26/11; antes, planilha), conta transitória, sócios | RF-CAD-01 a 04, RF-CAD-06 |
 | Envio | Link por cliente e mês, envio de PDF e OFX pelo celular, status, complemento | RF-ENV-01 a 04 |
 | Leitura | Detecção de formato, OFX de qualquer banco, PDF digital de BB e Inter, período, sem duplicar | RF-LEI-01 a 05 |
 | Conferência | Saldo por cálculo, linha a linha ou dia a dia, continuidade, cobertura do mês, bloqueio de reprovado | RF-VAL-01 a 05 |
