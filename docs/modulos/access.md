@@ -277,7 +277,10 @@ há atribuição aberta ou quando o responsável está com `membro.ativo` ou `us
 janela fixa de 15 minutos contada da primeira recusa. O limite é `LASTRO_LINK_TENTATIVAS` (padrão
 20, inteiro ≥ 1; valor inválido impede a API de subir). No limite, a rota responde 429 "Muitas
 tentativas" com `Retry-After`, sem consultar o banco, mesmo para um código válido. Abrir um link
-válido não conta. Passada a janela, volta ao normal e a entrada é apagada. **Limitações:** o contador
+válido não conta. Passada a janela, volta ao normal; a entrada é apagada na próxima varredura, que
+roda no máximo uma vez por minuto (D12). Guarda no máximo 10.000 IPs (`MAX_TRACKED_IPS`): cheio, um
+IP novo não é contado até uma varredura abrir espaço, e o IP já guardado mantém a contagem, então
+um IP pausado nunca é liberado antes da hora (D12). **Limitações:** o contador
 fica na memória de um processo (vários workers ou réplicas multiplicam o limite; reiniciar zera) e,
 atrás de um proxy, todos chegam com o IP do proxy, então um atacante pausa todo mundo.
 `X-Forwarded-For` não é lido até a hospedagem ser decidida, porque o cliente pode forjá-lo. Contra
