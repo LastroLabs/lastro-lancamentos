@@ -984,7 +984,7 @@ def _exigir_estado_verificavel(ficha: dict, id_: str) -> None:
     raise HarnessErro(
         erro=f"a feature {id_} ainda não foi iniciada.",
         motivo=f"estado {estado}: só in_progress, regressed e passing podem ser verificadas.",
-        correcao=f"rode hx feature start {id_} --owner <nome>.",
+        correcao=f"rode hx feature start {id_}.",
     )
 
 
