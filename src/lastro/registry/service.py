@@ -28,7 +28,11 @@ from lastro.core.contracts import (
 from lastro.core.service import decide_access, filter_visible_clients
 from lastro.registry import bank_accounts, repository
 from lastro.registry.banks import bank_name
-from lastro.registry.chart_txt import MAX_CHART_BYTES, _read_chart_of_accounts
+from lastro.registry.chart_txt import (
+    MAX_CHART_BYTES,
+    NOT_TEXT_MESSAGE,
+    _read_chart_of_accounts,
+)
 from lastro.registry.cnpj import _validate_cnpj
 from lastro.registry.contracts import (
     BankAccountSummary,
@@ -50,6 +54,7 @@ from lastro.registry.contracts import (
 )
 
 __all__ = [
+    "CHART_TOO_LARGE_MESSAGE",
     "MAX_CHART_BYTES",
     "add_bank_account",
     "client_exists",
@@ -76,6 +81,9 @@ LONG_PARTNER_NAME_MESSAGE = (
     f"O nome do sócio deve ter no máximo {NAME_MAX_LENGTH} caracteres."
 )
 MISSING_CHART_FILE_MESSAGE = "Envie o plano de contas em arquivo .txt."
+# Upload over the limit: the same refusal the reader gives to a file over MAX_CHART_BYTES,
+# used by the `api/` when the body is refused before it is parsed (plan CAD-05, D7).
+CHART_TOO_LARGE_MESSAGE = NOT_TEXT_MESSAGE
 
 # (db, firm_id, client_ids) -> {client_id: active responsible member_id or None}
 FindResponsibles = Callable[
@@ -519,8 +527,10 @@ async def load_chart_of_accounts(
         membership: membership of the session.
         client_id: id from the address.
         find_responsibles: finds the active responsible member of each client.
-        read_data: reads the uploaded TXT file (bytes, or `None` when omitted); only called
-            after the access check, so a member without access never makes the file be read.
+        read_data: receives and parses the request body and returns the TXT bytes, or `None`
+            when the file is missing or the multipart is malformed; it may raise
+            `InvalidClientDataError(CHART_TOO_LARGE_MESSAGE)`. Only called after the access
+            check, so the body of a member without access is never received nor parsed.
 
     Returns:
         Summary with counts before and after the load, tolerated errors and warnings.

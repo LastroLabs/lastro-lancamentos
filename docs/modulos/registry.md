@@ -248,7 +248,7 @@ Medido nos dois planos reais (294 contas, 77 S e 217 A): um erro na raiz `1` der
 
 ## Carga do plano (CAD-05, versão 0)
 
-Decisões em `planos/CAD-05/plan.md`. Não há migração: usa `plano_contas`, `conta_contabil`, `cliente` e `conta_bancaria` (`DB-02`, `DB-04`) com RLS da `NUC-03`. A rota recebe o arquivo via `multipart/form-data` (`python-multipart`, limite de leitura `MAX_CHART_BYTES + 1`), valida acesso antes do corpo (`P-09`), chama `read_chart_of_accounts` e grava numa transação só.
+Decisões em `planos/CAD-05/plan.md`. Não há migração: usa `plano_contas`, `conta_contabil`, `cliente` e `conta_bancaria` (`DB-02`, `DB-04`) com RLS da `NUC-03`. A rota recebe o arquivo via `multipart/form-data`, mas sem parâmetro `File()`: o FastAPI não toca no corpo antes da sessão (401) e do acesso (404/403, `P-09`). Só depois do `_own_client` o serviço chama `read_data()`, que faz o parsing com o `MultiPartParser` da Starlette sobre um stream limitado a `MAX_CHART_BYTES` + 64 KiB de margem multipart. Corpo acima disso recebe 422 (`CHART_TOO_LARGE_MESSAGE`) antes de ser lido inteiro; multipart malformado ou sem a parte `file` recebe 422 de arquivo ausente. Em seguida chama `read_chart_of_accounts` e grava numa transação só (plano D2 e D7).
 
 ### Serviço (`lastro.registry.service`)
 
@@ -256,7 +256,7 @@ Ambas recebem `find_responsibles` (`access.service.responsible_member_ids`, pass
 
 | Função | O que faz | Erros |
 |---|---|---|
-| `load_chart_of_accounts(db, membership, client_id, find_responsibles, read_data) -> ChartLoadSummary` | Checa acesso e só então chama `read_data()` (leitura do upload; membro sem acesso nunca faz o arquivo ser lido); recusa arquivo ausente (`None`) ou `refusal` de `read_chart_of_accounts` sem tocar no banco; trava o cliente (`FOR UPDATE`), publica nova versão (`versao = max + 1`), marca a anterior como `substituido`, insere contas pais antes dos filhos e remapeia/limpa configuração e contas bancárias na mesma transação. Commit só no sucesso | `ClientNotFoundError`, `ClientNotAssignedError`, `InvalidClientDataError(message)` |
+| `load_chart_of_accounts(db, membership, client_id, find_responsibles, read_data) -> ChartLoadSummary` | Checa acesso e só então chama `read_data()`, que recebe e faz o parsing do corpo (o corpo de quem não tem acesso não é lido nem analisado); recusa arquivo ausente ou multipart malformado (`None`), corpo acima do limite (`read_data` levanta `InvalidClientDataError(CHART_TOO_LARGE_MESSAGE)`) ou `refusal` de `read_chart_of_accounts` sem tocar no banco; trava o cliente (`FOR UPDATE`), publica nova versão (`versao = max + 1`), marca a anterior como `substituido`, insere contas pais antes dos filhos e remapeia/limpa configuração e contas bancárias na mesma transação. Commit só no sucesso | `ClientNotFoundError`, `ClientNotAssignedError`, `InvalidClientDataError(message)` |
 | `list_chart_of_accounts(db, membership, client_id, find_responsibles) -> list[LedgerAccountSummary]` | Lista as contas do plano atual ordenadas por `conta_contabil.codigo`, com `parent_classification` resolvida pelo `pai_id` (`[]` quando `plano_atual_id` é nulo) | `ClientNotFoundError`, `ClientNotAssignedError` |
 
 Contratos (`lastro.registry.contracts`, versão 0, sem id do escritório):

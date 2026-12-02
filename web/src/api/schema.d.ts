@@ -373,11 +373,6 @@ export interface components {
             /** Nickname */
             nickname: string;
         };
-        /** Body_load_chart_of_accounts_api_v1_clients__client_id__chart_of_accounts_post */
-        Body_load_chart_of_accounts_api_v1_clients__client_id__chart_of_accounts_post: {
-            /** File */
-            file?: string | null;
-        };
         /**
          * ChartLoadResponse
          * @description Outcome of loading a client's chart of accounts from a TXT file (CAD-05).
@@ -1386,7 +1381,10 @@ export interface operations {
         };
         requestBody?: {
             content: {
-                "multipart/form-data": components["schemas"]["Body_load_chart_of_accounts_api_v1_clients__client_id__chart_of_accounts_post"];
+                "multipart/form-data": {
+                    /** File */
+                    file?: string;
+                };
             };
         };
         responses: {

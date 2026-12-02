@@ -238,24 +238,6 @@
         "title": "BankAccountResponse",
         "type": "object"
       },
-      "Body_load_chart_of_accounts_api_v1_clients__client_id__chart_of_accounts_post": {
-        "properties": {
-          "file": {
-            "anyOf": [
-              {
-                "contentMediaType": "application/octet-stream",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "File"
-          }
-        },
-        "title": "Body_load_chart_of_accounts_api_v1_clients__client_id__chart_of_accounts_post",
-        "type": "object"
-      },
       "ChartLoadResponse": {
         "description": "Outcome of loading a client's chart of accounts from a TXT file (CAD-05).",
         "properties": {
@@ -1687,7 +1669,15 @@
           "content": {
             "multipart/form-data": {
               "schema": {
-                "$ref": "#/components/schemas/Body_load_chart_of_accounts_api_v1_clients__client_id__chart_of_accounts_post"
+                "properties": {
+                  "file": {
+                    "contentMediaType": "application/octet-stream",
+                    "title": "File",
+                    "type": "string"
+                  }
+                },
+                "title": "ChartUpload",
+                "type": "object"
               }
             }
           }
