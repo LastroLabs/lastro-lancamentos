@@ -2,13 +2,18 @@
   "id": "IA-05",
   "titulo": "Chamar o provedor de IA gratuito pela porta LLMClient, com prompt v1, nova tentativa, cache e medição",
   "modulo": "ai",
-  "requisitos": ["RF-CLA-05", "RF-SEG-03"],
+  "requisitos": [
+    "RF-CLA-05",
+    "RF-SEG-03"
+  ],
   "prioridade": "must",
   "onda": 3,
   "essencial": false,
-  "estado": "not_started",
+  "estado": "in_progress",
   "responsavel": "caio-nascime",
-  "depende_de": ["IA-02"],
+  "depende_de": [
+    "IA-02"
+  ],
   "bloqueada_por": null,
   "tipo_verificacao": "comando",
   "criterios": [
@@ -78,14 +83,38 @@
     }
   ],
   "verificacao": [
-    { "criterio": "c1", "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_sem_chave_ia_desligada_e_api_sobe -q" },
-    { "criterio": "c2", "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_corpo_so_com_pedido_anonimizado_no_prompt_v1 -q" },
-    { "criterio": "c3", "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_le_resposta_em_varios_formatos -q" },
-    { "criterio": "c4", "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_falha_vira_nao_sei_depois_de_nova_tentativa -q" },
-    { "criterio": "c5", "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_resposta_malformada_recusada -q" },
-    { "criterio": "c6", "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_cache_guarda_so_codigos -q" },
-    { "criterio": "c7", "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_chave_nunca_aparece -q" },
-    { "criterio": "c8", "comando": "pytest tests/ai/test_ai_medir.py::test_ia05_medicao_por_familia_com_transporte_falso -q" }
+    {
+      "criterio": "c1",
+      "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_sem_chave_ia_desligada_e_api_sobe -q"
+    },
+    {
+      "criterio": "c2",
+      "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_corpo_so_com_pedido_anonimizado_no_prompt_v1 -q"
+    },
+    {
+      "criterio": "c3",
+      "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_le_resposta_em_varios_formatos -q"
+    },
+    {
+      "criterio": "c4",
+      "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_falha_vira_nao_sei_depois_de_nova_tentativa -q"
+    },
+    {
+      "criterio": "c5",
+      "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_resposta_malformada_recusada -q"
+    },
+    {
+      "criterio": "c6",
+      "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_cache_guarda_so_codigos -q"
+    },
+    {
+      "criterio": "c7",
+      "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_chave_nunca_aparece -q"
+    },
+    {
+      "criterio": "c8",
+      "comando": "pytest tests/ai/test_ai_medir.py::test_ia05_medicao_por_familia_com_transporte_falso -q"
+    }
   ],
   "evidencia": null
 }
