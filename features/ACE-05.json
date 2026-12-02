@@ -9,7 +9,7 @@
   "prioridade": "must",
   "onda": 2,
   "essencial": false,
-  "estado": "in_progress",
+  "estado": "passing",
   "responsavel": "camposs04",
   "depende_de": [
     "ACE-02",
@@ -162,5 +162,75 @@
       "comando": "pytest tests/access/test_link_cliente.py::test_abrir_link_bloqueia_ip_apos_muitas_tentativas -q"
     }
   ],
-  "evidencia": null
+  "evidencia": {
+    "verificado_em": "2026-12-02T05:07:52Z",
+    "commit": "6daff3f49e1c",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/access/test_link_cliente.py::test_link_gerado_tem_codigo_imprevisivel -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/access/test_link_cliente.py::test_link_vale_ate_sete_dias_exatos -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/access/test_link_cliente.py::test_link_expira_um_segundo_depois -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/access/test_link_cliente.py::test_link_respeita_validade_configurada -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/access/test_link_cliente.py::test_link_invalidado_e_inexistente_mesma_recusa -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/access/test_link_cliente.py::test_contador_de_outra_carteira_nao_gera_nem_invalida -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c5",
+        "comando": "pytest tests/access/test_link_cliente.py::test_outro_escritorio_nao_gera_nem_invalida -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c6",
+        "comando": "pytest tests/access/test_link_cliente.py::test_link_chefe_nao_atribuido_403_e_atribuido_gera_e_invalida -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c7",
+        "comando": "pytest tests/access/test_link_cliente.py::test_abrir_link_usa_funcao_do_banco_e_relogio_do_app -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c8",
+        "comando": "pytest tests/access/test_link_cliente.py::test_link_mostra_so_o_proprio_cliente_e_competencia -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c9",
+        "comando": "pytest tests/access/test_link_cliente.py::test_log_de_acesso_nao_mostra_codigo_do_link -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c10",
+        "comando": "pytest tests/access/test_link_cliente.py::test_abrir_link_de_cliente_inativo_ou_sem_responsavel_recusa -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c11",
+        "comando": "pytest tests/access/test_link_cliente.py::test_abrir_link_bloqueia_ip_apos_muitas_tentativas -q",
+        "resultado": "ok"
+      }
+    ]
+  }
 }
