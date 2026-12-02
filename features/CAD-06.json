@@ -8,7 +8,7 @@
   "prioridade": "must",
   "onda": 2,
   "essencial": false,
-  "estado": "in_progress",
+  "estado": "passing",
   "responsavel": "RaissaOliveira19",
   "depende_de": [
     "CAD-05"
@@ -107,5 +107,50 @@
       "comando": "pytest tests/registry/test_conta_transitoria.py::test_grupo_nao_pode_ser_transitoria -q"
     }
   ],
-  "evidencia": null
+  "evidencia": {
+    "verificado_em": "2026-12-02T18:36:39Z",
+    "commit": "d8dfe73005f4",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/registry/test_conta_transitoria.py::test_contador_indica_transitoria_do_plano -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/registry/test_conta_transitoria.py::test_conta_fora_do_plano_recusada -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/registry/test_conta_transitoria.py::test_cliente_sem_plano_recusa_transitoria -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/registry/test_conta_transitoria.py::test_conta_de_outro_cliente_recusada -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/registry/test_conta_transitoria.py::test_transitoria_negada_a_outra_carteira_e_escritorio -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c5",
+        "comando": "pytest tests/registry/test_conta_transitoria.py::test_nova_carga_mantem_ou_limpa_transitoria -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c6",
+        "comando": "pytest tests/registry/test_conta_transitoria.py::test_transitoria_chefe_nao_atribuido_403_e_atribuido_indica -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c7",
+        "comando": "pytest tests/registry/test_conta_transitoria.py::test_grupo_nao_pode_ser_transitoria -q",
+        "resultado": "ok"
+      }
+    ]
+  }
 }
