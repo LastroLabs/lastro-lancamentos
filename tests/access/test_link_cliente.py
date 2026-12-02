@@ -8,7 +8,9 @@
 """ACE-05: client link with a validity, that the responsible can invalidate (c1 to c11).
 
 The thirteen names of `features/ACE-05.json`: c1 to c8 (T1) and c9 to c11 (T8, T10, T11, written
-after the criteria were approved in PR #101).
+after the criteria were approved in PR #101). The extra tests at the end (T12) cover the review
+of PR #104 (comments 1 and 3: the cap and the sweep of the limiter, plan D12, and the error paths
+of generating and invalidating) and stay outside `verificacao`.
 
 Routes and fields follow `planos/ACE-05/plan.md` (D4 and answers 3 to 6):
 
@@ -767,3 +769,145 @@ def test_abrir_link_bloqueia_ip_apos_muitas_tentativas(world):
     _assert_opens(after_window)
     for response in valid:
         _assert_opens(response)
+
+
+# ---------------------------------------------------------------------------
+# Extra tests (T12; PR #104, comments 1 and 3; plan D12), outside `verificacao`
+# ---------------------------------------------------------------------------
+
+MAX_TRACKED_IPS = 10_000
+SWEEP_EVERY = timedelta(minutes=1)
+MSG_INVALID_PERIOD = "Informe a competência no formato MM/AAAA."
+
+
+def _tracked_ips(app) -> int:
+    """IPs the limiter of the app holds; read from its dict, the only way to see the sweep."""
+    return len(app.state.link_limiter._refusals)
+
+
+def _refuse_from(app, ip: str):
+    response = _open(_from_ip(app, ip), secrets.token_urlsafe(32))
+    _assert_problem(response, 404, MSG_DEAD_LINK)
+    return response
+
+
+def test_limitador_varre_no_maximo_uma_vez_por_minuto(world):
+    """Comment 1: the expired IPs are dropped by a sweep that runs at most once a minute.
+
+    Between two sweeps an IP whose window is over may still be held, but it is not paused.
+    """
+    clock = Clock(T0)
+    app = _app(world, clock)
+    l1 = _generated(_signed_in(app, world, "contador_a"), world.clients["EMP-1"])
+    for _ in range(REFUSALS_PER_WINDOW):
+        _refuse_from(app, IP_1)  # first sweep at T0; IP_1 paused until T0 + 15 min
+    _assert_problem(_open(_from_ip(app, IP_1), l1["code"]), 429, MSG_TOO_MANY)
+
+    last_sweep = T0 + WINDOW - timedelta(seconds=30)
+    clock.now = last_sweep
+    _refuse_from(app, IP_2)  # sweeps; IP_1 is still inside its window
+    assert _tracked_ips(app) == 2
+
+    clock.now = T0 + WINDOW + ONE_SECOND  # IP_1 expired, 31 s after the last sweep
+    _assert_opens(_open(_from_ip(app, IP_1), l1["code"]))
+    _refuse_from(app, IP_3)
+    assert _tracked_ips(app) == 3  # no sweep yet: IP_1 is still held
+
+    clock.now = last_sweep + SWEEP_EVERY
+    _refuse_from(app, IP_3)
+    assert _tracked_ips(app) == 2  # swept: IP_1 dropped, IP_2 and IP_3 kept
+
+
+def test_limitador_nao_passa_do_teto_e_nao_libera_ip_pausado(world):
+    """Comment 1 and plan D12: at most 10,000 IPs; a paused IP is never pushed out by new ones."""
+    clock = Clock(T0)
+    app = _app(world, clock)
+    l1 = _generated(_signed_in(app, world, "contador_a"), world.clients["EMP-1"])
+    for _ in range(REFUSALS_PER_WINDOW):
+        _refuse_from(app, IP_1)
+    limiter = app.state.link_limiter
+
+    clock.now = T0 + timedelta(minutes=5)
+    for n in range(MAX_TRACKED_IPS + 50):
+        limiter.register_refusal(f"ip-{n}", clock.now)
+    _refuse_from(app, IP_2)
+
+    assert _tracked_ips(app) == MAX_TRACKED_IPS
+    paused = _open(_from_ip(app, IP_1), l1["code"])
+    _assert_problem(paused, 429, MSG_TOO_MANY)
+
+    clock.now = T0 + timedelta(minutes=5) + WINDOW + SWEEP_EVERY
+    _refuse_from(app, IP_2)
+    assert _tracked_ips(app) == 1  # every window is over: only the new refusal of IP_2
+
+
+@pytest.mark.parametrize("period", ["13/2026", "00/2026", "2026-10", "1/2026", ""])
+def test_gerar_link_com_competencia_invalida_recusa_422(world, period):
+    """Comment 3: a period outside MM/AAAA is 422 with the format message; nothing is written."""
+    contador_a = _signed_in(_app(world, Clock(T0)), world, "contador_a")
+
+    response = _generate(contador_a, world.clients["EMP-1"], period)
+
+    _assert_problem(response, 422, MSG_INVALID_PERIOD)
+    assert _count_links(world, "EMP-1") == 0
+
+
+def test_sem_acesso_e_competencia_invalida_continua_404(world):
+    """Comment 3, P-09 (5): access is checked before the period, so no access wins over 422."""
+    app = _app(world, Clock(T0))
+    contador_b = _signed_in(app, world, "contador_b")
+
+    invalid = _generate(contador_b, world.clients["EMP-1"], "13/2026")
+    valid = _generate(contador_b, world.clients["EMP-1"])
+
+    assert _assert_problem(invalid, 404, MSG_NO_ACCESS) == valid.json()
+
+
+def test_invalidar_link_malformado_inexistente_ou_de_outro_cliente_404(world):
+    """Comment 3: the same 404 body as a client without access, whole JSON compared."""
+    app, l1 = _existing_link(world)
+    contador_a = _signed_in(app, world, "contador_a")
+    emp1, emp2 = world.clients["EMP-1"], world.clients["EMP-2"]
+    expected = _assert_problem(
+        _generate(contador_a, str(uuid.uuid4())), 404, MSG_NO_ACCESS
+    )
+
+    responses = [
+        _invalidate(contador_a, emp1, "nao-e-uuid"),
+        _invalidate(contador_a, emp1, str(uuid.uuid4())),
+        _invalidate(contador_a, emp2, l1["id"]),  # link of EMP-1 by the address of EMP-2
+    ]
+
+    for response in responses:
+        assert _assert_problem(response, 404, MSG_NO_ACCESS) == expected
+        _assert_no_leak(response, *_leaks_of(world, "EMP-1"))
+    _assert_link_untouched(world, app, l1)
+
+
+def _revoked_at(world: World, link_id: str):
+    with _connect(world.database) as conn:
+        return conn.execute(
+            "SELECT revogado_em FROM link_cliente WHERE id = %s", (link_id,)
+        ).fetchone()[0]
+
+
+def test_invalidar_de_novo_ou_vencido_responde_204_sem_mudar(world):
+    """Comment 3, answer 5: invalidating twice, or an expired link, is 204 and changes nothing."""
+    clock = Clock(T0)
+    app = _app(world, clock)
+    contador_a = _signed_in(app, world, "contador_a")
+    emp1 = world.clients["EMP-1"]
+    l1, l2 = _generated(contador_a, emp1), _generated(contador_a, emp1)
+
+    clock.now = T0 + timedelta(hours=1)
+    first = _invalidate(contador_a, emp1, l1["id"])
+    revoked = _revoked_at(world, l1["id"])
+    clock.now = T0 + timedelta(hours=2)
+    second = _invalidate(contador_a, emp1, l1["id"])
+    clock.now = T0 + DEFAULT_VALIDITY + ONE_SECOND
+    expired = _invalidate(contador_a, emp1, l2["id"])
+
+    assert first.status_code == second.status_code == expired.status_code == 204
+    assert revoked is not None
+    assert _revoked_at(world, l1["id"]) == revoked
+    assert _revoked_at(world, l2["id"]) is None
