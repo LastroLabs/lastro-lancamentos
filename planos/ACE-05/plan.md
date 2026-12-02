@@ -56,6 +56,13 @@ Mudanças sugeridas na ficha (o humano aplica em PR): no c3, citar o título da 
 - **Limitações conhecidas:** vale só dentro de um processo (vários workers ou réplicas multiplicam o limite; reiniciar zera). Atrás de proxy, todos chegam com o IP do proxy e um atacante bloqueia todos; `X-Forwarded-For` não é lido até a hospedagem ser decidida (é falsificável). Contra o código de 256 bits o limite é defesa extra, não a principal.
 - **Impacto:** T11; critério c11; `src/lastro/api/public_limit.py` (arquivo novo em `api/`), `api/routes.py`, `core/config.py`, `.env.example`.
 
+### D12 · Memória do limitador: varredura 1x por minuto e teto de 10.000 IPs — escolhida pelo agente em 02/12, a pedido de camposs04 (revisão do PR #104, comentário 1); [ ] confirmar
+- **Antes:** sem teto. `_forget_old` reconstruía o dicionário a cada chamada (O(n) por requisição no event loop), e quem troca de IP a cada tentativa o fazia crescer por 15 minutos.
+- **Varredura:** `_forget_old` só reconstrói o dicionário se passou 1 minuto (`SWEEP_EVERY`) da última. Entre duas varreduras, `seconds_paused` e `register_refusal` conferem a janela do próprio IP. Substitui a frase "Entradas vencidas são apagadas a cada chamada" da D11; o resto da D11 não muda.
+- **Alternativas para o teto** (`MAX_TRACKED_IPS = 10_000`): A) cheio, um IP novo não é contado; quem já está guardado mantém a contagem · B) descartar o IP tocado há mais tempo (sugestão do comentário): pode liberar um IP pausado antes da hora · C) descartar o mais antigo que ainda não está pausado: varre o dicionário quando está cheio · D) cheio, tratar todo IP novo como pausado: bloqueia clientes legítimos.
+- **Escolhida:** A, a mais simples que não libera o IP pausado (O(1), sem varrer). **Custo aceito:** com o dicionário cheio, um IP novo pode errar sem ser contado até a próxima varredura abrir espaço. Para chegar lá, o atacante precisa de 10.000 IPs dentro de 15 minutos; contra o código de 256 bits isso continua irrelevante (D11).
+- **Impacto:** T12; `src/lastro/api/public_limit.py`, `docs/modulos/access.md`. Interface do `PublicLinkLimiter` sem mudança; c11 sem mudança.
+
 ## 3. Resumo e abordagem
 O responsável ativo pelo cliente gera um link de 43 caracteres para uma competência, com validade de `LASTRO_LINK_DIAS` (7), e pode invalidá-lo. O cliente abre o link sem login e vê só aquele cliente e competência; link invalidado, vencido ou inexistente recebe a mesma recusa.
 Ordem: T1 testes c1–c8 → revisão → commit só de testes → T2 a T7. Riscos: T8 a T11 (D8 a D11 confirmadas; c9 a c11 no [PR #101](https://github.com/LastroLabs/lastro-lancamentos/pull/101)), cada uma com seus testes, revisão e commit só de testes antes do código, e nova rodada da T7. Sem migração, função SQL nem política RLS.

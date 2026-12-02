@@ -172,3 +172,17 @@
 - **Reaproveitar:** `get_clock` (D2), `_problem` · **Não criar:** tabela, migração, dependência, leitura de `X-Forwarded-For`
 - **Fora do escopo:** limite entre processos ou réplicas; limite no proxy
 - **Teste que prova:** `pytest tests/access/test_link_cliente.py::test_abrir_link_bloqueia_ip_apos_muitas_tentativas -q`
+
+## [x] T12 · Testes extras e memória do limitador (revisão do PR #104)
+- **Origem:** revisão do PR #104, comentários 1 e 3 · **Risco:** a memória do limitador crescer sem limite; regressões nos caminhos de erro passarem verdes no `hx verify`
+- **Regra de negócio (em linguagem simples):** o limite de tentativas não pode ocupar memória sem fim nem soltar antes da hora quem foi pausado. Os erros de gerar e invalidar o link continuam com as respostas combinadas.
+- **Critérios de aceite:**
+  - [x] Testes extras no fim de `tests/access/test_link_cliente.py`, fora do campo `verificacao` da ficha; nenhum teste existente alterado
+  - [x] Varredura do limitador no máximo 1x por minuto, com o relógio avançado pelo `get_clock` (D12)
+  - [x] Teto de 10.000 IPs; cheio, IP novo não é contado e o IP pausado continua pausado (D12)
+  - [x] Competência inválida → 422 "Informe a competência no formato MM/AAAA.", sem gravar link; sem acesso e competência inválida → 404 (P-09 (5))
+  - [x] `DELETE` com link malformado, inexistente ou de outro cliente → o mesmo 404 de cliente sem acesso (JSON inteiro)
+  - [x] Invalidar duas vezes ou um link vencido → 204, sem mudar `revogado_em` (resposta 5)
+- **Arquivos:** `tests/access/test_link_cliente.py`, `src/lastro/api/public_limit.py`, `docs/modulos/access.md`, `planos/ACE-05/plan.md` (D12)
+- **Não criar:** dependência, critério novo na ficha, mudança na interface do `PublicLinkLimiter`
+- **Teste que prova:** `pytest tests/access/test_link_cliente.py -q -k "limitador or competencia_invalida or invalidar_link_malformado or invalidar_de_novo"`
