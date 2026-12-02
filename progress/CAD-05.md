@@ -28,6 +28,7 @@ Aguardar a nova rubrica do PR #105 e responder se houver ajuste; alguém com `LA
 - 02/12 · S3 · 2ª rubrica do PR #105: teste da ordem 401/404/403 antes do erro de multipart e do limite do corpo em `tests/registry/test_plano_de_contas_ordem.py`, commit só de testes `b70bf19`.
 - 02/12 · S3 · rota sem `File()`: recebe `Request`; `read_data` faz o parsing com `MultiPartParser` só depois do `_own_client`, sobre stream limitado a `MAX_CHART_BYTES` + 64 KiB; `CHART_TOO_LARGE_MESSAGE` no `registry`; corpo no OpenAPI via `openapi_extra`; `openapi.json` e `schema.d.ts` regenerados; `registry.md`, `ARCHITECTURE.md` §6 e plano (D7) atualizados (commit `734c184`).
 - 02/12 · S3 · D7 e exceção à regra 3 aprovadas por caio-nascime (commit `f4acdbd`); push da branch e comentário de resposta à 2ª rubrica no PR #105.
+- 02/12 · S4 · merge da `developer` (ACE-03, ACE-04, ACE-05, harness e fichas da demo): conflito no import de `datetime` em `api/routes.py` resolvido pela união; `openapi.json` e `schema.d.ts` regenerados com `gerar:api` (commit `0276677`).
 
 ## Rodei
 - 02/12 · S1 · `hx feature verify CAD-05` → c1 a c7 ok, `passing`, no commit `302fa63`
@@ -41,6 +42,7 @@ Aguardar a nova rubrica do PR #105 e responder se houver ajuste; alguém com `LA
 - 02/12 · S3 · `hx feature verify CAD-05` → c1 a c7 ok, no commit `734c184`
 - 02/12 · S3 · `hx check-clean` → 0 achados (verificação de nomes pulada: `LASTRO_NOMES_PROIBIDOS` não definida)
 - 02/12 · S3 · `git push` → `e4e0a9f..f4acdbd`; `gh pr comment 105` → comentário publicado
+- 02/12 · S4 · depois do merge: `hx verify` → ruff OK, pytest OK; `hx feature verify CAD-05` → c1 a c7 ok, no commit `0276677`
 
 ## Falhou
 - 02/12 · S2 · `hx verify` na primeira tentativa: imagem `dev` antiga, sem `python-multipart`; resolvido com `docker compose build dev` (previsto no plano, T2).
