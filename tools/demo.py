@@ -204,6 +204,7 @@ class _Montagem:
         self.api = api
         self.senha = senha
         self._sessoes: dict[str, str] = {}
+        self._ultimo_status_de_entrada = 0
 
     def chamar(
         self,
@@ -229,6 +230,7 @@ class _Montagem:
             f"{API_PREFIX}/session",
             json={"username": usuario, "password": self.senha},
         )
+        self._ultimo_status_de_entrada = status
         achado = (
             _COOKIE.search(cabecalhos.get("set-cookie", "")) if status == 200 else None
         )
@@ -239,7 +241,12 @@ class _Montagem:
 
     def sessao(self, usuario: str) -> str:
         if usuario not in self._sessoes and self.tentar_entrar(usuario) is None:
-            raise DemoErro(MSG_FALHA.format(passo=f"entrar como {usuario}", status=401))
+            raise DemoErro(
+                MSG_FALHA.format(
+                    passo=f"entrar como {usuario}",
+                    status=self._ultimo_status_de_entrada,
+                )
+            )
         return self._sessoes[usuario]
 
 
