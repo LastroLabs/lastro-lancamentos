@@ -16,31 +16,42 @@ Como preencher (agente, ao encerrar a sessão):
 O contador (ou o chefe atribuído a si) carrega o plano de contas do cliente em TXT de 78 colunas e o consulta. Cada carga publica nova versão, sem apagar o histórico, e remapeia ou limpa as contas de configuração e bancárias do cliente (P-11).
 
 ## Próxima ação
-Commitar os ajustes da revisão do PR #105, rodar `hx feature verify CAD-05` (a ficha aponta para o commit `302fa63`) e pedir nova rubrica à revisora. Depois, CAD-06.
+Responsável confirmar a D7 do plano e a exceção à regra 3 (`tests/registry/test_plano_de_contas_ordem.py`); depois, push e nova rubrica no PR #105. Em seguida, CAD-06.
 
 ## Bloqueios e perguntas
-- `hx verify` falha só em `tests/harness/test_validacao_lote.py::test_campo_extra_recusado`, por causa de `features/CLA-02.json` não rastreado no meu diretório (depende de `CLA-01`, que não existe). Não é desta feature.
+- D7 do plano e o teste extra fora da `verificacao` esperam a confirmação do responsável (regra 3; precedente na `CAD-04`).
 
 ## Feito
 - 02/12 · S1 · `POST` e `GET /api/v1/clients/{client_id}/chart-of-accounts`, serviço, repositório e contratos v0 no `registry`, `python-multipart` em `pyproject.toml` e `uv.lock`, OpenAPI e `schema.d.ts` regenerados, docs atualizadas (commit `302fa63`).
 - 02/12 · S2 · revisão do PR #105 (Clareza e Segurança): `load_chart_of_accounts` passou a receber `read_data` (função assíncrona) e só lê o upload depois do `_own_client`; a rota passa o leitor em vez dos bytes. `registry.md` e `tasks.md` ajustados.
 - 02/12 · S2 · este arquivo preenchido (a revisão apontou os marcadores do modelo, Documentação 0).
+- 02/12 · S3 · 2ª rubrica do PR #105: teste da ordem 401/404/403 antes do erro de multipart e do limite do corpo em `tests/registry/test_plano_de_contas_ordem.py`, commit só de testes `b70bf19`.
+- 02/12 · S3 · rota sem `File()`: recebe `Request`; `read_data` faz o parsing com `MultiPartParser` só depois do `_own_client`, sobre stream limitado a `MAX_CHART_BYTES` + 64 KiB; `CHART_TOO_LARGE_MESSAGE` no `registry`; corpo no OpenAPI via `openapi_extra`; `openapi.json` e `schema.d.ts` regenerados; `registry.md`, `ARCHITECTURE.md` §6 e plano (D7) atualizados (commit `734c184`).
 
 ## Rodei
 - 02/12 · S1 · `hx feature verify CAD-05` → c1 a c7 ok, `passing`, no commit `302fa63`
 - 02/12 · S2 · `hx verify` antes de reconstruir a imagem → falhou: `python-multipart` ausente na imagem `dev` (44 erros nos testes de rotas)
 - 02/12 · S2 · `docker compose build dev` e `hx verify` → `ruff` OK; 589 passed, 1 failed (o de `CLA-02.json`, acima)
+- 02/12 · S2 · `hx feature verify CAD-05` → c1 a c7 ok, no commit `e300370`
+- 02/12 · S3 · `pytest tests/registry/test_plano_de_contas_ordem.py` antes do ajuste → 1 failed (400 `Missing boundary in multipart.` em vez de 401), 1 passed (o do limite, que já valia pelo leitor)
+- 02/12 · S3 · depois do ajuste: `pytest tests/registry/test_plano_de_contas.py tests/registry/test_plano_de_contas_ordem.py` → 13 passed; `ruff check .` → OK
+- 02/12 · S3 · `pnpm run gerar:api` (no container) → `openapi.json` e `schema.d.ts` regenerados
+- 02/12 · S3 · `hx verify` (com os não rastreados guardados em `git stash -u`) → ruff OK, pytest OK
+- 02/12 · S3 · `hx feature verify CAD-05` → c1 a c7 ok, no commit `734c184`
+- 02/12 · S3 · `hx check-clean` → 0 achados (verificação de nomes pulada: `LASTRO_NOMES_PROIBIDOS` não definida)
 
 ## Falhou
 - 02/12 · S2 · `hx verify` na primeira tentativa: imagem `dev` antiga, sem `python-multipart`; resolvido com `docker compose build dev` (previsto no plano, T2).
-- 02/12 · S2 · `test_campo_extra_recusado`: falha pela ficha local `features/CLA-02.json`, não rastreada e não commitada por mim.
+- 02/12 · S2 · `test_campo_extra_recusado`: falha pela ficha local `features/CLA-02.json`, não rastreada e não commitada por mim. Só local; a CI passou. Na S3, rodei com esses arquivos guardados.
+- 02/12 · S3 · 2ª rubrica do PR #105 (6/12): o ajuste da S2 só adiou o `file.read()`. Com `File()`, o FastAPI faz o parsing do multipart antes das dependências: sem sessão e com multipart sem boundary, 400 em vez de 401; o upload ia para arquivo temporário antes do 404/403; o limite não valia para o corpo recebido.
 
 ## Decisões
 - 02/12 · S1 · ver `planos/CAD-05/plan.md` (D1 a D5).
 - 02/12 · S2 · `read_data` por parâmetro (e não checar o acesso na rota) porque o `api/` não consulta o `registry` fora do serviço; mantém 401 → 404/403 → leitura do TXT → 422, como a D2 do plano diz.
+- 02/12 · S3 · D7 do plano (a confirmar): rota lê o corpo por `Request` depois do acesso, com limite no recebimento; margem de 64 KiB é técnica (enquadramento multipart). Corpo grande → 422 com a mesma mensagem do leitor; multipart malformado → 422 de arquivo ausente. `max_body_size` sozinho não corrigia a ordem.
 
 ## Fim de sessão
-- [ ] `hx verify` verde, ou a falha está descrita em "Falhou"
-- [ ] Nada quebrado nem pela metade na branch; commit feito
-- [ ] "Próxima ação" atualizada
-- [ ] Nenhum dado real nem segredo nas anotações
+- [x] `hx verify` verde, ou a falha está descrita em "Falhou"
+- [x] Nada quebrado nem pela metade na branch; commit feito
+- [x] "Próxima ação" atualizada
+- [x] Nenhum dado real nem segredo nas anotações
