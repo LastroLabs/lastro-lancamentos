@@ -507,7 +507,7 @@ async def load_chart_of_accounts(
     membership: Membership,
     client_id: str,
     find_responsibles: FindResponsibles,
-    data: bytes | None,
+    read_data: Callable[[], Awaitable[bytes | None]],
 ) -> ChartLoadSummary:
     """Validate and publish a new chart of accounts for the member's client (CAD-05).
 
@@ -519,7 +519,8 @@ async def load_chart_of_accounts(
         membership: membership of the session.
         client_id: id from the address.
         find_responsibles: finds the active responsible member of each client.
-        data: raw bytes read from the uploaded TXT file, or `None` when omitted.
+        read_data: reads the uploaded TXT file (bytes, or `None` when omitted); only called
+            after the access check, so a member without access never makes the file be read.
 
     Returns:
         Summary with counts before and after the load, tolerated errors and warnings.
@@ -532,6 +533,7 @@ async def load_chart_of_accounts(
     firm_id, parsed_client = await _own_client(
         db, membership, client_id, find_responsibles
     )
+    data = await read_data()
     if data is None:
         raise InvalidClientDataError(MISSING_CHART_FILE_MESSAGE)
     result = read_chart_of_accounts(data)

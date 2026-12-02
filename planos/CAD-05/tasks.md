@@ -54,7 +54,7 @@
 - **Critérios da ficha:** c1, c2, c3, c4, c5, c6, c7
 - **Regra de negócio (em linguagem simples):** verificar acesso do membro antes de ler ou validar o arquivo; validar o TXT com o leitor da `CAD-02`; se houver recusa, levantar `InvalidClientDataError` sem tocar no banco; se aceito, executar a carga atômica com `commit()` no sucesso e `rollback()` em qualquer falha.
 - **Critérios de aceite:**
-  - [ ] `load_chart_of_accounts(db, membership, client_id, find_responsibles, data)` e `list_chart_of_accounts(db, membership, client_id, find_responsibles)` em `registry/service.py`
+  - [ ] `load_chart_of_accounts(db, membership, client_id, find_responsibles, read_data)` e `list_chart_of_accounts(db, membership, client_id, find_responsibles)` em `registry/service.py`
   - [ ] Ambas chamam `_own_client` primeiro (404 para inexistente/outra carteira/outro escritório; 403 para chefe sem atribuição)
   - [ ] `read_chart_of_accounts(data)` com `refusal` preenchido levanta `InvalidClientDataError(result.refusal)` antes de qualquer escrita
   - [ ] `registry` continua sem importar `access`

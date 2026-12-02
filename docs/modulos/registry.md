@@ -256,7 +256,7 @@ Ambas recebem `find_responsibles` (`access.service.responsible_member_ids`, pass
 
 | Função | O que faz | Erros |
 |---|---|---|
-| `load_chart_of_accounts(db, membership, client_id, find_responsibles, data) -> ChartLoadSummary` | Checa acesso; recusa arquivo ausente (`data is None`) ou `refusal` de `read_chart_of_accounts` sem tocar no banco; trava o cliente (`FOR UPDATE`), publica nova versão (`versao = max + 1`), marca a anterior como `substituido`, insere contas pais antes dos filhos e remapeia/limpa configuração e contas bancárias na mesma transação. Commit só no sucesso | `ClientNotFoundError`, `ClientNotAssignedError`, `InvalidClientDataError(message)` |
+| `load_chart_of_accounts(db, membership, client_id, find_responsibles, read_data) -> ChartLoadSummary` | Checa acesso e só então chama `read_data()` (leitura do upload; membro sem acesso nunca faz o arquivo ser lido); recusa arquivo ausente (`None`) ou `refusal` de `read_chart_of_accounts` sem tocar no banco; trava o cliente (`FOR UPDATE`), publica nova versão (`versao = max + 1`), marca a anterior como `substituido`, insere contas pais antes dos filhos e remapeia/limpa configuração e contas bancárias na mesma transação. Commit só no sucesso | `ClientNotFoundError`, `ClientNotAssignedError`, `InvalidClientDataError(message)` |
 | `list_chart_of_accounts(db, membership, client_id, find_responsibles) -> list[LedgerAccountSummary]` | Lista as contas do plano atual ordenadas por `conta_contabil.codigo`, com `parent_classification` resolvida pelo `pai_id` (`[]` quando `plano_atual_id` é nulo) | `ClientNotFoundError`, `ClientNotAssignedError` |
 
 Contratos (`lastro.registry.contracts`, versão 0, sem id do escritório):

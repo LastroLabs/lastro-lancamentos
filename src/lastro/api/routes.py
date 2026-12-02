@@ -807,9 +807,12 @@ async def load_chart_of_accounts(
     file: Annotated[UploadFile | None, File()] = None,
 ) -> ChartLoadResponse:
     """Load a new published chart of accounts from a fixed-width TXT file (CAD-05)."""
-    data = None if file is None else await file.read(registry.MAX_CHART_BYTES + 1)
+
+    async def read_data() -> bytes | None:
+        return None if file is None else await file.read(registry.MAX_CHART_BYTES + 1)
+
     summary = await registry.load_chart_of_accounts(
-        db, _membership(member), client_id, access.responsible_member_ids, data
+        db, _membership(member), client_id, access.responsible_member_ids, read_data
     )
     return ChartLoadResponse(
         previous_count=summary.previous_count,
