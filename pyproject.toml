@@ -9,6 +9,8 @@ dependencies = [
     # ACE-01, plan D4: password hashing with Argon2 (stack: "senha com Argon2").
     "argon2-cffi>=25.1",
     "fastapi>=0.165",
+    # DB-05, plan D1: the API receives files (UploadFile/Form) and uses httpx outside tests.
+    "httpx>=0.28",
     "psycopg[binary]>=3.3",
     "pydantic>=2.12",
     "pydantic-settings>=2.12",
@@ -22,7 +24,6 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "httpx>=0.28",
     "pytest>=9.2",
     # Issue #93, plan D5: the suite runs in parallel processes (MIT; chosen over
     # pytest-parallel, unmaintained since 2021, and pytest-run-parallel, made for threads).
