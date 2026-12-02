@@ -169,15 +169,20 @@ sem SDK de provedor (D-A). Decisões em `planos/IA-05/plan.md` (D1 a D11).
 - O compose repassa as 5 variáveis ao serviço `api`. O serviço `dev` não as recebe, para os
   testes nunca verem a chave.
 
-## Prompt v1 (`src/lastro/ai/prompt.py`)
+## Prompt v2 (`src/lastro/ai/prompt.py`)
 
 - Mensagem de sistema fixa (regras, "responda null quando não tiver segurança", "nunca escolha
   a conta transitória", "responder null é normal e esperado") e uma mensagem com `Contas:`
   (`4101 | Despesas bancárias`) e `Movimentações:` numeradas (`1 | -611,63 | TARIFA ...`). O
   valor sai dos centavos, com vírgula, sem `R$` e sem separador de milhar.
-- **Regra de versão:** mudou uma palavra do texto enviado, mude `PROMPT_VERSION` (`v1` → `v2`).
+- **v2 (plan D12):** escolhe a conta só quando a descrição indica a que se refere (o que foi
+  pago ou recebido, ou o papel da outra parte); se só mostra que o dinheiro saiu ou entrou e com
+  quem, responde `null`. Recebimento identificado como de cliente vai para clientes a receber,
+  se a conta estiver na lista. PIX e TED não viram `null` por padrão. A regra do recebimento é
+  contábil: confirmar com o contador dos pilotos.
+- **Regra de versão:** mudou uma palavra do texto enviado, mude `PROMPT_VERSION` (`v2` → `v3`).
   A versão entra na chave do cache, então respostas antigas deixam de valer. Exemplos no prompt
-  só se a medição mostrar chute; aí vira v2.
+  só se uma nova medição mostrar chute.
 - A resposta é lida por `parse_answers`: aceita `{"respostas": [...]}`, lista pura, bloco de
   código e o objeto com texto em volta (lista solta no meio de texto não vale). Cada item vira
   código só de dígitos (`"4.1.03"` → `4103`) ou `None`. Sem lista ou com tamanho errado:

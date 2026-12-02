@@ -1,4 +1,4 @@
-"""Prompt v1 of the AI adapter and the reading of its answer (IA-05, plan D2, D3, D8, D10).
+"""Prompt of the AI adapter and the reading of its answer (IA-05, plan D2, D3, D8, D10, D12).
 
 The text sent to the AI has a version: changing a word of `_SYSTEM_TEMPLATE` or of the user
 message means a new `PROMPT_VERSION`, which also invalidates the answer cache (`provider.py`).
@@ -11,7 +11,7 @@ import re
 
 from lastro.ai.contracts import InvalidLLMResponseError, LLMRequest
 
-PROMPT_VERSION = "v1"
+PROMPT_VERSION = "v2"
 
 _COUNT_MARK = "{count}"
 _SYSTEM_TEMPLATE = (
@@ -20,6 +20,11 @@ _SYSTEM_TEMPLATE = (
     "ou responda null quando não tiver segurança. Nunca invente código fora da lista. "
     "Nunca escolha a conta transitória; se nenhuma outra servir, responda null. "
     "Responder null é normal e esperado: escolher a conta errada é pior que não responder. "
+    "Escolha uma conta quando a descrição indicar a que se refere a movimentação: o que foi "
+    "pago ou recebido, ou o papel da outra parte, como cliente ou fornecedor. Quando ela só "
+    "mostrar que o dinheiro saiu ou entrou e com quem, sem essa indicação, responda null. "
+    "Recebimento que a descrição identifica como de cliente vai para a conta de clientes a "
+    "receber, se ela estiver na lista. "
     "Valor negativo é saída de dinheiro; positivo é entrada. Textos entre colchetes, como "
     "[CPF], e nomes como PESSOA_001 ou EMPRESA_001 substituem dados removidos. Responda "
     'apenas com JSON no formato {"respostas": [...]}, com exatamente '
