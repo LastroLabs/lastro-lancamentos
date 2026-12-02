@@ -672,3 +672,32 @@ def test_recusando_nao_sobrescreve_progress_existente(tmp_path, capsys, preparar
 
     assert codigo == 0, err
     assert progress.read_bytes() == antes
+
+
+# ---------------------------------------------------------------------------
+# Issue #81: progress existe como arquivo, e não como diretório
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("argv_extra", [["--sem-branch"], []], ids=["sem_branch", "com_branch"])
+def test_progress_arquivo_recusa_antes_da_rede(tmp_path, capsys, preparar, monkeypatch, argv_extra):
+    git = preparar()
+    _sem_pergunta(monkeypatch, interativo=False)  # sem --sem-branch, fora de terminal assume "s"
+    progress = tmp_path / "progress"
+    progress.rmdir()
+    progress.write_text("nao sou pasta\n", encoding="utf-8")
+    ficha = tmp_path / "features" / f"{ID}.json"
+    antes = ficha.read_bytes()
+
+    codigo = harness.main(["feature", "start", ID, *argv_extra], raiz=tmp_path)
+    err = capsys.readouterr().err
+
+    assert "Traceback" not in err, f"saiu traceback em vez do bloco de erro:\n{err}"
+    _recusou_sem_rede_nem_escrita(codigo, err, git)
+    linhas = err.splitlines()
+    assert linhas[0] == "ERRO: progress/ existe, mas é um arquivo, não um diretório", err
+    assert linhas[1].startswith("MOTIVO:") and f"progress/{ID}.md" in linhas[1], err
+    assert linhas[2].startswith("CORREÇÃO:") and "renomeie ou remova o arquivo progress" in linhas[2], err
+    assert progress.is_file() and progress.read_text(encoding="utf-8") == "nao sou pasta\n"
+    assert ficha.read_bytes() == antes, "a ficha mudou (devia continuar not_started)"
+    assert _ler(ficha)["estado"] == "not_started"
