@@ -2,13 +2,22 @@
   "id": "HAR-06",
   "titulo": "Preparar o material da demo: mundo de teste comum, cadastro pela API, PDF de recusa, prévia da anonimização e placar",
   "modulo": "harness",
-  "requisitos": ["BD-07", "RF-SEG-03"],
+  "requisitos": [
+    "BD-07",
+    "RF-SEG-03"
+  ],
   "prioridade": "must",
   "onda": 3,
   "essencial": false,
-  "estado": "not_started",
-  "responsavel": "RaissaOliveira19",
-  "depende_de": ["HAR-03", "ACE-02", "CAD-04", "CAD-07", "ADM-01"],
+  "estado": "in_progress",
+  "responsavel": "arthurlleite",
+  "depende_de": [
+    "HAR-03",
+    "ACE-02",
+    "CAD-04",
+    "CAD-07",
+    "ADM-01"
+  ],
   "bloqueada_por": null,
   "tipo_verificacao": "comando",
   "criterios": [
@@ -70,13 +79,34 @@
     }
   ],
   "verificacao": [
-    { "criterio": "c1", "comando": "pytest tests/harness/test_demo_world.py::test_har06_mundo_comum_monta_cadastro_e_sessoes -q" },
-    { "criterio": "c2", "comando": "pytest tests/harness/test_demo_world.py::test_har06_plano_do_mundo_igual_a_carga -q" },
-    { "criterio": "c3", "comando": "pytest tests/harness/test_demo_tools.py::test_har06_setup_monta_cadastro_pela_api_e_para_no_erro -q" },
-    { "criterio": "c4", "comando": "pytest tests/harness/test_demo_tools.py::test_har06_senha_so_por_variavel_e_nunca_impressa -q" },
-    { "criterio": "c5", "comando": "pytest tests/harness/test_demo_tools.py::test_har06_pdf_deterministico_sem_dado_pessoal -q" },
-    { "criterio": "c6", "comando": "pytest tests/harness/test_demo_tools.py::test_har06_previa_mostra_texto_anonimizado -q" },
-    { "criterio": "c7", "comando": "pytest tests/harness/test_demo_tools.py::test_har06_placar_por_origem -q" }
+    {
+      "criterio": "c1",
+      "comando": "pytest tests/harness/test_demo_world.py::test_har06_mundo_comum_monta_cadastro_e_sessoes -q"
+    },
+    {
+      "criterio": "c2",
+      "comando": "pytest tests/harness/test_demo_world.py::test_har06_plano_do_mundo_igual_a_carga -q"
+    },
+    {
+      "criterio": "c3",
+      "comando": "pytest tests/harness/test_demo_tools.py::test_har06_setup_monta_cadastro_pela_api_e_para_no_erro -q"
+    },
+    {
+      "criterio": "c4",
+      "comando": "pytest tests/harness/test_demo_tools.py::test_har06_senha_so_por_variavel_e_nunca_impressa -q"
+    },
+    {
+      "criterio": "c5",
+      "comando": "pytest tests/harness/test_demo_tools.py::test_har06_pdf_deterministico_sem_dado_pessoal -q"
+    },
+    {
+      "criterio": "c6",
+      "comando": "pytest tests/harness/test_demo_tools.py::test_har06_previa_mostra_texto_anonimizado -q"
+    },
+    {
+      "criterio": "c7",
+      "comando": "pytest tests/harness/test_demo_tools.py::test_har06_placar_por_origem -q"
+    }
   ],
   "evidencia": null
 }
