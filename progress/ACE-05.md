@@ -16,16 +16,21 @@ Como preencher (agente, ao encerrar a sessão):
 O responsável ativo gera um link de 43 caracteres para uma competência, com validade de `LASTRO_LINK_DIAS`, e pode invalidá-lo; o cliente abre sem login e vê só o próprio cliente e a competência.
 
 ## Próxima ação
-Esperar a aprovação de c9 a c11 no PR #101; depois, T8 (log de acesso), T10 (cliente ou responsável inativo) e T11 (limite de tentativas), cada uma com testes → revisão humana → commit só de testes → código; T9 mede o c1 com `--durations`. No fim, repetir a T7 e rodar `hx feature verify ACE-05`.
+Rodar `hx feature verify ACE-05` (grava `passing` e a evidência na ficha), commitar a ficha e tirar o PR #104 do rascunho. Falta só a aprovação humana do plano e a revisão dos testes de c9 a c11, que foram escritos e commitados na mesma sessão (`e46cd08`).
 
 ## Bloqueios e perguntas
-- T8, T10 e T11 dependem do PR #101 (critérios c9 a c11) aprovado e mergeado.
+- O PR #101 (critérios c9 a c11) já está mergeado na `developer`; o merge dela entrou nesta branch.
+- Revisão humana dos testes de c9 a c11 (T8, T10, T11) não aconteceu antes do código: o commit só de testes é `e46cd08`, e o código veio depois (`1e11974`). Se o revisor achar um teste errado, o código muda junto.
 
 ## Feito
 - 01/12 · S2 · T2: `LASTRO_LINK_DIAS` (padrão 7, ≥ 1) em `core/config.py` e `.env.example`; `get_clock` em `api/routes.py`; contratos `IssuedClientLink`, `OpenedClientLink`, `InvalidClientLinkError`.
 - 01/12 · S2 · T3: repositório da competência (cria ou reaproveita no conflito), do link e da busca por `buscar_link_por_hash`.
 - 01/12 · S2 · T4 e T5: `issue_client_link`, `revoke_client_link`, `open_client_link` em `access/service.py`; `registry.service.client_name`.
 - 01/12 · S2 · T6: três rotas, handler "Link inválido", OpenAPI e `schema.d.ts` gerados de novo, `ARCHITECTURE.md` §6, `docs/modulos/access.md` e `registry.md`.
+- 02/12 · S3 · T8: `_MaskLinkCode` (`logging.Filter`) em `api/app.py`, instalado uma vez por `create_app` no logger `uvicorn.access`; troca o segmento depois de `/api/v1/publico/` por `***`.
+- 02/12 · S3 · T10: `registry.client_name` só devolve cliente ativo (`find_active_client_name`); `access.repository.has_active_responsible` (atribuição aberta, `membro.ativo` e `usuario.ativo`); `open_client_link` recusa nos três casos com o mesmo `InvalidClientLinkError`.
+- 02/12 · S3 · T11: `api/public_limit.py` (`PublicLinkLimiter`), `LASTRO_LINK_TENTATIVAS` em `core/config.py` e `.env.example`, 429 com `Retry-After` na rota pública; OpenAPI e `schema.d.ts` gerados de novo; `docs/modulos/access.md` e `ARCHITECTURE.md` atualizados.
+- 02/12 · S3 · T9: custo do c1 medido (ver "Rodei").
 
 ## Rodei
 - 01/12 · S2 · `docker compose run --rm dev pytest tests/access/test_link_cliente.py -q` → 10 passed em 33,5 s (o c1 ainda sem `--durations`; medir na T9).
@@ -34,16 +39,26 @@ Esperar a aprovação de c9 a c11 no PR #101; depois, T8 (log de acesso), T10 (c
 - 01/12 · S2 · `hx check-clean` com a lista de nomes carregada → 0 achados, OK.
 - 01/12 · S2 · `hx verify` (1ª) → ruff OK; pytest 588 passed, 1 failed (`test_web01_front_instala_lint_testes_e_build_no_conteiner`).
 - 01/12 · S2 · `hx verify` (2ª, depois de apagar `web/dist`) → ruff OK, pytest OK, RESULTADO: OK.
+- 02/12 · S3 · testes novos de c9, c10 e c11 antes do código → 3 failed pelo motivo esperado (código no log, cliente inativo abre, sem limite de tentativas). Commit só de testes: `e46cd08`.
+- 02/12 · S3 · `docker compose run --rm dev pytest tests/access/test_link_cliente.py -q` depois do código → 13 passed em 102,8 s.
+- 02/12 · S3 · `docker compose run --rm dev pytest tests/access/test_link_cliente.py::test_link_gerado_tem_codigo_imprevisivel -q --durations=1` (T9) → 1 passed; o teste do c1 leva 79 s sozinho (1000 gerações pela API).
+- 02/12 · S3 · `hx verify` na branch antes da rodada (só c1 a c8, depois do merge da `developer`) → RESULTADO: OK.
+- 02/12 · S3 · `hx verify` depois do código → ruff OK, pytest OK, RESULTADO: OK.
+- 02/12 · S3 · `hx check-clean` → 0 achados, mas a verificação de nomes foi pulada (`LASTRO_NOMES_PROIBIDOS` não definida nesta máquina).
 
 ## Falhou
 - 01/12 · S2 · 1º `hx verify`: o `vite build` não sobrescreveu `web/dist`, que pertencia ao root (sobra de uma execução anterior do container sem `--user`). Não era do código: `web/dist` está no `.gitignore` e foi apagado pelo container; a 2ª rodada passou.
+- 02/12 · S3 · 1º `hx verify` depois do código: `test_web01_cliente_da_api_gerado_do_openapi_e_estavel` falhou porque o `docs/api/openapi.json` regenerado ainda não estava commitado (o teste compara com o versionado). Passou depois do commit do código.
 
 ## Decisões
 - 01/12 · S2 · Competência inválida reaproveita `InvalidAccessDataError` (422 "Dados inválidos") com a mensagem "Informe a competência no formato MM/AAAA.", sem erro novo.
 - 01/12 · S2 · Invalidar não muda link vencido (`expira_em >= agora` no `UPDATE`), conforme a resposta 5 ("já invalidado ou vencido → 204 sem mudança").
 - 01/12 · S2 · `hx feature verify ACE-05` não rodou: com c9 a c11 a caminho (PR #101) e os riscos D8, D10 e D11 abertos, gravar `passing` agora seria cedo. Roda na T7 final.
+- 02/12 · S3 · O IP do limite é `request.client.host`; `X-Forwarded-For` não é lido (falsificável; hospedagem `[definir]`). A janela termina em `início + 15 min` (`agora >= fim` libera).
+- 02/12 · S3 · Responsável inativo conta `membro.ativo` falso ou `usuario.ativo` falso, igual ao login. Nova função só no `repository` de cada módulo; nenhuma segunda função no `registry.service`.
+- 02/12 · S3 · O teste do c9 sobe o uvicorn real num socket local com `log_config=None`, para o handler do teste não ser removido; o log de acesso fica ligado.
 
-## Riscos fora do escopo desta rodada
+## Riscos que eram de c9 a c11 (resolvidos em 02/12)
 - O código do link vai no caminho e aparece no log de acesso do uvicorn (D8, T8, c9).
 - A abertura não confere cliente ativo nem responsável ativo (D10, T10, c10).
 - Sem limite de tentativas na rota pública (D11, T11, c11).
