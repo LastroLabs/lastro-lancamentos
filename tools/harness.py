@@ -1495,6 +1495,185 @@ def cmd_fixtures_build(args: argparse.Namespace, raiz: Path) -> int:
     return 0
 
 
+# ---------------------------------------------------------------------------
+# HAR-06: `hx demo` (setup, pdf, preview, score), com a lógica em tools/demo.py
+# ---------------------------------------------------------------------------
+
+PDF_DA_DEMO = Path(PASTA_FIXTURES) / "demo" / "EMP-1-01.pdf"
+CLIENTE_DA_DEMO = "EMP-1"
+
+
+def _modulos_da_demo():
+    """tools/demo.py e o gerador, carregados só dentro de `hx demo` (como no fixtures build)."""
+    import demo
+    import fixtures_sinteticas as gerador
+
+    return demo, gerador
+
+
+def _cadastro_em_memoria(gerador) -> dict:
+    """O cadastro.json da semente padrão, gerado em memória (não depende de fixtures/)."""
+    return json.loads(gerador.gerar_arquivos(gerador.SEMENTE_PADRAO)["cadastro.json"])
+
+
+def _api_fora_do_ar(base: str) -> HarnessErro:
+    return HarnessErro(
+        erro=f"A API não respondeu em {base}",
+        motivo="nenhuma resposta HTTP nesse endereço (API parada, porta errada ou Docker desligado)",
+        correcao="rode docker compose up -d --wait e tente de novo (ou ajuste LASTRO_DEMO_API)",
+    )
+
+
+def _responsavel(cadastro: dict, cliente: str) -> tuple[str, str]:
+    for escritorio in cadastro["escritorios"]:
+        for item in escritorio["clientes"]:
+            if item["id"] == cliente:
+                return item["responsavel"], item["nome"]
+    raise HarnessErro(
+        erro=f"o cliente {cliente} não está no cadastro sintético",
+        motivo="--cliente precisa ser um id do cadastro.json (EMP-1, EMP-2, EMP-9)",
+        correcao=f"rode de novo com --cliente {CLIENTE_DA_DEMO}",
+    )
+
+
+def _gabarito_da_demo(raiz: Path, args: argparse.Namespace) -> Path:
+    caminho = (
+        Path(args.gabarito)
+        if args.gabarito
+        else (Path(PASTA_FIXTURES) / "gabaritos" / f"{args.cliente}-01.json")
+    )
+    if not (raiz / caminho).is_file():
+        raise HarnessErro(
+            erro=f"gabarito não encontrado: {caminho.as_posix()}",
+            motivo=f"{PASTA_FIXTURES}/ não foi gerada ou o caminho está errado",
+            correcao="rode hx fixtures build e tente de novo",
+        )
+    return caminho
+
+
+def cmd_demo_setup(args: argparse.Namespace, raiz: Path) -> int:
+    """Monta o cadastro da demo numa API no ar, só pelas rotas (c3, c4)."""
+    demo, gerador = _modulos_da_demo()
+    api = demo.UrllibApi(os.environ.get(demo.VARIAVEL_API, demo.API_PADRAO))
+    try:
+        return demo.comando_setup(
+            os.environ,
+            api,
+            _cadastro_em_memoria(gerador),
+            gerador.cnpjs_dos_clientes(gerador.SEMENTE_PADRAO),
+            demo.criar_escritorio_no_docker,
+        )
+    except demo.ApiIndisponivel as falha:
+        raise _api_fora_do_ar(falha.base) from None
+    except FileNotFoundError:  # docker fora do PATH, no comando que cria o escritório
+        raise _erro_docker() from None
+
+
+def cmd_demo_pdf(args: argparse.Namespace, raiz: Path) -> int:
+    """Grava o PDF sintético que mostra a recusa ("Ainda não lemos PDF...") (c5)."""
+    demo, _ = _modulos_da_demo()
+    _exigir_pasta_fixtures(raiz / PASTA_FIXTURES)
+    demo.escrever_pdf(raiz / PDF_DA_DEMO)
+    print(f"PDF de demonstração gravado em {PDF_DA_DEMO.as_posix()} (sem dado real).")
+    return 0
+
+
+def cmd_demo_preview(args: argparse.Namespace, raiz: Path) -> int:
+    """Mostra as descrições do gabarito como a IA as recebe, rodando no container (c6)."""
+    _, gerador = _modulos_da_demo()
+    _responsavel(_cadastro_em_memoria(gerador), args.cliente)
+    gabarito = _gabarito_da_demo(raiz, args)
+    cadastro = Path(PASTA_FIXTURES) / "cadastro.json"
+    if not (raiz / cadastro).is_file():
+        raise HarnessErro(
+            erro=f"{cadastro.as_posix()} não encontrado",
+            motivo=f"{PASTA_FIXTURES}/ não foi gerada",
+            correcao="rode hx fixtures build e tente de novo",
+        )
+    _exigir_docker(raiz)
+    comando = _comando_no_container([
+        "python", "tools/demo.py", "previa",
+        "--cadastro", cadastro.as_posix(),
+        "--gabarito", gabarito.as_posix(),
+        "--cliente", args.cliente,
+    ])  # fmt: skip
+    return subprocess.run(comando, cwd=raiz, check=False).returncode
+
+
+def cmd_demo_score(args: argparse.Namespace, raiz: Path) -> int:
+    """Compara o quadro da revisão (REV-01) com o gabarito, por origem (c7)."""
+    demo, gerador = _modulos_da_demo()
+    senha = os.environ.get(demo.VARIAVEL_SENHA, "")
+    if not senha:
+        print(demo.MSG_SEM_SENHA, file=sys.stderr)
+        return demo.SAIDA_USO
+    responsavel, nome = _responsavel(_cadastro_em_memoria(gerador), args.cliente)
+    gabarito = json.loads(
+        (raiz / _gabarito_da_demo(raiz, args)).read_text(encoding="utf-8")
+    )
+    api = demo.UrllibApi(os.environ.get(demo.VARIAVEL_API, demo.API_PADRAO))
+    try:
+        quadro = demo.ler_quadro(api, responsavel, senha, nome, args.competencia)
+    except demo.ApiIndisponivel as falha:
+        raise _api_fora_do_ar(falha.base) from None
+    except demo.DemoErro as falha:
+        print(falha.mensagem, file=sys.stderr)
+        return falha.codigo
+    print(demo.placar(quadro, gabarito))
+    return 0
+
+
+def _competencia(texto: str) -> str:
+    """MM/AAAA, como a rota do quadro da REV-01 espera."""
+    if not re.fullmatch(r"(0[1-9]|1[0-2])/\d{4}", texto):
+        raise argparse.ArgumentTypeError(
+            f"competência inválida: {texto!r} (use MM/AAAA, ex.: 10/2026)"
+        )
+    return texto
+
+
+def _adicionar_demo(sub) -> None:
+    p_demo = sub.add_parser(
+        "demo", help="material da demo (cadastro, PDF, prévia da IA e placar)"
+    )
+    sub_demo = p_demo.add_subparsers(dest="acao", required=True, metavar="<ação>")
+    p_setup = sub_demo.add_parser(
+        "setup",
+        help="monta o cadastro sintético numa API no ar, só pelas rotas (senha em LASTRO_DEMO_SENHA)",
+    )
+    p_setup.set_defaults(func=cmd_demo_setup)
+    p_pdf = sub_demo.add_parser(
+        "pdf", help=f"grava {PDF_DA_DEMO.as_posix()}, para mostrar a recusa"
+    )
+    p_pdf.set_defaults(func=cmd_demo_pdf)
+    for nome, ajuda, funcao in (
+        (
+            "preview",
+            "mostra as descrições como a IA as recebe (roda no container)",
+            cmd_demo_preview,
+        ),
+        (
+            "score",
+            "compara o quadro da revisão com o gabarito, por origem",
+            cmd_demo_score,
+        ),
+    ):
+        p_acao = sub_demo.add_parser(nome, help=ajuda)
+        p_acao.add_argument(
+            "--cliente", default=CLIENTE_DA_DEMO, help="id do cadastro (padrão: EMP-1)"
+        )
+        p_acao.add_argument(
+            "--gabarito",
+            default=None,
+            help="padrão: fixtures/gabaritos/<cliente>-01.json",
+        )
+        if nome == "score":
+            p_acao.add_argument(
+                "--competencia", type=_competencia, default="10/2026", help="MM/AAAA"
+            )
+        p_acao.set_defaults(func=funcao)
+
+
 def _criar_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="hx", description="Harness do Lastro.")
     sub = parser.add_subparsers(dest="comando", required=True, metavar="<comando>")
@@ -1563,6 +1742,7 @@ def _criar_parser() -> argparse.ArgumentParser:
         help=f"só confere se {PASTA_FIXTURES}/ está em dia com a semente; não grava nada",
     )
     p_fbuild.set_defaults(func=cmd_fixtures_build)
+    _adicionar_demo(sub)
     return parser
 
 
