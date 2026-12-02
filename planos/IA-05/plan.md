@@ -56,6 +56,12 @@ Mudanças na ficha: c7 ajustado e c9 a c12 acrescentados nesta branch (§5).
 - Na medição, anotar também as respostas inválidas. Regra: o modelo principal acerta ao menos 11 das 13 e responde "não sei" nas 4 da transitória. **Impacto:** T7, T8.
 - [x] confirmar (caio-nascime, 02/12)
 
+### D12 · Prompt v2, depois da medição
+- Medição de 02/12 com `gemini-3.5-flash-lite` e o v1: no EMP-1-01, 13/13 acertos, mas só 1/4 "não sei" na transitória. O `gemini-3.8-flash` fez 4/4, com cota de 20 pedidos por dia.
+- Duas regras no prompt: (a) escolher a conta só quando a descrição indicar a que se refere (o que foi pago ou recebido, ou o papel da outra parte), senão `null`, **sem** mandar PIX ou TED para `null` por padrão; (b) recebimento identificado como de cliente vai para clientes a receber, se estiver na lista. `PROMPT_VERSION` passa a `v2`, o que descarta o cache do v1.
+- Ficha: c2 deixa de citar "v1" e entra o c13. A regra (b) é contábil e foi pedida por caio-nascime; confirmar com o contador dos pilotos.
+- **Impacto:** T9; c2, c13. - [x] pedido por caio-nascime em 02/12 (chat; marcado pelo agente)
+
 ## 3. Resumo e abordagem
 Cria o adaptador real da porta `LLMClient` para APIs no formato da OpenAI (Gemini ou Groq), com prompt v1 versionado, uma nova tentativa, cache em disco só de códigos, `build_llm_client` ligado ao `create_app` e o script que mede o acerto dos provedores.
 1. T1: os 12 testes da ficha, com `httpx.MockTransport`, `sleep` falso e `caplog`; commit só de testes.

@@ -132,3 +132,15 @@
   - [ ] `.env` da máquina da demo com a chave e `LASTRO_LLM_TIMEOUT` em 30
   - [ ] Medir os modelos; registrar na D1 do `DECISIONS.md`: modelo, acertos, "não sei", respostas inválidas, tempo, nível de proteção e commit; principal só com ≥ 11/13 e 4/4; rodada com `ia: falha` não vale
   - [ ] Ensaio completo pelo sistema para encher o cache, com o mesmo extrato e o banco no estado da demo
+
+---
+
+## [ ] T9 · Prompt v2
+- **Critérios da ficha:** c2, c13
+- **Regra de negócio (em linguagem simples):** se a descrição só diz que o dinheiro saiu ou entrou e com quem, a IA responde "não sei"; recebimento identificado como de cliente vai para clientes a receber.
+- **Critérios de aceite:**
+  - [ ] Teste `test_ia05_prompt_v2_diz_quando_responder` commitado antes do código
+  - [ ] `PROMPT_VERSION = "v2"` e as duas frases no prompt de sistema; sem tratar PIX ou TED como `null` por padrão
+  - [ ] `docs/modulos/ai.md` atualizado; `hx verify` e `hx feature verify IA-05` verdes
+- **Arquivos:** `src/lastro/ai/prompt.py`, `tests/ai/test_ai_provider_adapter.py`, `docs/modulos/ai.md`
+- **Decisões relacionadas:** D12
