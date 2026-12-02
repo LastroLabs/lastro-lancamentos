@@ -1,18 +1,28 @@
 """Reads and writes of the identity tables used by sign-in and sessions (ACE-01, I-7).
 
-Only this file touches `usuario`, `membro`, `escritorio`, `sessao`, `convite` and
-`atribuicao` for the access module. Nothing here reads `usuario.credencial_hash`, except the
+Only this file touches `usuario`, `membro`, `escritorio`, `sessao`, `convite`, `atribuicao`,
+`competencia` and `link_cliente` for the access module. Nothing here reads `usuario.credencial_hash`, except the
 login lookup of sign-in (ACE-02, c2 and c10). The caller owns the transaction: nothing here commits.
 """
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from uuid import UUID, uuid4
 
 from sqlalchemy import func, insert, select, text, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from lastro.access.models import Assignment, Firm, Invitation, Member, Session, User
+from lastro.access.models import (
+    Assignment,
+    ClientLink,
+    Firm,
+    Invitation,
+    Member,
+    Period,
+    Session,
+    User,
+)
 from lastro.core.db import use_firm
 
 
@@ -243,6 +253,26 @@ async def find_open_assignments(
         )
     )
     return [(client_id, member_id) for client_id, member_id in rows]
+
+
+async def has_active_responsible(
+    db: AsyncSession, firm_id: UUID, client_id: UUID
+) -> bool:
+    """Whether the client has an open assignment to a member who is active, with an active user."""
+    found = await db.execute(
+        select(Assignment.id)
+        .join(Member, Member.id == Assignment.membro_id)
+        .join(User, User.id == Member.usuario_id)
+        .where(
+            Assignment.escritorio_id == firm_id,
+            Assignment.cliente_id == client_id,
+            Assignment.fim.is_(None),
+            Member.ativo,
+            User.ativo,
+        )
+        .limit(1)
+    )
+    return found.first() is not None
 
 
 @dataclass(frozen=True, slots=True)
@@ -485,3 +515,131 @@ async def insert_assignment(
             inicio=func.now(),
         )
     )
+
+
+@dataclass(frozen=True, slots=True)
+class ClientLinkLookup:
+    """What `buscar_link_por_hash` says about a link that was not invalidated (ACE-05, D6).
+
+    An expired link is returned too: the caller compares `expires_at` with the app clock.
+    """
+
+    firm_id: UUID
+    link_id: UUID
+    client_id: UUID
+    period_id: UUID
+    expires_at: datetime
+
+
+async def get_or_create_period(
+    db: AsyncSession, firm_id: UUID, client_id: UUID, month: date
+) -> UUID:
+    """Id of the period of the client for `month` (day 1), created if missing (ACE-05/Q1).
+
+    If the unique index of client and month already has the row, even one another request
+    wrote meanwhile, the existing id is returned, without error.
+    """
+    created = (
+        await db.execute(
+            pg_insert(Period)
+            .values(escritorio_id=firm_id, cliente_id=client_id, mes=month)
+            .on_conflict_do_nothing(index_elements=["escritorio_id", "cliente_id", "mes"])
+            .returning(Period.id)
+        )
+    ).scalar_one_or_none()
+    if created is not None:
+        return created
+    return (
+        await db.execute(
+            select(Period.id).where(
+                Period.escritorio_id == firm_id,
+                Period.cliente_id == client_id,
+                Period.mes == month,
+            )
+        )
+    ).scalar_one()
+
+
+async def insert_client_link(
+    db: AsyncSession,
+    firm_id: UUID,
+    client_id: UUID,
+    period_id: UUID,
+    token_hash: str,
+    created_by: UUID,
+    created_at: datetime,
+    expires_at: datetime,
+) -> UUID:
+    """Store a client link with both dates from the app clock (plan D3); return its id."""
+    return (
+        await db.execute(
+            insert(ClientLink)
+            .values(
+                escritorio_id=firm_id,
+                cliente_id=client_id,
+                competencia_id=period_id,
+                hash_token=token_hash,
+                criado_por=created_by,
+                criado_em=created_at,
+                expira_em=expires_at,
+            )
+            .returning(ClientLink.id)
+        )
+    ).scalar_one()
+
+
+async def client_link_exists(
+    db: AsyncSession, firm_id: UUID, client_id: UUID, link_id: UUID
+) -> bool:
+    """Whether the client of the firm has a link with this id, in any state. Reads the id."""
+    found = await db.execute(
+        select(ClientLink.id).where(
+            ClientLink.escritorio_id == firm_id,
+            ClientLink.cliente_id == client_id,
+            ClientLink.id == link_id,
+        )
+    )
+    return found.first() is not None
+
+
+async def revoke_client_link(
+    db: AsyncSession, firm_id: UUID, client_id: UUID, link_id: UUID, now: datetime
+) -> None:
+    """Invalidate the link at `now` if it is still valid; invalidated or expired: no change."""
+    await db.execute(
+        update(ClientLink)
+        .where(
+            ClientLink.escritorio_id == firm_id,
+            ClientLink.cliente_id == client_id,
+            ClientLink.id == link_id,
+            ClientLink.revogado_em.is_(None),
+            ClientLink.expira_em >= now,
+        )
+        .values(revogado_em=now)
+    )
+
+
+async def find_client_link(db: AsyncSession, token_hash: str) -> ClientLinkLookup | None:
+    """The link with this code hash, found only by the database function (NUC-03/R3)."""
+    found = (
+        await db.execute(
+            text("SELECT * FROM public.buscar_link_por_hash(:token_hash)"),
+            {"token_hash": token_hash},
+        )
+    ).one_or_none()
+    return None if found is None else ClientLinkLookup(*found)
+
+
+async def find_period_month(
+    db: AsyncSession, firm_id: UUID, client_id: UUID, period_id: UUID
+) -> date | None:
+    """Month (day 1) of the period with these ids, or None."""
+    return (
+        await db.execute(
+            select(Period.mes).where(
+                Period.escritorio_id == firm_id,
+                Period.cliente_id == client_id,
+                Period.id == period_id,
+            )
+        )
+    ).scalar_one_or_none()

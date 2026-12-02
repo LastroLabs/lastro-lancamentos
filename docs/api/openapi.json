@@ -270,6 +270,50 @@
         "title": "ClientDetailResponse",
         "type": "object"
       },
+      "ClientLinkRequest": {
+        "description": "Period of the link, as \"MM/AAAA\"; the format is checked by the access module after\nthe access rule (P-09 (5)), so the user gets the message of the plan.",
+        "properties": {
+          "period": {
+            "title": "Period",
+            "type": "string"
+          }
+        },
+        "required": [
+          "period"
+        ],
+        "title": "ClientLinkRequest",
+        "type": "object"
+      },
+      "ClientLinkResponse": {
+        "description": "Link just created: the only time its code is shown (plan ACE-05, answer 6).",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "period": {
+            "title": "Period",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "period",
+          "expires_at"
+        ],
+        "title": "ClientLinkResponse",
+        "type": "object"
+      },
       "ClientListItem": {
         "description": "Client in the list: primary data and active responsible, nothing else (ACE-03, c6).\n\nNever the firm id, accounts, chart, transitory account, partners, links or statements\n(P-09). The detail and the registration keep `ClientResponse` (plan ACE-03, D1).",
         "properties": {
@@ -454,6 +498,31 @@
           "message"
         ],
         "title": "MessageResponse",
+        "type": "object"
+      },
+      "OpenedLinkResponse": {
+        "description": "What the client sees from a valid link: never the CNPJ or any id (ACE-05, c8).",
+        "properties": {
+          "client_name": {
+            "title": "Client Name",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "period": {
+            "title": "Period",
+            "type": "string"
+          }
+        },
+        "required": [
+          "client_name",
+          "period",
+          "expires_at"
+        ],
+        "title": "OpenedLinkResponse",
         "type": "object"
       },
       "PartnerRequest": {
@@ -1521,6 +1590,158 @@
         "summary": "Update Bank Account"
       }
     },
+    "/api/v1/clients/{client_id}/links": {
+      "post": {
+        "description": "Create a link for the client to send one period; the code comes back once\n(ACE-05, c1, c2, c4, c5, c6).",
+        "operationId": "issue_client_link_api_v1_clients__client_id__links_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "title": "Client Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientLinkResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Issue Client Link"
+      }
+    },
+    "/api/v1/clients/{client_id}/links/{link_id}": {
+      "delete": {
+        "description": "Invalidate a link of the client; 204 also when it was already invalidated or expired\n(ACE-05, c3 to c6).",
+        "operationId": "revoke_client_link_api_v1_clients__client_id__links__link_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "title": "Client Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "link_id",
+            "required": true,
+            "schema": {
+              "title": "Link Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Revoke Client Link"
+      }
+    },
     "/api/v1/clients/{client_id}/partners": {
       "get": {
         "description": "List active partners of one client (CAD-07, c1, c3, c4, c5; P-01, P-09).",
@@ -1749,6 +1970,66 @@
           }
         },
         "summary": "Accept Invitation"
+      }
+    },
+    "/api/v1/publico/{code}": {
+      "get": {
+        "description": "Open a client link without a session: only its client and period (ACE-05, c2, c3,\nc7, c8). Query string and body are ignored.\n\nAn IP with too many refused links is paused with 429 before the database is read (c11);\na valid link never counts as a refusal.",
+        "operationId": "open_client_link_api_v1_publico__code__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "title": "Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenedLinkResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Open Client Link"
       }
     },
     "/api/v1/session": {

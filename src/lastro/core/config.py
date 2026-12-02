@@ -18,6 +18,10 @@ class Settings(BaseSettings):
             (`MIGRATIONS_DATABASE_URL`). Optional for the API process.
         invitation_hours: how long an accountant invitation is valid, in hours
             (`LASTRO_CONVITE_HORAS`, default 48, at least 1; ACE-02, plan D3).
+        link_days: how long a client link is valid, in days (`LASTRO_LINK_DIAS`, default 7,
+            at least 1; D-06, `DECISIONS.md` ACE-05/Q2).
+        link_attempts: refused links of one IP in 15 minutes that pause it on the public route
+            (`LASTRO_LINK_TENTATIVAS`, default 20, at least 1; ACE-05, plan D11).
     """
 
     model_config = SettingsConfigDict(extra="ignore", frozen=True, populate_by_name=True)
@@ -26,6 +30,8 @@ class Settings(BaseSettings):
     database_url: str = Field(repr=False)
     migrations_database_url: str | None = Field(default=None, repr=False)
     invitation_hours: int = Field(default=48, ge=1, validation_alias="LASTRO_CONVITE_HORAS")
+    link_days: int = Field(default=7, ge=1, validation_alias="LASTRO_LINK_DIAS")
+    link_attempts: int = Field(default=20, ge=1, validation_alias="LASTRO_LINK_TENTATIVAS")
 
 
 def get_settings() -> Settings:

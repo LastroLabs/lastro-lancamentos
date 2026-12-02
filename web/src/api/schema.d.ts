@@ -168,6 +168,48 @@ export interface paths {
         patch: operations["update_bank_account_api_v1_clients__client_id__bank_accounts__account_id__patch"];
         trace?: never;
     };
+    "/api/v1/clients/{client_id}/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Issue Client Link
+         * @description Create a link for the client to send one period; the code comes back once
+         *     (ACE-05, c1, c2, c4, c5, c6).
+         */
+        post: operations["issue_client_link_api_v1_clients__client_id__links_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clients/{client_id}/links/{link_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Revoke Client Link
+         * @description Invalidate a link of the client; 204 also when it was already invalidated or expired
+         *     (ACE-05, c3 to c6).
+         */
+        delete: operations["revoke_client_link_api_v1_clients__client_id__links__link_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/clients/{client_id}/partners": {
         parameters: {
             query?: never;
@@ -227,6 +269,30 @@ export interface paths {
          * @description Create the accountant's password from the invitation, without a session (ACE-02, c2, c3, c11).
          */
         post: operations["accept_invitation_api_v1_invitations_accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/publico/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Open Client Link
+         * @description Open a client link without a session: only its client and period (ACE-05, c2, c3,
+         *     c7, c8). Query string and body are ignored.
+         *
+         *     An IP with too many refused links is paused with 429 before the database is read (c11);
+         *     a valid link never counts as a refusal.
+         */
+        get: operations["open_client_link_api_v1_publico__code__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -366,6 +432,32 @@ export interface components {
             partners: components["schemas"]["PartnerResponse"][];
         };
         /**
+         * ClientLinkRequest
+         * @description Period of the link, as "MM/AAAA"; the format is checked by the access module after
+         *     the access rule (P-09 (5)), so the user gets the message of the plan.
+         */
+        ClientLinkRequest: {
+            /** Period */
+            period: string;
+        };
+        /**
+         * ClientLinkResponse
+         * @description Link just created: the only time its code is shown (plan ACE-05, answer 6).
+         */
+        ClientLinkResponse: {
+            /** Code */
+            code: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Id */
+            id: string;
+            /** Period */
+            period: string;
+        };
+        /**
          * ClientListItem
          * @description Client in the list: primary data and active responsible, nothing else (ACE-03, c6).
          *
@@ -463,6 +555,21 @@ export interface components {
         MessageResponse: {
             /** Message */
             message: string;
+        };
+        /**
+         * OpenedLinkResponse
+         * @description What the client sees from a valid link: never the CNPJ or any id (ACE-05, c8).
+         */
+        OpenedLinkResponse: {
+            /** Client Name */
+            client_name: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Period */
+            period: string;
         };
         /**
          * PartnerRequest
@@ -1271,6 +1378,125 @@ export interface operations {
             };
         };
     };
+    issue_client_link_api_v1_clients__client_id__links_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClientLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientLinkResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    revoke_client_link_api_v1_clients__client_id__links__link_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: string;
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_partners_api_v1_clients__client_id__partners_get: {
         parameters: {
             query?: never;
@@ -1453,6 +1679,55 @@ export interface operations {
             };
             /** @description Unprocessable Content */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    open_client_link_api_v1_publico__code__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenedLinkResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

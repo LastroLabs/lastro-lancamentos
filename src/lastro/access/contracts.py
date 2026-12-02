@@ -1,11 +1,11 @@
-"""Contracts of the access module: who is signed in and why signing in failed (ACE-01).
+"""Contracts of the access module: sessions (ACE-01), invitations (ACE-02), client links (ACE-05).
 
 The role uses `lastro.core.contracts.Role`, the same values as the access rule of NUC-02,
 so later features build a `Membership` straight from a `SignedInMember`.
 """
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from enum import StrEnum
 
 from lastro.core.contracts import Role
@@ -175,3 +175,46 @@ class ResponsibleNotFoundError(Exception):
 
 class ClientAlreadyAssignedError(Exception):
     """The client already has an active responsible; changing it is ACE-04."""
+
+
+@dataclass(frozen=True, slots=True)
+class IssuedClientLink:
+    """Client link just created: the only time its code is shown (ACE-05, plan D4).
+
+    Contract in version 0, like the rest of ACE-05.
+
+    Attributes:
+        link_id: id of the link; the responsible uses it to invalidate the link.
+        code: random code of the link; the database keeps only its SHA-256.
+        period: first day of the month of the period the link is for.
+        expires_at: when the link stops being accepted, by the app clock.
+    """
+
+    link_id: str
+    code: str
+    period: date
+    expires_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class OpenedClientLink:
+    """What the client sees when opening a valid link, without signing in (ACE-05, c8).
+
+    Only the client and the period of the link; never the CNPJ or any id.
+
+    Attributes:
+        client_name: name of the client of the link.
+        period: first day of the month of the period of the link.
+        expires_at: when the link stops being accepted.
+    """
+
+    client_name: str
+    period: date
+    expires_at: datetime
+
+
+class InvalidClientLinkError(Exception):
+    """Unknown, invalidated or expired client link (ACE-05, c3).
+
+    One error for all three, so the refusal never tells which one it was.
+    """
