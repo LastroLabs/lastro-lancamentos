@@ -16,7 +16,7 @@ Como preencher (agente, ao encerrar a sessão):
 O contador (ou o chefe atribuído a si) carrega o plano de contas do cliente em TXT de 78 colunas e o consulta. Cada carga publica nova versão, sem apagar o histórico, e remapeia ou limpa as contas de configuração e bancárias do cliente (P-11).
 
 ## Próxima ação
-Aguardar a nova rubrica do PR #105. Em seguida, CAD-06.
+Aguardar a nova rubrica do PR #105 e responder se houver ajuste; alguém com `LASTRO_NOMES_PROIBIDOS` definida roda `hx check-clean` para marcar a caixa do PR. Em seguida, CAD-06.
 
 ## Bloqueios e perguntas
 - (nenhum)
@@ -27,6 +27,7 @@ Aguardar a nova rubrica do PR #105. Em seguida, CAD-06.
 - 02/12 · S2 · este arquivo preenchido (a revisão apontou os marcadores do modelo, Documentação 0).
 - 02/12 · S3 · 2ª rubrica do PR #105: teste da ordem 401/404/403 antes do erro de multipart e do limite do corpo em `tests/registry/test_plano_de_contas_ordem.py`, commit só de testes `b70bf19`.
 - 02/12 · S3 · rota sem `File()`: recebe `Request`; `read_data` faz o parsing com `MultiPartParser` só depois do `_own_client`, sobre stream limitado a `MAX_CHART_BYTES` + 64 KiB; `CHART_TOO_LARGE_MESSAGE` no `registry`; corpo no OpenAPI via `openapi_extra`; `openapi.json` e `schema.d.ts` regenerados; `registry.md`, `ARCHITECTURE.md` §6 e plano (D7) atualizados (commit `734c184`).
+- 02/12 · S3 · D7 e exceção à regra 3 aprovadas por caio-nascime (commit `f4acdbd`); push da branch e comentário de resposta à 2ª rubrica no PR #105.
 
 ## Rodei
 - 02/12 · S1 · `hx feature verify CAD-05` → c1 a c7 ok, `passing`, no commit `302fa63`
@@ -39,6 +40,7 @@ Aguardar a nova rubrica do PR #105. Em seguida, CAD-06.
 - 02/12 · S3 · `hx verify` (com os não rastreados guardados em `git stash -u`) → ruff OK, pytest OK
 - 02/12 · S3 · `hx feature verify CAD-05` → c1 a c7 ok, no commit `734c184`
 - 02/12 · S3 · `hx check-clean` → 0 achados (verificação de nomes pulada: `LASTRO_NOMES_PROIBIDOS` não definida)
+- 02/12 · S3 · `git push` → `e4e0a9f..f4acdbd`; `gh pr comment 105` → comentário publicado
 
 ## Falhou
 - 02/12 · S2 · `hx verify` na primeira tentativa: imagem `dev` antiga, sem `python-multipart`; resolvido com `docker compose build dev` (previsto no plano, T2).
