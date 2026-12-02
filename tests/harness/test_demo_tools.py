@@ -27,7 +27,7 @@ import demo  # tools/demo.py, imported from tools/ like harness
 import fixtures_sinteticas
 import harness
 
-PASSWORD_VARIABLE = "LASTRO_DEMO_SENHA"
+ACCESS_VARIABLE = "LASTRO_DEMO_SENHA"
 API_PREFIX = "/api/v1"
 MSG_NO_PASSWORD = "Defina a senha da demo na variável LASTRO_DEMO_SENHA."
 MSG_READY = "O ambiente já está pronto. Nada foi alterado."
@@ -208,7 +208,7 @@ def test_har06_setup_monta_cadastro_pela_api_e_para_no_erro(
     registry = _registry(synthetic_fixtures_dir)
     cnpjs = fixtures_sinteticas.cnpjs_dos_clientes(1)
     password = secrets.token_urlsafe(16)
-    environment = {PASSWORD_VARIABLE: password}
+    environment = {ACCESS_VARIABLE: password}
 
     with (
         database_templates.cloned("head") as database,
@@ -261,7 +261,7 @@ def test_har06_senha_so_por_variavel_e_nunca_impressa(
 ):
     registry = _registry(synthetic_fixtures_dir)
     cnpjs = fixtures_sinteticas.cnpjs_dos_clientes(1)
-    monkeypatch.delenv(PASSWORD_VARIABLE, raising=False)
+    monkeypatch.delenv(ACCESS_VARIABLE, raising=False)
     unused: list[list[str]] = []
 
     missing = demo.comando_setup(
@@ -277,7 +277,7 @@ def test_har06_senha_so_por_variavel_e_nunca_impressa(
     assert unused == []
 
     password = secrets.token_urlsafe(16)
-    monkeypatch.setenv(PASSWORD_VARIABLE, password)
+    monkeypatch.setenv(ACCESS_VARIABLE, password)
     commands: list[list[str]] = []
     with _test_client(empty_database) as client:
         code = demo.comando_setup(
