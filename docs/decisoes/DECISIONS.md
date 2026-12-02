@@ -37,7 +37,7 @@ D-01 e D-08 continuam pendentes.
 | ID | Data | Status | Decisão | Motivo | Fichas afetadas |
 |---|---|---|---|---|---|
 | PROC-01 | 2026-11-18 | aprovada | Branch da verdade = `developer` (base das branches `feat/*`). | Alinha com o `hx feature start`. | todas |
-| PROC-02 | 2026-11-18 | aprovada | Identidade = `HX_USUARIO` = handle do GitHub (o mesmo de `responsavel`). | Um só identificador entre ficha, harness e GitHub. | todas |
+| PROC-02 | 2026-11-18 | aprovada | Identidade = `HX_USUARIO` = handle do GitHub (o mesmo de `responsavel`). | Um só identificador entre ficha, harness e GitHub. Desde 02/12/2026 (§15, H7) o `hx feature start` não recusa mais quem não é o `responsavel`: grava quem iniciou como novo responsável. | todas |
 | PROC-03 | 2026-11-18 | aprovada | Onda = semana, de 1 a 4. | Planejamento até 07/12. | todas |
 | PROC-04 | 2026-11-18 | aprovada | `verificacao` lista 100% dos testes da ficha. | A evidência do `hx feature verify` cobre a ficha inteira. | todas |
 

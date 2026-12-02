@@ -33,7 +33,7 @@ Requisito com **[definir]** só fica pronto quando o valor for definido, ou quan
 | F6 | O `responsavel` (handle do GitHub) está gravado na ficha, que está mesclada na `developer` | Líder | Planejar (B) |
 | F7 | Foi lida em voz alta no planejamento e ninguém apontou critério errado | Time todo | Planejar (B) |
 
-Sem o item F6, o `hx feature start` recusa a ficha: ele compara `HX_USUARIO` com o `responsavel`. Também recusa se alguma ficha de `depende_de` não estiver `passing`.
+No modo intenso, o `hx feature start` não exige que `HX_USUARIO` seja o `responsavel`: quem inicia vira o responsável. Ele recusa se alguma ficha de `depende_de` não estiver `passing`.
 
 ## DoD: feito
 

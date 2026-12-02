@@ -270,6 +270,41 @@
         "title": "ClientDetailResponse",
         "type": "object"
       },
+      "ClientListItem": {
+        "description": "Client in the list: primary data and active responsible, nothing else (ACE-03, c6).\n\nNever the firm id, accounts, chart, transitory account, partners, links or statements\n(P-09). The detail and the registration keep `ClientResponse` (plan ACE-03, D1).",
+        "properties": {
+          "cnpj": {
+            "title": "Cnpj",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "responsible": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResponsibleResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "cnpj",
+          "responsible"
+        ],
+        "title": "ClientListItem",
+        "type": "object"
+      },
       "ClientRequest": {
         "description": "Name and CNPJ typed by the manager. Emptiness and format are checked by the registry,\nso the user gets the message of the ficha, not a validation text in English.",
         "properties": {
@@ -909,7 +944,7 @@
     },
     "/api/v1/clients": {
       "get": {
-        "description": "Clients of the firm that the member may see (CAD-03, c1, c3; P-09).",
+        "description": "Clients the member may see, each with its active responsible (CAD-03; ACE-03; P-09).\n\nThe manager gets the whole firm; an accountant, only their portfolio (D-07).",
         "operationId": "list_clients_api_v1_clients_get",
         "responses": {
           "200": {
@@ -917,7 +952,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/ClientResponse"
+                    "$ref": "#/components/schemas/ClientListItem"
                   },
                   "title": "Response List Clients Api V1 Clients Get",
                   "type": "array"

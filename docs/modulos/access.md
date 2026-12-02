@@ -221,3 +221,24 @@ Aceite: ordem convite e usuário → tamanho da senha → `UPDATE convite ... WH
 não atualiza nada e recebe a recusa do convite. O convite é achado só por
 `buscar_convite_por_hash`. Contratos novos (versão 0): `TeamMember`, `IssuedInvitation`,
 `Responsible`, `PersonStatus` e os erros em `access/contracts.py`; `registry.service.client_exists`.
+
+## Carteira (ACE-03)
+
+`GET /api/v1/clients` devolve, para os dois papéis, só os clientes que a regra da P-09 deixa ver
+(o filtro é o da CAD-03): o chefe vê o escritório inteiro; o contador, só a própria carteira
+(D-07). Cada item tem **exatamente** `id`, `name`, `cnpj` e `responsible`:
+
+```json
+{"id": "…", "name": "EMPRESA TESTE 1", "cnpj": "…", "responsible": {"id": "<membro>", "name": "Contador Teste A", "username": "contador_a"}}
+```
+
+- `responsible` é `null` quando o cliente não tem atribuição aberta ou quando o membro dela foi
+  inativado (plano ACE-03, pergunta 2; mesmo critério de `GET /clients/{id}/assignment`).
+- `POST /clients` e `GET /clients/{id}` não ganham `responsible` (plano ACE-03, D1): o cadastro segue com `{id, name, cnpj}` e o detalhe é da CAD-03 (e da CAD-07, que acrescenta `partners`).
+- Abrir um cliente segue a P-09: 404 igual para outra carteira, outro escritório e inexistente;
+  403 "Atribua este cliente a você para fazer isso." para o chefe que não é o responsável.
+
+**Contrato novo (versão 0):** `lastro.access.service.responsibles_of(db, firm_id, client_ids) ->
+dict[str, Responsible | None]`. Faz duas consultas para a lista inteira (atribuições abertas e
+pessoas ativas do escritório) e lê `usuario` só por colunas (NUC-03/R4, ACE-03/A1). A ACE-04
+pode reaproveitá-la na lista depois da troca de responsável.
