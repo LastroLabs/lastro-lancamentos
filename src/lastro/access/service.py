@@ -228,6 +228,38 @@ async def responsible_member_ids(
     return {client_id: responsible.get(client_id) for client_id in client_ids}
 
 
+async def responsibles_of(
+    db: AsyncSession, firm_id: str, client_ids: Sequence[str]
+) -> dict[str, Responsible | None]:
+    """Active responsible of each client, with name and login (ACE-03, c6 and c8).
+
+    Two queries for the whole list: the open assignments and the active people of the firm.
+    `usuario` is read by columns only (NUC-03/R4, ACE-03/A1). Nothing is written.
+
+    Args:
+        db: database session, in the name of the firm.
+        firm_id: firm of the session; people of other firms are never returned.
+        client_ids: ids of the clients already allowed by the access rule.
+
+    Returns:
+        For every given id, the responsible, or None when the client has no open
+        assignment or its member is no longer active (plan ACE-03, question 2).
+    """
+    if not client_ids:
+        return {}
+    member_ids = await responsible_member_ids(db, firm_id, client_ids)
+    people = {
+        str(person.member_id): Responsible(
+            str(person.member_id), person.name, person.username
+        )
+        for person in await repository.list_people(db, UUID(firm_id))
+    }
+    return {
+        client_id: None if member_id is None else people.get(member_id)
+        for client_id, member_id in member_ids.items()
+    }
+
+
 async def register_accountant(
     db: AsyncSession, membership: Membership, name: str, username: str, valid_for: timedelta
 ) -> IssuedInvitation:
