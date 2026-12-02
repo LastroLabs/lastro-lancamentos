@@ -1,6 +1,6 @@
 # Plan — ACE-05 · Gerar link do cliente com validade e permitir invalidar
 
-**Status:** aprovado — riscos em resolução nesta branch (camposs04, 01/12/2026). D1 a D11 confirmadas. Testes de c9 a c11 (T8, T10, T11) só depois da aprovação dos critérios no [PR #101](https://github.com/LastroLabs/lastro-lancamentos/pull/101).
+**Status:** aprovado — riscos em resolução nesta branch (camposs04, 01/12/2026). D1 a D11 confirmadas; D12 confirmada em 02/12/2026. Testes de c9 a c11 (T8, T10, T11) só depois da aprovação dos critérios no [PR #101](https://github.com/LastroLabs/lastro-lancamentos/pull/101).
 **Branch:** feat/ACE-05-gerar-link-do-cliente-com-validade-e-per · **Data:** 01/12/2026 · **Responsável:** camposs04
 **Tasks:** planos/ACE-05/tasks.md
 
@@ -56,7 +56,7 @@ Mudanças sugeridas na ficha (o humano aplica em PR): no c3, citar o título da 
 - **Limitações conhecidas:** vale só dentro de um processo (vários workers ou réplicas multiplicam o limite; reiniciar zera). Atrás de proxy, todos chegam com o IP do proxy e um atacante bloqueia todos; `X-Forwarded-For` não é lido até a hospedagem ser decidida (é falsificável). Contra o código de 256 bits o limite é defesa extra, não a principal.
 - **Impacto:** T11; critério c11; `src/lastro/api/public_limit.py` (arquivo novo em `api/`), `api/routes.py`, `core/config.py`, `.env.example`.
 
-### D12 · Memória do limitador: varredura 1x por minuto e teto de 10.000 IPs — escolhida pelo agente em 02/12, a pedido de camposs04 (revisão do PR #104, comentário 1); [ ] confirmar
+### D12 · Memória do limitador: varredura 1x por minuto e teto de 10.000 IPs — [x] confirmada (camposs04, 02/12/2026; proposta pelo agente na revisão do PR #104, comentário 1)
 - **Antes:** sem teto. `_forget_old` reconstruía o dicionário a cada chamada (O(n) por requisição no event loop), e quem troca de IP a cada tentativa o fazia crescer por 15 minutos.
 - **Varredura:** `_forget_old` só reconstrói o dicionário se passou 1 minuto (`SWEEP_EVERY`) da última. Entre duas varreduras, `seconds_paused` e `register_refusal` conferem a janela do próprio IP. Substitui a frase "Entradas vencidas são apagadas a cada chamada" da D11; o resto da D11 não muda.
 - **Alternativas para o teto** (`MAX_TRACKED_IPS = 10_000`): A) cheio, um IP novo não é contado; quem já está guardado mantém a contagem · B) descartar o IP tocado há mais tempo (sugestão do comentário): pode liberar um IP pausado antes da hora · C) descartar o mais antigo que ainda não está pausado: varre o dicionário quando está cheio · D) cheio, tratar todo IP novo como pausado: bloqueia clientes legítimos.
@@ -86,6 +86,7 @@ Ordem: T1 testes c1–c8 → revisão → commit só de testes → T2 a T7. Risc
 - 01/12 · 7: responsável atribuído com `membro.ativo = false` → a abertura recusa com o mesmo corpo do c3 (camposs04; D10, c10).
 - 01/12 · 8: os testes dos riscos entram na ficha como critérios novos c9 (log, T8), c10 (cliente inativo ou sem responsável ativo, T10) e c11 (limite de tentativas, T11), com as verificações deles. Opção A (critérios e `verificacao` no mesmo PR), escolhida entre A, B (ligar a c3) e C (testes fora da ficha), porque só mudar `verificacao` quebraria a validação das fichas na CI. [PR #101](https://github.com/LastroLabs/lastro-lancamentos/pull/101), contra a `developer`, aguarda aprovação do texto (camposs04).
 - 01/12 · D8 a D11 confirmadas. D11: 20 recusas por janela fixa de 15 minutos, por IP; 429 com título "Muitas tentativas" e o texto da alternativa B (camposs04).
+- 02/12 · D12 confirmada: varredura no máximo 1x por minuto e teto de 10.000 IPs; cheio, recusas de IP novo não são contadas até uma varredura abrir espaço, e o IP pausado nunca é liberado antes da hora. Comportamento fora dos critérios c1 a c11, aceito como proteção de memória (camposs04, revisão do PR #104).
 - 01/12 · Resposta 6 confirmada: a resposta de gerar o link mantém `id` e `period`; só sai o `link_path` (camposs04). · 18/11 · D-06, P-01, P-09. · 26/11 · NUC-03/R3.
 
 ## 6. Avaliação da ficha
@@ -109,5 +110,6 @@ Ordem: T1 testes c1–c8 → revisão → commit só de testes → T2 a T7. Risc
 - [x] Perguntas BLOQUEANTES respondidas (1 e 2) e registradas em `DECISIONS.md` §10 (01/12)
 - [x] Decisões D1 a D7 confirmadas (camposs04, 01/12)
 - [x] Decisões D8 a D11 confirmadas; perguntas 7 e 8 respondidas (camposs04, 01/12)
+- [x] Decisão D12 confirmada (camposs04, 02/12)
 - [ ] Critérios c9 a c11 aprovados e [PR #101](https://github.com/LastroLabs/lastro-lancamentos/pull/101) mergeado na `developer`
 - [x] Plan e tasks revisados por camposs04 em 01/12 (itens 1 a 6)
