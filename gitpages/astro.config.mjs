@@ -7,6 +7,8 @@ import starlightThemeRapidePlugin from "starlight-theme-rapide";
 export default defineConfig({
 	site: "https://lastrolabs.github.io",
 	base: "/lastro-lancamentos/",
+	// Starlight 0.43 now follows Astro's default ("attribute"); keep the old CSS specificity.
+	scopedStyleStrategy: "where",
 	markdown:{
 		gfm:true,
 	},
