@@ -8,7 +8,7 @@
   "prioridade": "must",
   "onda": 2,
   "essencial": false,
-  "estado": "not_started",
+  "estado": "passing",
   "responsavel": "marrathomaz",
   "depende_de": [
     "CAD-02",
@@ -107,5 +107,45 @@
       "comando": "pytest tests/registry/test_plano_de_contas.py::test_plano_chefe_nao_atribuido_403_e_atribuido_carrega -q"
     }
   ],
-  "evidencia": null
+  "evidencia": {
+    "verificado_em": "2026-12-02T15:02:08Z",
+    "commit": "027667780358",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/registry/test_plano_de_contas.py::test_plano_do_gabarito_carregado_com_reduzido_tipo_e_hierarquia -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/registry/test_plano_de_contas.py::test_carga_informa_linha_tolerada_e_aceita_demais -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/registry/test_plano_de_contas.py::test_arquivo_recusado_nao_muda_plano_atual -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/registry/test_plano_de_contas.py::test_plano_isolado_por_cliente_carteira_e_escritorio -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c5",
+        "comando": "pytest tests/registry/test_plano_de_contas.py::test_nova_carga_substitui_plano_anterior -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c6",
+        "comando": "pytest tests/registry/test_plano_de_contas.py::test_nova_carga_mantem_ou_limpa_contas_de_configuracao -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c7",
+        "comando": "pytest tests/registry/test_plano_de_contas.py::test_plano_chefe_nao_atribuido_403_e_atribuido_carrega -q",
+        "resultado": "ok"
+      }
+    ]
+  }
 }

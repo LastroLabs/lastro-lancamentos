@@ -1,4 +1,4 @@
-"""Contracts of the registry module (CAD-01, CAD-02, CAD-03, CAD-07).
+"""Contracts of the registry module (CAD-01, CAD-02, CAD-03, CAD-04, CAD-05, CAD-07).
 
 Immutable data exchanged between `registry.service` and the modules that consume
 registry domain operations (such as client and partner registration, chart of
@@ -188,3 +188,47 @@ class ChartOfAccountsResult:
     errors: tuple[str, ...]
     warnings: tuple[str, ...]
     refusal: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class ChartLoadSummary:
+    """Outcome of publishing a client's chart of accounts from a TXT file (CAD-05).
+
+    Contract in version 0 (plan CAD-05, D5). The firm id is never part of it.
+
+    Attributes:
+        previous_count: number of accounts in the previous current chart, or 0
+            when the client had none.
+        current_count: number of accounts stored in the new published chart.
+        errors: plain-Portuguese messages of tolerated lines left out of the load.
+        warnings: plain-Portuguese warnings that did not block the load.
+    """
+
+    previous_count: int
+    current_count: int
+    errors: tuple[str, ...]
+    warnings: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class LedgerAccountSummary:
+    """Account in a client's current chart of accounts (CAD-05).
+
+    Contract in version 0 (plan CAD-05, D5). The firm id is never part of it.
+
+    Attributes:
+        account_id: id of the account.
+        reduced_code: 7-digit code assigned by the accounting program, or `None`.
+        classification: digits-only classification code (`conta_contabil.codigo`).
+        name: account name without surrounding spaces.
+        kind: `"S"` (synthetic group) or `"A"` (analytic, receives entries).
+        parent_classification: classification of the parent account in the same
+            chart, or `None` for top-level accounts.
+    """
+
+    account_id: str
+    reduced_code: str | None
+    classification: str
+    name: str
+    kind: Literal["S", "A"]
+    parent_classification: str | None
