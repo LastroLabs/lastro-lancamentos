@@ -16,10 +16,10 @@ Como preencher (agente, ao encerrar a sessão):
 O contador (ou o chefe atribuído a si) carrega o plano de contas do cliente em TXT de 78 colunas e o consulta. Cada carga publica nova versão, sem apagar o histórico, e remapeia ou limpa as contas de configuração e bancárias do cliente (P-11).
 
 ## Próxima ação
-Responsável confirmar a D7 do plano e a exceção à regra 3 (`tests/registry/test_plano_de_contas_ordem.py`); depois, push e nova rubrica no PR #105. Em seguida, CAD-06.
+Aguardar a nova rubrica do PR #105. Em seguida, CAD-06.
 
 ## Bloqueios e perguntas
-- D7 do plano e o teste extra fora da `verificacao` esperam a confirmação do responsável (regra 3; precedente na `CAD-04`).
+- (nenhum)
 
 ## Feito
 - 02/12 · S1 · `POST` e `GET /api/v1/clients/{client_id}/chart-of-accounts`, serviço, repositório e contratos v0 no `registry`, `python-multipart` em `pyproject.toml` e `uv.lock`, OpenAPI e `schema.d.ts` regenerados, docs atualizadas (commit `302fa63`).
@@ -48,7 +48,7 @@ Responsável confirmar a D7 do plano e a exceção à regra 3 (`tests/registry/t
 ## Decisões
 - 02/12 · S1 · ver `planos/CAD-05/plan.md` (D1 a D5).
 - 02/12 · S2 · `read_data` por parâmetro (e não checar o acesso na rota) porque o `api/` não consulta o `registry` fora do serviço; mantém 401 → 404/403 → leitura do TXT → 422, como a D2 do plano diz.
-- 02/12 · S3 · D7 do plano (a confirmar): rota lê o corpo por `Request` depois do acesso, com limite no recebimento; margem de 64 KiB é técnica (enquadramento multipart). Corpo grande → 422 com a mesma mensagem do leitor; multipart malformado → 422 de arquivo ausente. `max_body_size` sozinho não corrigia a ordem.
+- 02/12 · S3 · D7 do plano (aprovada por caio-nascime em 02/12, com a exceção à regra 3 do teste extra): rota lê o corpo por `Request` depois do acesso, com limite no recebimento; margem de 64 KiB é técnica (enquadramento multipart). Corpo grande → 422 com a mesma mensagem do leitor; multipart malformado → 422 de arquivo ausente. `max_body_size` sozinho não corrigia a ordem.
 
 ## Fim de sessão
 - [x] `hx verify` verde, ou a falha está descrita em "Falhou"

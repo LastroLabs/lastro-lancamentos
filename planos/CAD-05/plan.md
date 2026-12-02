@@ -62,7 +62,7 @@ Cada uma precisa de confirmação humana.
 - **Escolhida:** A — **motivo:** é a única que corrige ordem e limite sem mexer nas outras rotas. Os 64 KiB são margem técnica para o enquadramento multipart de uma parte (boundary e cabeçalhos), não regra de negócio. Corpo acima do limite (declarado no `Content-Length` ou recebido) recebe 422 com a mesma mensagem que o leitor dá a arquivo acima de `MAX_CHART_BYTES` (`CHART_TOO_LARGE_MESSAGE`). Multipart malformado ou sem a parte `file` recebe 422 "Envie o plano de contas em arquivo .txt.". No OpenAPI, o corpo é o mesmo (`file` binário opcional); só some o componente `Body_load_chart_of_accounts_...`, de nome gerado e sem uso no `web/`.
 - **Teste:** `tests/registry/test_plano_de_contas_ordem.py`, arquivo à parte, fora da `verificacao` da ficha, commitado antes do ajuste (`b70bf19`) e falhando nele (400 em vez de 401). **Exceção à regra 3** pedida na rubrica, como o teste de corrida da `CAD-04`; precisa da confirmação do responsável.
 - **Impacto:** `api/routes.py`, `registry/service.py`, `openapi.json`, `schema.d.ts`, `registry.md`, `ARCHITECTURE.md` §6.
-- [ ] confirmar
+- [x] confirmar (D7 e exceção à regra 3 aprovadas por caio-nascime em 02/12)
 
 ## 3. Resumo e abordagem
 O responsável ativo pelo cliente (contador ou chefe atribuído) envia o plano de contas em TXT de 78 colunas e consulta o plano atual; cada nova carga valida com o leitor da `CAD-02`, cria uma nova versão publicada sem apagar a anterior e remapeia (ou limpa) as contas configuradas no cliente e nas contas bancárias numa única transação.
