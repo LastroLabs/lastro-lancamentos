@@ -12,6 +12,8 @@ dependencies = [
     "psycopg[binary]>=3.3",
     "pydantic>=2.12",
     "pydantic-settings>=2.12",
+    # CAD-05, plan D1: multipart/form-data uploads (UploadFile) in FastAPI (Apache-2.0).
+    "python-multipart>=0.0.20",
     # IA-01, plan D7: preservation lists of the anonymization (src/lastro/ai/).
     "pyyaml>=6.0",
     "sqlalchemy[asyncio]>=2.0.44",

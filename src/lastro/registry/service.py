@@ -1,15 +1,18 @@
-"""Public interface of the registry module (CAD-01, CAD-02, CAD-03, CAD-07).
+"""Public interface of the registry module (CAD-01, CAD-02, CAD-03, CAD-04, CAD-05, CAD-07).
 
-CNPJ validation and chart-of-accounts reading are pure functions. Client and partner
-operations take the database session and the `Membership` of the session (built by `api/`
-from the signed-in member); reads and writes scoped to a client also take a function that
-finds the active responsible member of each client. This module never imports `access`
-(plan CAD-03, D3; plan CAD-07, D1). Access follows `lastro.core.service` (NUC-02, P-09).
+CNPJ validation and chart-of-accounts reading are pure functions. Client, partner, bank
+account and chart-of-accounts operations take the database session and the `Membership` of
+the session (built by `api/` from the signed-in member); reads and writes scoped to a client
+also take a function that finds the active responsible member of each client. This module
+never imports `access` (plan CAD-03, D3; plan CAD-07, D1; plan CAD-05, D5). Access follows
+`lastro.core.service` (NUC-02, P-09).
 """
 
 import unicodedata
 from collections.abc import Awaitable, Callable, Sequence
+from datetime import UTC, datetime
 from pathlib import Path
+from typing import Literal, cast
 from uuid import UUID
 
 from sqlalchemy.exc import IntegrityError
@@ -25,10 +28,12 @@ from lastro.core.contracts import (
 from lastro.core.service import decide_access, filter_visible_clients
 from lastro.registry import bank_accounts, repository
 from lastro.registry.banks import bank_name
-from lastro.registry.chart_txt import _read_chart_of_accounts
+from lastro.registry.chart_txt import MAX_CHART_BYTES, _read_chart_of_accounts
 from lastro.registry.cnpj import _validate_cnpj
 from lastro.registry.contracts import (
     BankAccountSummary,
+    ChartAccountEntry,
+    ChartLoadSummary,
     ChartOfAccountsResult,
     ClientDetail,
     ClientNotAssignedError,
@@ -39,9 +44,27 @@ from lastro.registry.contracts import (
     DuplicateNicknameError,
     InvalidBankAccountDataError,
     InvalidClientDataError,
+    LedgerAccountSummary,
     ManagerOnlyError,
     PartnerSummary,
 )
+
+__all__ = [
+    "MAX_CHART_BYTES",
+    "add_bank_account",
+    "client_exists",
+    "get_client",
+    "list_bank_accounts",
+    "list_chart_of_accounts",
+    "list_clients",
+    "list_partners",
+    "load_chart_of_accounts",
+    "read_chart_of_accounts",
+    "register_client",
+    "register_partner",
+    "update_bank_account",
+    "validate_cnpj",
+]
 
 NAME_MAX_LENGTH = 255
 EMPTY_NAME_MESSAGE = "Informe o nome do cliente."
@@ -52,6 +75,7 @@ EMPTY_PARTNER_NAME_MESSAGE = "Informe o nome do sócio."
 LONG_PARTNER_NAME_MESSAGE = (
     f"O nome do sócio deve ter no máximo {NAME_MAX_LENGTH} caracteres."
 )
+MISSING_CHART_FILE_MESSAGE = "Envie o plano de contas em arquivo .txt."
 
 # (db, firm_id, client_ids) -> {client_id: active responsible member_id or None}
 FindResponsibles = Callable[
@@ -476,6 +500,175 @@ async def update_bank_account(
             parsed_account, current.bank, nickname, current.currency, first, last
         )
     )
+
+
+async def load_chart_of_accounts(
+    db: AsyncSession,
+    membership: Membership,
+    client_id: str,
+    find_responsibles: FindResponsibles,
+    data: bytes | None,
+) -> ChartLoadSummary:
+    """Validate and publish a new chart of accounts for the member's client (CAD-05).
+
+    Order: access (404, 403) -> file presence and TXT validation (422, without writing) ->
+    atomic replacement keeping version history and remapping configured analytic accounts.
+
+    Args:
+        db: database session; committed only when the new chart is stored.
+        membership: membership of the session.
+        client_id: id from the address.
+        find_responsibles: finds the active responsible member of each client.
+        data: raw bytes read from the uploaded TXT file, or `None` when omitted.
+
+    Returns:
+        Summary with counts before and after the load, tolerated errors and warnings.
+
+    Raises:
+        ClientNotFoundError: missing, malformed, other portfolio or other firm (P-01).
+        ClientNotAssignedError: manager of the same firm who is not the responsible (P-09).
+        InvalidClientDataError: missing file or TXT refused by `read_chart_of_accounts`.
+    """
+    firm_id, parsed_client = await _own_client(
+        db, membership, client_id, find_responsibles
+    )
+    if data is None:
+        raise InvalidClientDataError(MISSING_CHART_FILE_MESSAGE)
+    result = read_chart_of_accounts(data)
+    if result.refusal is not None:
+        raise InvalidClientDataError(result.refusal)
+
+    try:
+        previous_count = await _persist_chart(
+            db,
+            firm_id,
+            parsed_client,
+            UUID(membership.member_id),
+            result.accounts,
+        )
+        await db.commit()
+    except BaseException:
+        await db.rollback()
+        raise
+    return ChartLoadSummary(
+        previous_count=previous_count,
+        current_count=len(result.accounts),
+        errors=result.errors,
+        warnings=result.warnings,
+    )
+
+
+async def list_chart_of_accounts(
+    db: AsyncSession,
+    membership: Membership,
+    client_id: str,
+    find_responsibles: FindResponsibles,
+) -> list[LedgerAccountSummary]:
+    """Accounts of the client's current chart ordered by classification (CAD-05).
+
+    Args:
+        db: database session; nothing is written.
+        membership: membership of the session.
+        client_id: id from the address.
+        find_responsibles: finds the active responsible member of each client.
+
+    Returns:
+        Current chart accounts ordered by `codigo`, or `[]` when the client has no chart.
+
+    Raises:
+        ClientNotFoundError: missing, malformed, other portfolio or other firm (P-01).
+        ClientNotAssignedError: manager of the same firm who is not the responsible (P-09).
+    """
+    firm_id, parsed_client = await _own_client(
+        db, membership, client_id, find_responsibles
+    )
+    rows = await repository.list_current_chart_accounts(db, firm_id, parsed_client)
+    code_by_id = {row.account_id: row.classification for row in rows}
+    return [
+        LedgerAccountSummary(
+            account_id=str(row.account_id),
+            reduced_code=row.reduced_code,
+            classification=row.classification,
+            name=row.name,
+            kind=cast(Literal["S", "A"], row.kind),
+            parent_classification=(
+                code_by_id.get(row.parent_id) if row.parent_id is not None else None
+            ),
+        )
+        for row in rows
+    ]
+
+
+async def _persist_chart(
+    db: AsyncSession,
+    firm_id: UUID,
+    client_id: UUID,
+    imported_by: UUID,
+    accounts: tuple[ChartAccountEntry, ...],
+) -> int:
+    """Lock the client, publish the new chart version and remap configured accounts (D3)."""
+    await repository.lock_client(db, firm_id, client_id)
+    config = await repository.get_client_chart_config(db, firm_id, client_id)
+    previous_count = (
+        0
+        if config.current_chart_id is None
+        else await repository.count_chart_accounts(
+            db, firm_id, client_id, config.current_chart_id
+        )
+    )
+    version = await repository.next_chart_version(db, firm_id, client_id)
+    config_ids = [
+        account_id
+        for account_id in (
+            config.transitory_id,
+            config.partner_in_id,
+            config.partner_out_id,
+        )
+        if account_id is not None
+    ]
+    old_config_codes = await repository.find_account_classifications(
+        db, firm_id, client_id, config_ids
+    )
+    bank_links = await repository.list_bank_account_classifications(
+        db, firm_id, client_id
+    )
+
+    if config.current_chart_id is not None:
+        await repository.mark_chart_replaced(
+            db, firm_id, client_id, config.current_chart_id
+        )
+    new_chart_id = await repository.insert_published_chart(
+        db, firm_id, client_id, version, imported_by, datetime.now(UTC)
+    )
+    analytic_ids = await repository.insert_ledger_accounts(
+        db, firm_id, client_id, new_chart_id, accounts
+    )
+    await repository.update_client_chart_config(
+        db,
+        firm_id,
+        client_id,
+        new_chart_id,
+        _remap_account(config.transitory_id, old_config_codes, analytic_ids),
+        _remap_account(config.partner_in_id, old_config_codes, analytic_ids),
+        _remap_account(config.partner_out_id, old_config_codes, analytic_ids),
+    )
+    for bank_account_id, old_code in bank_links:
+        await repository.update_bank_account_ledger(
+            db, firm_id, client_id, bank_account_id, analytic_ids.get(old_code)
+        )
+    return previous_count
+
+
+def _remap_account(
+    old_id: UUID | None,
+    old_codes: dict[UUID, str],
+    analytic_ids: dict[str, UUID],
+) -> UUID | None:
+    """Resolve an old configured account id to the new chart's analytic account, or `None`."""
+    if old_id is None:
+        return None
+    old_code = old_codes.get(old_id)
+    return None if old_code is None else analytic_ids.get(old_code)
 
 
 def _check_nickname_free(

@@ -246,13 +246,35 @@ Medido nos dois planos reais (294 contas, 77 S e 217 A): um erro na raiz `1` der
 - **O reduzido mais a classificação formam uma sequência de 8 a 27 dígitos** (`00071921101`). Com 11 ou 14 dígitos, o `check-clean` a trata como candidata a CPF ou CNPJ. Fixture e exemplo escritos precisam passar no `check-clean`.
 - **Limitações registradas (fora do MVP):** não confere se a conta superior tem o comprimento do nível anterior da máscara; o formato foi confirmado com uma contadora e dois planos.
 
-## Carga do plano (CAD-05)
+## Carga do plano (CAD-05, versão 0)
 
-A rota recebe o arquivo, chama `read_chart_of_accounts` e grava numa transação só. Regras que a ficha não diz, mas o banco exige (conferidas na simulação de 26/11 com RLS, como `lastro_app`):
+Decisões em `planos/CAD-05/plan.md`. Não há migração: usa `plano_contas`, `conta_contabil`, `cliente` e `conta_bancaria` (`DB-02`, `DB-04`) com RLS da `NUC-03`. A rota recebe o arquivo via `multipart/form-data` (`python-multipart`, limite de leitura `MAX_CHART_BYTES + 1`), valida acesso antes do corpo (`P-09`), chama `read_chart_of_accounts` e grava numa transação só.
 
-1. **Recusa não grava nada.** Com `refusal` preenchido, 422 antes de abrir a transação; o plano atual e a configuração não mudam.
-2. **Versão nova.** `plano_contas` com `versao = max + 1` e `situacao = 'publicado'`; o anterior passa a `'substituido'` e **continua no banco** (P-11 substitui o plano atual, não apaga o histórico).
-3. **Contas.** `codigo` = classificação, `codigo_reduzido`, `nome`, `tipo` e `pai_id` resolvido por `parent_classification`. Gerar os ids na aplicação e **inserir em ordem crescente de comprimento da classificação**: com `executemany`, uma filha antes da conta pai dá `ForeignKeyViolation` (`fk_conta_contabil_pai`, não adiável).
-4. **Troca do plano atual e remapeamento no mesmo `UPDATE`.** `plano_atual_id` passa ao plano novo e cada conta de configuração (`conta_transitoria_id`, `conta_entrada_socio_id`, `conta_saida_socio_id`) passa à conta do plano novo com a mesma classificação, ou fica nula se ela não existir. Em `UPDATE`s separados, a FK com `plano_atual_id` recusa.
-5. **Conta bancária.** `conta_bancaria.conta_contabil_id`, se preenchido, também é remapeado pela classificação (a FK não exige o plano atual, mas apontar para o plano substituído é erro silencioso).
+### Serviço (`lastro.registry.service`)
+
+Ambas recebem `find_responsibles` (`access.service.responsible_member_ids`, passada pela `api/`) e aplicam `_own_client` antes de qualquer leitura ou validação (`404` para inexistente, id malformado, outra carteira ou outro escritório; `403` para chefe sem atribuição).
+
+| Função | O que faz | Erros |
+|---|---|---|
+| `load_chart_of_accounts(db, membership, client_id, find_responsibles, data) -> ChartLoadSummary` | Checa acesso; recusa arquivo ausente (`data is None`) ou `refusal` de `read_chart_of_accounts` sem tocar no banco; trava o cliente (`FOR UPDATE`), publica nova versão (`versao = max + 1`), marca a anterior como `substituido`, insere contas pais antes dos filhos e remapeia/limpa configuração e contas bancárias na mesma transação. Commit só no sucesso | `ClientNotFoundError`, `ClientNotAssignedError`, `InvalidClientDataError(message)` |
+| `list_chart_of_accounts(db, membership, client_id, find_responsibles) -> list[LedgerAccountSummary]` | Lista as contas do plano atual ordenadas por `conta_contabil.codigo`, com `parent_classification` resolvida pelo `pai_id` (`[]` quando `plano_atual_id` é nulo) | `ClientNotFoundError`, `ClientNotAssignedError` |
+
+Contratos (`lastro.registry.contracts`, versão 0, sem id do escritório):
+- `ChartLoadSummary`: `previous_count`, `current_count`, `errors: tuple[str, ...]`, `warnings: tuple[str, ...]`.
+- `LedgerAccountSummary`: `account_id`, `reduced_code`, `classification`, `name`, `kind` (`"S"` ou `"A"`), `parent_classification` (`str | None`).
+
+### Rotas (`lastro.api.routes`, sob `/api/v1`)
+
+| Rota | Sucesso | Recusas |
+|---|---|---|
+| `POST /clients/{client_id}/chart-of-accounts` (`multipart/form-data`, campo `file`) | 201, `{"previous_count", "current_count", "errors", "warnings"}` | 401 `"Entre para continuar."`; 403 `"Atribua este cliente a você para fazer isso."` (antes de validar arquivo); 404 `"Você não tem acesso a este cliente."` (corpo idêntico ao de cliente inexistente); 422 `"Envie o plano de contas em arquivo .txt."` ou a mensagem única de `refusal` do leitor |
+| `GET /clients/{client_id}/chart-of-accounts` | 200, lista de `{"id", "reduced_code", "classification", "name", "kind", "parent_classification"}` (`[]` sem plano) | 401, 403, 404 |
+
+### Regras de gravação (conferidas com RLS como `lastro_app`)
+
+1. **Recusa não grava nada.** Com arquivo ausente ou `refusal` preenchido, 422 antes de abrir escrita no banco; o plano atual e a configuração não mudam.
+2. **Versão nova.** `plano_contas` com `versao = max + 1` e `situacao = 'publicado'` (`importado_em = publicado_em = now()`); o anterior passa a `'substituido'` e **continua no banco** (P-11 substitui o plano atual, não apaga o histórico).
+3. **Contas.** `codigo` = classificação, `codigo_reduzido`, `nome`, `tipo` e `pai_id` resolvido por `parent_classification`. Gerar os ids (`uuid7()`) na aplicação e **inserir em ordem crescente de comprimento da classificação**: com `executemany`, uma filha antes da conta pai dá `ForeignKeyViolation` (`fk_conta_contabil_pai`, não adiável).
+4. **Troca do plano atual e remapeamento no mesmo `UPDATE`.** `plano_atual_id` passa ao plano novo e cada conta de configuração (`conta_transitoria_id`, `conta_entrada_socio_id`, `conta_saida_socio_id`) é remapeada apenas para conta analítica (`tipo = 'A'`) com a mesma classificação no plano novo; se sumir ou virar grupo (`'S'`), fica `NULL` (pergunta 3, coerente com `CAD-06` c7). Em `UPDATE`s separados, a FK com `plano_atual_id` recusa.
+5. **Conta bancária.** `conta_bancaria.conta_contabil_id`, se preenchido, segue a mesma regra na mesma transação: remapeado apenas para conta analítica (`tipo = 'A'`) com a mesma classificação no plano novo, ou `NULL` caso contrário.
 6. **Resposta.** Contagem antes e agora, `errors` e `warnings`.

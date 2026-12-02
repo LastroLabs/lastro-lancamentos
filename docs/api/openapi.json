@@ -238,6 +238,59 @@
         "title": "BankAccountResponse",
         "type": "object"
       },
+      "Body_load_chart_of_accounts_api_v1_clients__client_id__chart_of_accounts_post": {
+        "properties": {
+          "file": {
+            "anyOf": [
+              {
+                "contentMediaType": "application/octet-stream",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File"
+          }
+        },
+        "title": "Body_load_chart_of_accounts_api_v1_clients__client_id__chart_of_accounts_post",
+        "type": "object"
+      },
+      "ChartLoadResponse": {
+        "description": "Outcome of loading a client's chart of accounts from a TXT file (CAD-05).",
+        "properties": {
+          "current_count": {
+            "title": "Current Count",
+            "type": "integer"
+          },
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Errors",
+            "type": "array"
+          },
+          "previous_count": {
+            "title": "Previous Count",
+            "type": "integer"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "previous_count",
+          "current_count",
+          "errors",
+          "warnings"
+        ],
+        "title": "ChartLoadResponse",
+        "type": "object"
+      },
       "ClientDetailResponse": {
         "description": "Client sheet including its active partners (plan CAD-07, D5).",
         "properties": {
@@ -405,6 +458,63 @@
           "expires_at"
         ],
         "title": "InvitationResponse",
+        "type": "object"
+      },
+      "LedgerAccountResponse": {
+        "description": "Account in the client's current chart: never carries the firm id (CAD-05).",
+        "properties": {
+          "classification": {
+            "title": "Classification",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "S",
+              "A"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "parent_classification": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Classification"
+          },
+          "reduced_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reduced Code"
+          }
+        },
+        "required": [
+          "id",
+          "reduced_code",
+          "classification",
+          "name",
+          "kind",
+          "parent_classification"
+        ],
+        "title": "LedgerAccountResponse",
         "type": "object"
       },
       "MessageResponse": {
@@ -1484,6 +1594,157 @@
           }
         },
         "summary": "Update Bank Account"
+      }
+    },
+    "/api/v1/clients/{client_id}/chart-of-accounts": {
+      "get": {
+        "description": "List the accounts of the client's current chart of accounts (CAD-05).",
+        "operationId": "list_chart_of_accounts_api_v1_clients__client_id__chart_of_accounts_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "title": "Client Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LedgerAccountResponse"
+                  },
+                  "title": "Response List Chart Of Accounts Api V1 Clients  Client Id  Chart Of Accounts Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Chart Of Accounts"
+      },
+      "post": {
+        "description": "Load a new published chart of accounts from a fixed-width TXT file (CAD-05).",
+        "operationId": "load_chart_of_accounts_api_v1_clients__client_id__chart_of_accounts_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "title": "Client Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_load_chart_of_accounts_api_v1_clients__client_id__chart_of_accounts_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChartLoadResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Load Chart Of Accounts"
       }
     },
     "/api/v1/clients/{client_id}/partners": {

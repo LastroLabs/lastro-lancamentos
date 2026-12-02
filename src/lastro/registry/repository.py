@@ -1,17 +1,25 @@
-"""Reads and writes of the `cliente` and `socio` tables for the registry module (CAD-03, CAD-07, I-7).
+"""Reads and writes of the registry tables (`cliente`, `socio`, `conta_bancaria`, `plano_contas`, `conta_contabil`) (CAD-03, CAD-04, CAD-05, CAD-07, I-7).
 
 Every query takes the firm id of the session, never one from the request body. The caller
 owns the transaction: nothing here commits.
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from uuid import UUID, uuid7
 
-from sqlalchemy import insert, select, update
+from sqlalchemy import func, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from lastro.registry.models import BankAccount, Client, Partner
+from lastro.registry.contracts import ChartAccountEntry
+from lastro.registry.models import (
+    BankAccount,
+    ChartOfAccounts,
+    Client,
+    LedgerAccount,
+    Partner,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -219,4 +227,269 @@ async def update_bank_account(
         .values(
             apelido=nickname, cobertura_inicio=first_month, cobertura_fim=last_month
         )
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class ClientChartConfig:
+    """Current chart pointer and configured account ids of one client."""
+
+    current_chart_id: UUID | None
+    transitory_id: UUID | None
+    partner_in_id: UUID | None
+    partner_out_id: UUID | None
+
+
+@dataclass(frozen=True, slots=True)
+class LedgerAccountRow:
+    """Ledger account stored in one version of a client's chart."""
+
+    account_id: UUID
+    reduced_code: str | None
+    classification: str
+    name: str
+    kind: str
+    parent_id: UUID | None
+
+
+async def get_client_chart_config(
+    db: AsyncSession, firm_id: UUID, client_id: UUID
+) -> ClientChartConfig:
+    """Read the current chart and configured account ids of the client."""
+    row = (
+        await db.execute(
+            select(
+                Client.plano_atual_id,
+                Client.conta_transitoria_id,
+                Client.conta_entrada_socio_id,
+                Client.conta_saida_socio_id,
+            ).where(Client.escritorio_id == firm_id, Client.id == client_id)
+        )
+    ).one()
+    return ClientChartConfig(*row)
+
+
+async def list_current_chart_accounts(
+    db: AsyncSession, firm_id: UUID, client_id: UUID
+) -> list[LedgerAccountRow]:
+    """Accounts of the client's current chart ordered by classification, or `[]` if none."""
+    current_chart_id = (
+        await db.execute(
+            select(Client.plano_atual_id).where(
+                Client.escritorio_id == firm_id, Client.id == client_id
+            )
+        )
+    ).scalar_one_or_none()
+    if current_chart_id is None:
+        return []
+    rows = await db.execute(
+        select(
+            LedgerAccount.id,
+            LedgerAccount.codigo_reduzido,
+            LedgerAccount.codigo,
+            LedgerAccount.nome,
+            LedgerAccount.tipo,
+            LedgerAccount.pai_id,
+        )
+        .where(
+            LedgerAccount.escritorio_id == firm_id,
+            LedgerAccount.cliente_id == client_id,
+            LedgerAccount.plano_id == current_chart_id,
+        )
+        .order_by(LedgerAccount.codigo)
+    )
+    return [LedgerAccountRow(*row) for row in rows]
+
+
+async def count_chart_accounts(
+    db: AsyncSession, firm_id: UUID, client_id: UUID, chart_id: UUID
+) -> int:
+    """Number of ledger accounts belonging to one chart version of the client."""
+    total = (
+        await db.execute(
+            select(func.count())
+            .select_from(LedgerAccount)
+            .where(
+                LedgerAccount.escritorio_id == firm_id,
+                LedgerAccount.cliente_id == client_id,
+                LedgerAccount.plano_id == chart_id,
+            )
+        )
+    ).scalar_one()
+    return int(total)
+
+
+async def next_chart_version(db: AsyncSession, firm_id: UUID, client_id: UUID) -> int:
+    """Next positive version number for a client's chart (`max + 1`, starting at 1)."""
+    latest = (
+        await db.execute(
+            select(func.coalesce(func.max(ChartOfAccounts.versao), 0)).where(
+                ChartOfAccounts.escritorio_id == firm_id,
+                ChartOfAccounts.cliente_id == client_id,
+            )
+        )
+    ).scalar_one()
+    return int(latest) + 1
+
+
+async def mark_chart_replaced(
+    db: AsyncSession, firm_id: UUID, client_id: UUID, chart_id: UUID
+) -> None:
+    """Mark an existing chart version as `substituido` without deleting it (P-11)."""
+    await db.execute(
+        update(ChartOfAccounts)
+        .where(
+            ChartOfAccounts.escritorio_id == firm_id,
+            ChartOfAccounts.cliente_id == client_id,
+            ChartOfAccounts.id == chart_id,
+        )
+        .values(situacao="substituido")
+    )
+
+
+async def insert_published_chart(
+    db: AsyncSession,
+    firm_id: UUID,
+    client_id: UUID,
+    version: int,
+    imported_by: UUID,
+    published_at: datetime,
+) -> UUID:
+    """Insert a new published chart version and return its generated id, without committing."""
+    chart_id = uuid7()
+    await db.execute(
+        insert(ChartOfAccounts).values(
+            escritorio_id=firm_id,
+            cliente_id=client_id,
+            id=chart_id,
+            versao=version,
+            importado_por=imported_by,
+            importado_em=published_at,
+            publicado_em=published_at,
+            situacao="publicado",
+        )
+    )
+    return chart_id
+
+
+async def insert_ledger_accounts(
+    db: AsyncSession,
+    firm_id: UUID,
+    client_id: UUID,
+    chart_id: UUID,
+    accounts: Sequence[ChartAccountEntry],
+) -> dict[str, UUID]:
+    """Insert accounts ordered by classification length so parents precede children (D3).
+
+    Returns:
+        Mapping `{classification: account_id}` for analytic (`kind == "A"`) accounts only,
+        used to remap client configuration pointers and bank accounts (plan CAD-05, Q3).
+    """
+    ordered = sorted(accounts, key=lambda entry: len(entry.classification))
+    id_by_classification: dict[str, UUID] = {}
+    analytic_ids: dict[str, UUID] = {}
+    rows: list[dict[str, object]] = []
+    for entry in ordered:
+        account_id = uuid7()
+        id_by_classification[entry.classification] = account_id
+        if entry.kind == "A":
+            analytic_ids[entry.classification] = account_id
+        parent_id = (
+            None
+            if entry.parent_classification is None
+            else id_by_classification[entry.parent_classification]
+        )
+        rows.append(
+            {
+                "escritorio_id": firm_id,
+                "cliente_id": client_id,
+                "id": account_id,
+                "plano_id": chart_id,
+                "codigo": entry.classification,
+                "codigo_reduzido": entry.reduced_code,
+                "nome": entry.name,
+                "tipo": entry.kind,
+                "pai_id": parent_id,
+            }
+        )
+    if rows:
+        await db.execute(insert(LedgerAccount), rows)
+    return analytic_ids
+
+
+async def find_account_classifications(
+    db: AsyncSession, firm_id: UUID, client_id: UUID, account_ids: Sequence[UUID]
+) -> dict[UUID, str]:
+    """Return `{account_id: classification}` for the given account ids of the client."""
+    if not account_ids:
+        return {}
+    rows = await db.execute(
+        select(LedgerAccount.id, LedgerAccount.codigo).where(
+            LedgerAccount.escritorio_id == firm_id,
+            LedgerAccount.cliente_id == client_id,
+            LedgerAccount.id.in_(account_ids),
+        )
+    )
+    return {account_id: code for account_id, code in rows}
+
+
+async def list_bank_account_classifications(
+    db: AsyncSession, firm_id: UUID, client_id: UUID
+) -> list[tuple[UUID, str]]:
+    """Return `(bank_account_id, classification)` for every bank account linked to a ledger account."""
+    rows = await db.execute(
+        select(BankAccount.id, LedgerAccount.codigo)
+        .join(
+            LedgerAccount,
+            (LedgerAccount.escritorio_id == BankAccount.escritorio_id)
+            & (LedgerAccount.cliente_id == BankAccount.cliente_id)
+            & (LedgerAccount.id == BankAccount.conta_contabil_id),
+        )
+        .where(
+            BankAccount.escritorio_id == firm_id,
+            BankAccount.cliente_id == client_id,
+            BankAccount.conta_contabil_id.is_not(None),
+        )
+    )
+    return [(bank_account_id, code) for bank_account_id, code in rows]
+
+
+async def update_client_chart_config(
+    db: AsyncSession,
+    firm_id: UUID,
+    client_id: UUID,
+    chart_id: UUID,
+    transitory_id: UUID | None,
+    partner_in_id: UUID | None,
+    partner_out_id: UUID | None,
+) -> None:
+    """Switch `plano_atual_id` and remap all configured account pointers in a single UPDATE (D3)."""
+    await db.execute(
+        update(Client)
+        .where(Client.escritorio_id == firm_id, Client.id == client_id)
+        .values(
+            plano_atual_id=chart_id,
+            conta_transitoria_id=transitory_id,
+            conta_entrada_socio_id=partner_in_id,
+            conta_saida_socio_id=partner_out_id,
+        )
+    )
+
+
+async def update_bank_account_ledger(
+    db: AsyncSession,
+    firm_id: UUID,
+    client_id: UUID,
+    bank_account_id: UUID,
+    ledger_account_id: UUID | None,
+) -> None:
+    """Set or clear `conta_contabil_id` of one bank account without committing."""
+    await db.execute(
+        update(BankAccount)
+        .where(
+            BankAccount.escritorio_id == firm_id,
+            BankAccount.cliente_id == client_id,
+            BankAccount.id == bank_account_id,
+        )
+        .values(conta_contabil_id=ledger_account_id)
     )
