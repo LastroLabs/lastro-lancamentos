@@ -69,8 +69,8 @@
       "id": "c7",
       "descricao": "A chave nunca aparece em log, exceção ou repr",
       "exemplo": {
-        "entrada": "chave chave-de-teste-ia05; falha 401 do transporte falso; repr(cliente) e repr(settings)",
-        "saida": "o texto chave-de-teste-ia05 não aparece nos logs capturados, na mensagem da exceção nem nos dois repr"
+        "entrada": "chave chave-de-teste-ia05; falha 401 do transporte falso; uma resposta malformada; repr(cliente) e repr(settings)",
+        "saida": "o texto chave-de-teste-ia05 não aparece nos logs capturados, em str() da InvalidLLMResponseError de uma resposta malformada nem nos dois repr"
       }
     },
     {
@@ -79,6 +79,38 @@
       "exemplo": {
         "entrada": "tools/medir_ia.py com gabaritos/EMP-1-01.json e cadastro.json de synthetic_fixtures_dir e um transporte falso que responde a conta do gabarito nas 13 linhas acertáveis e null nas 4 da transitória",
         "saida": "'Enviadas 17 · Acertos 13/13 · Não sei nas linhas da transitória 4/4 · Tempo ...' e saída 0"
+      }
+    },
+    {
+      "id": "c9",
+      "descricao": "Resposta que aponta para a conta transitória vira 'não sei'",
+      "exemplo": {
+        "entrada": "LLMRequest com 2 entradas e as contas '4101 | Despesas bancárias' e '9999 | Transitória'; transporte falso que responde {\"respostas\":[\"9999\",\"4101\"]}",
+        "saida": "[None, '4101']; o corpo enviado continua com as duas contas e o prompt de sistema manda não escolher a conta transitória"
+      }
+    },
+    {
+      "id": "c10",
+      "descricao": "No 429 com Retry-After, a nova tentativa espera o tempo pedido, com teto de 30 s",
+      "exemplo": {
+        "entrada": "transporte falso que responde 429 e depois 200; três casos: Retry-After 7, Retry-After 600 e sem o cabeçalho; espera falsa",
+        "saida": "2 chamadas e a resposta do 200 nos três casos; espera de 7 s, 30 s e 2 s"
+      }
+    },
+    {
+      "id": "c11",
+      "descricao": "O JSON com texto em volta é lido; lista solta no meio de texto é recusada",
+      "exemplo": {
+        "entrada": "conteúdo 'Segue: {\"respostas\":[\"4103\",null,\"2101\"]} Fim.'; depois 'Linha [1]: não sei' para 3 entradas",
+        "saida": "['4103', None, '2101'] no primeiro; InvalidLLMResponseError no segundo"
+      }
+    },
+    {
+      "id": "c12",
+      "descricao": "O prompt diz que responder null é esperado",
+      "exemplo": {
+        "entrada": "build_messages de um LLMRequest com 3 entradas",
+        "saida": "a mensagem de sistema contém 'Responder null é normal e esperado: escolher a conta errada é pior que não responder.'"
       }
     }
   ],
@@ -114,6 +146,22 @@
     {
       "criterio": "c8",
       "comando": "pytest tests/ai/test_ai_medir.py::test_ia05_medicao_por_familia_com_transporte_falso -q"
+    },
+    {
+      "criterio": "c9",
+      "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_resposta_na_transitoria_vira_nao_sei -q"
+    },
+    {
+      "criterio": "c10",
+      "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_429_respeita_retry_after -q"
+    },
+    {
+      "criterio": "c11",
+      "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_json_no_meio_do_texto -q"
+    },
+    {
+      "criterio": "c12",
+      "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_prompt_diz_que_null_e_esperado -q"
     }
   ],
   "evidencia": null
