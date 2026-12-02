@@ -19,10 +19,10 @@
   "criterios": [
     {
       "id": "c1",
-      "descricao": "Telefone, fixo ou celular, com ou sem DDD, máscara ou +55, sai da descrição e vira [TELEFONE] (DECISIONS RF-SEG-03/A1)",
+      "descricao": "Telefone, fixo ou celular, sai da descrição e vira [TELEFONE] (DECISIONS RF-SEG-03/A1) quando tem a forma de telefone: DDD entre parênteses, +55 na frente, ou, sem DDD, 8 ou 9 dígitos com hífen antes dos 4 últimos (0000-0000 ou 00000-0000). É a forma que separa telefone de código de transação: dígitos sem parênteses, sem +55 e sem esse hífen não viram [TELEFONE] (ver c5), e onze dígitos soltos seguem como CPF pela IA-01 c1",
       "exemplo": {
-        "entrada": "descrições montadas pelo teste com números inventados: 'PIX ENVIADO (11) 90000-0000', 'RECARGA CELULAR +55 11 90000-0000', 'PAGTO +55 (11) 3000-0000' e 'TED (11) 3000-0000'",
-        "saida": "em cada uma: nenhuma sequência de dígitos do telefone original; '[TELEFONE]' no lugar; 'PIX ENVIADO', 'RECARGA CELULAR', 'PAGTO' e 'TED' iguais ao original (todas estão em 'operacao' de preservation_lists.yaml). Onze dígitos soltos, sem máscara nem +55, continuam sendo CPF pela IA-01 c1 e ficam fora deste critério"
+        "entrada": "descrições montadas pelo teste com números inventados: 'PIX ENVIADO (11) 90000-0000', 'RECARGA CELULAR +55 11 90000-0000', 'PAGTO +55 (11) 3000-0000', 'TED (11) 3000-0000', 'PIX ENVIADO 90000-0000' e 'PAGTO 3000-0000' (os dois últimos sem DDD)",
+        "saida": "em cada uma: nenhuma sequência de dígitos do telefone original; '[TELEFONE]' no lugar; 'PIX ENVIADO', 'RECARGA CELULAR', 'PAGTO' e 'TED' iguais ao original (todas estão em 'operacao' de preservation_lists.yaml)"
       }
     },
     {
@@ -53,8 +53,8 @@
       "id": "c5",
       "descricao": "Valores, datas, horas e códigos de transação não viram telefone nem chave",
       "exemplo": {
-        "entrada": "'COMPRA CARTAO R$ 1.234,56', 'IOF 15/10/2026 14:30', 'DOC 123456', 'BOLETO 05/11' e 'TARIFA 19,50'",
-        "saida": "as cinco descrições iguais ao original, sem nenhum marcador (só palavras de 'operacao' e trechos sem letra, que a IA-01 já preserva)"
+        "entrada": "'COMPRA CARTAO R$ 1.234,56', 'IOF 15/10/2026 14:30', 'DOC 123456', 'DOC 900000000' (9 dígitos sem hífen), 'BOLETO 05/11' e 'TARIFA 19,50'",
+        "saida": "as seis descrições iguais ao original, sem nenhum marcador (só palavras de 'operacao' e trechos sem letra, que a IA-01 já preserva)"
       }
     },
     {

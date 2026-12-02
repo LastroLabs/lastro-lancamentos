@@ -50,7 +50,7 @@ Qualquer uso de extrato real, mesmo anonimizado, fica **fora do Git**. Só a est
 ## 5. Uso de LLM
 
 - **Só `src/lastro/ai/` fala com o provedor de LLM.** Nenhum outro módulo importa o SDK. A checagem de arquitetura deve acusar o contrário.
-- **Antes de qualquer envio, `anonimizar()`** remove CPF, CNPJ, agência e conta e, pela decisão RF-SEG-03/A1 (`DECISIONS.md`), também telefone, e-mail e chave Pix (`[TELEFONE]`, `[EMAIL]`, `[CHAVE_PIX]`; implementação na IA-03).
+- **Antes de qualquer envio, `anonimizar()`** remove hoje CPF, CNPJ, agência e conta. Pela decisão RF-SEG-03/A1 (`DECISIONS.md`), **também vai remover** telefone, e-mail e chave Pix (`[TELEFONE]`, `[EMAIL]`, `[CHAVE_PIX]`): ainda não implementado, é o comportamento a entregar na IA-03. Até lá, essa proteção não existe.
 - **Nomes de contrapartes: proibido enviar** até a decisão D-03.
 - O LLM nunca recebe o extrato inteiro se a tarefa pede uma linha. Enviar o mínimo.
 - **Nos testes, provedor falso:** sem rede, sem custo e sem dado saindo da máquina. Teste que chama o provedor real é proibido na CI de PR.
