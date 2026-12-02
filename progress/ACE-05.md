@@ -68,7 +68,7 @@ Nova revisão do PR #104 pela rubrica, depois da D12 confirmada e do corpo do PR
 - 02/12 · S4 · D12: com o teto atingido, um IP novo não é contado; o IP já guardado mantém a contagem (nunca libera o pausado). Substitui a frase "apagadas a cada chamada" da D11.
 - 02/12 · S4 · Faixa da competência livre de propósito (ACE-05/R5); a pergunta ao produto ficou como ACE-05/Q3 `[definir]` (comentário 2, decisão de camposs04).
 - 02/12 · S5 · D12 confirmada por camposs04, inclusive o efeito do teto (recusas de IP novo não contadas com 10.000 IPs guardados); citada na ACE-05/R3 (`d0b7aad`).
-- 02/12 · S5 · camposs04 é a responsável por `access` e `registry` na issue de contrato #119.
+- 02/12 · S5 · camposs04 responde pelos módulos `access` e `registry` na issue de contrato #119.
 
 ## Riscos que eram de c9 a c11 (resolvidos em 02/12)
 - O código do link vai no caminho e aparece no log de acesso do uvicorn (D8, T8, c9).
