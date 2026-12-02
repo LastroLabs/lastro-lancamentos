@@ -16,7 +16,7 @@ Como preencher (agente, ao encerrar a sessão):
 Permitir que o responsável indique uma conta analítica do plano atual como transitória e a veja na ficha do cliente, preservando o isolamento e a regra de troca de plano.
 
 ## Próxima ação
-Abrir PR da branch `feat/CAD-06-conta-transitoria` para `developer`, acompanhar a revisão e corrigir qualquer ajuste solicitado.
+Acompanhar a revisão do PR #125 para `developer` e corrigir qualquer ajuste solicitado.
 
 ## Bloqueios e perguntas
 - Nenhum. A responsável aprovou o plano em conversa em 02/12/2026; as caixas do plano permanecem para marcação manual.
@@ -29,6 +29,7 @@ Abrir PR da branch `feat/CAD-06-conta-transitoria` para `developer`, acompanhar 
 - 02/12 · S1 · Commit só de testes `e47da18`; `git diff e47da18 -- tests/` permaneceu vazio após a implementação.
 - 02/12 · S1 · Rotas GET/PUT da transitória, serviço, repositório, contratos e documentação implementados; OpenAPI e tipos do front regenerados.
 - 02/12 · S1 · Issue `contrato:` #124 aberta com aviso a @marrathomaz.
+- 02/12 · S1 · PR #125 aberto para `developer` com a tabela critério → teste e as evidências da ficha.
 
 ## Rodei
 - 02/12 · S1 · `./tools/hx feature start CAD-06 --sem-branch` com `HX_USUARIO=RaissaOliveira19` → ficha em andamento e progress criado; sem commit.
