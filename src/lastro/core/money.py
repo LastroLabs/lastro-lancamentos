@@ -11,7 +11,10 @@ def format_brl(cents: int) -> str:
         TypeError: if `cents` is a float, a bool or anything but an `int`.
     """
     if type(cents) is not int:
-        raise TypeError("cents must be an int")
+        raise TypeError(
+            "Valor inválido: use um número inteiro em centavos "
+            "(ex.: 1021392 para R$ 10.213,92)."
+        )
     reais, centavos = divmod(abs(cents), 100)
     sign = "-" if cents < 0 else ""
     return f"R$ {sign}{reais:,}".replace(",", ".") + f",{centavos:02d}"

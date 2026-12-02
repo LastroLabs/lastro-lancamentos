@@ -79,8 +79,19 @@ def _now():
     return datetime.now(UTC)
 
 
+def _cnpj_check_digit(digits):
+    """One CNPJ check digit (modulo 11) for the given digits."""
+    weights = [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2][-len(digits) :]
+    rest = sum(int(d) * w for d, w in zip(digits, weights)) % 11
+    return "0" if rest < 2 else str(11 - rest)
+
+
 def _fake_cnpj():
-    return "".join(secrets.choice("0123456789") for _ in range(14))
+    """14 random digits whose second check digit is always wrong (docs/SECURITY.md §3)."""
+    base = "".join(secrets.choice("0123456789") for _ in range(12))
+    first = _cnpj_check_digit(base)
+    second = _cnpj_check_digit(base + first)
+    return base + first + str((int(second) + 1) % 10)
 
 
 def _insert(conn, table, values):
