@@ -278,3 +278,39 @@ class Partner(Base):
     nome: Mapped[str] = mapped_column(Text)
     nome_normalizado: Mapped[str] = mapped_column(Text)
     ativo: Mapped[bool] = mapped_column(server_default=text("true"))
+
+
+class RuleAccount(Base):
+    """Account the client uses for a kind of automatic rule (bank fee, tax, IOF, investment)."""
+
+    __tablename__ = "conta_regra_cliente"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["escritorio_id", "atualizada_por"],
+            ["membro.escritorio_id", "membro.id"],
+            name="fk_conta_regra_cliente_membro",
+            ondelete="NO ACTION",
+            onupdate="NO ACTION",
+            deferrable=False,
+        ),
+        UniqueConstraint(
+            "escritorio_id", "cliente_id", "tipo", name="uq_conta_regra_cliente_tipo"
+        ),
+        CheckConstraint(
+            "tipo IN ('tarifa_bancaria','imposto','iof','aplicacao')",
+            name="ck_conta_regra_cliente_tipo",
+        ),
+        CheckConstraint(
+            "conta_codigo ~ '^[0-9]{1,20}$'", name="ck_conta_regra_cliente_conta_codigo"
+        ),
+    )
+
+    escritorio_id: Mapped[UUID] = mapped_column(primary_key=True)
+    cliente_id: Mapped[UUID] = mapped_column(primary_key=True)
+    id: Mapped[UUID] = mapped_column(
+        primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    tipo: Mapped[str] = mapped_column(Text)
+    conta_codigo: Mapped[str] = mapped_column(Text)
+    atualizada_por: Mapped[UUID | None] = mapped_column(nullable=True)
+    atualizada_em: Mapped[datetime] = mapped_column(DateTime(timezone=True))

@@ -50,6 +50,7 @@ from lastro.access.contracts import (
     TeamMember,
     UsernameTakenError,
 )
+from lastro.api.problems import Problem, problem
 from lastro.api.public_limit import PublicLinkLimiter
 from lastro.core.contracts import Membership
 from lastro.core.db import Database, get_database, get_session, is_database_reachable
@@ -68,7 +69,6 @@ from lastro.registry.contracts import (
     PartnerSummary,
 )
 
-PROBLEM_JSON = "application/problem+json"
 DATABASE_UNAVAILABLE_TITLE = "Serviço indisponível"
 DATABASE_UNAVAILABLE_DETAIL = (
     "O banco de dados não está respondendo. Tente de novo em alguns minutos."
@@ -140,15 +140,6 @@ class HealthStatus(BaseModel):
 
     api: Literal["up"]
     database: Literal["connected"]
-
-
-class Problem(BaseModel):
-    """Error body in RFC 9457 (application/problem+json)."""
-
-    type: str
-    title: str
-    status: int
-    detail: str
 
 
 class SignInRequest(BaseModel):
@@ -344,13 +335,7 @@ def get_clock() -> datetime:
     return datetime.now(UTC)
 
 
-def _problem(status_code: int, title: str, detail: str) -> JSONResponse:
-    problem = Problem(
-        type="about:blank", title=title, status=status_code, detail=detail
-    )
-    return JSONResponse(
-        status_code=status_code, content=problem.model_dump(), media_type=PROBLEM_JSON
-    )
+_problem = problem
 
 
 def _unauthorized(detail: str) -> JSONResponse:

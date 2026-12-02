@@ -1,0 +1,122 @@
+"""Tables of the suggested account and of what the firm learned (DB-05, migration 0009)."""
+
+from datetime import datetime
+from uuid import UUID
+
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKeyConstraint,
+    Index,
+    Text,
+    text,
+)
+from sqlalchemy.orm import Mapped, mapped_column
+
+from lastro.core.models import Base
+
+ACCOUNT_CODE = "^[0-9]{1,20}$"
+RULE_TYPES = "'tarifa_bancaria','imposto','iof','aplicacao'"
+
+
+class SuggestionRow(Base):
+    """Suggestion of an account for one transaction; only one per transaction is current."""
+
+    __tablename__ = "sugestao"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["escritorio_id", "cliente_id", "movimentacao_id"],
+            [
+                "movimentacao.escritorio_id",
+                "movimentacao.cliente_id",
+                "movimentacao.id",
+            ],
+            name="fk_sugestao_movimentacao",
+            ondelete="NO ACTION",
+            onupdate="NO ACTION",
+            deferrable=False,
+        ),
+        CheckConstraint(
+            "origem IN ('regra','historico','parecidas','ia','nenhuma')",
+            name="ck_sugestao_origem",
+        ),
+        CheckConstraint(
+            "confianca IN ('alta','media','baixa')", name="ck_sugestao_confianca"
+        ),
+        CheckConstraint(
+            "(origem = 'nenhuma') = (conta_codigo IS NULL)",
+            name="ck_sugestao_origem_conta",
+        ),
+        CheckConstraint(
+            f"conta_codigo IS NULL OR conta_codigo ~ '{ACCOUNT_CODE}'",
+            name="ck_sugestao_conta_codigo",
+        ),
+        CheckConstraint(
+            "tipo_regra_sem_conta IS NULL OR"
+            f" tipo_regra_sem_conta IN ({RULE_TYPES})",
+            name="ck_sugestao_tipo_regra_sem_conta",
+        ),
+        Index(
+            "uq_sugestao_atual_por_movimentacao",
+            "escritorio_id",
+            "movimentacao_id",
+            unique=True,
+            postgresql_where=text("atual"),
+        ),
+    )
+
+    escritorio_id: Mapped[UUID] = mapped_column(primary_key=True)
+    cliente_id: Mapped[UUID] = mapped_column(primary_key=True)
+    id: Mapped[UUID] = mapped_column(
+        primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    movimentacao_id: Mapped[UUID]
+    conta_codigo: Mapped[str | None] = mapped_column(Text, nullable=True)
+    origem: Mapped[str] = mapped_column(Text)
+    confianca: Mapped[str] = mapped_column(Text)
+    tipo_regra_sem_conta: Mapped[str | None] = mapped_column(Text, nullable=True)
+    atual: Mapped[bool]
+    criada_em: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class HistoryRule(Base):
+    """Pattern of a description learned from an accepted or corrected suggestion."""
+
+    __tablename__ = "regra_historico"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["escritorio_id", "membro_id"],
+            ["membro.escritorio_id", "membro.id"],
+            name="fk_regra_historico_membro",
+            ondelete="NO ACTION",
+            onupdate="NO ACTION",
+            deferrable=False,
+        ),
+        CheckConstraint("padrao <> ''", name="ck_regra_historico_padrao"),
+        CheckConstraint(
+            f"conta_codigo ~ '{ACCOUNT_CODE}'", name="ck_regra_historico_conta_codigo"
+        ),
+        CheckConstraint(
+            "origem IN ('aceite','correcao')", name="ck_regra_historico_origem"
+        ),
+        Index(
+            "uq_regra_historico_ativa_por_padrao",
+            "escritorio_id",
+            "cliente_id",
+            "padrao",
+            unique=True,
+            postgresql_where=text("ativa"),
+        ),
+    )
+
+    escritorio_id: Mapped[UUID] = mapped_column(primary_key=True)
+    cliente_id: Mapped[UUID] = mapped_column(primary_key=True)
+    id: Mapped[UUID] = mapped_column(
+        primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    padrao: Mapped[str] = mapped_column(Text)
+    conta_codigo: Mapped[str] = mapped_column(Text)
+    origem: Mapped[str] = mapped_column(Text)
+    membro_id: Mapped[UUID]
+    ativa: Mapped[bool]
+    criada_em: Mapped[datetime] = mapped_column(DateTime(timezone=True))
