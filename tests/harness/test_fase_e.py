@@ -293,6 +293,40 @@ def test_sem_identidade_recusa_sem_rede_nem_escrita(tmp_path, capsys, preparar, 
     assert caminho.read_bytes() == antes
 
 
+def _gravar_equipe(raiz, *handles):
+    caminho = Path(raiz) / harness.EQUIPE_TS
+    caminho.parent.mkdir(parents=True, exist_ok=True)
+    linhas = "\n".join(f"  {{ nome: 'Fulano {h}', github: '{h}' }}," for h in handles)
+    caminho.write_text(f"export const equipe = [\n{linhas}\n];\n", encoding="utf-8")
+
+
+def test_identidade_fora_da_equipe_recusa_sem_rede_nem_escrita(tmp_path, capsys, preparar):
+    # Ex.: `git config user.name` com o nome completo, que não é handle do GitHub: gravar isso
+    # em `responsavel` deixaria a ficha inválida para o validador (hx state e CI quebrariam depois).
+    git = preparar(usuario="Fulano de Tal")
+    _gravar_equipe(tmp_path, "caio", "ana")
+    caminho = tmp_path / "features" / f"{ID}.json"
+    antes = caminho.read_bytes()
+
+    codigo, _, err = _iniciar(tmp_path, capsys)
+
+    _recusou_sem_rede_nem_escrita(codigo, err, git)
+    assert "HX_USUARIO" in err
+    assert "Fulano de Tal" in err
+    assert caminho.read_bytes() == antes
+    assert not (tmp_path / "progress" / f"{ID}.md").exists()
+
+
+def test_identidade_na_equipe_assume_a_ficha(tmp_path, capsys, preparar):
+    preparar(usuario="ANA")  # maiúsculas: o validador compara sem diferenciar caixa
+    _gravar_equipe(tmp_path, "caio", "ana")
+
+    codigo, _, err = _iniciar(tmp_path, capsys)
+
+    assert codigo == 0, err
+    assert _ler(tmp_path / "features" / f"{ID}.json")["responsavel"] == "ANA"
+
+
 # ---------------------------------------------------------------------------
 # HX-08 c2: estado permitido e dependências
 # ---------------------------------------------------------------------------

@@ -1101,6 +1101,23 @@ def _identidade_do_dev(raiz: Path) -> str:
     return nome
 
 
+def _exigir_dev_na_equipe(dev: str, raiz: Path) -> None:
+    """O `start` grava `dev` em `responsavel`; o validador só aceita handle da equipe.
+
+    Mesma condição do validador: sem o equipe.ts na raiz, nada a conferir.
+    """
+    if not (Path(raiz) / EQUIPE_TS).is_file():
+        return
+    if dev.strip().casefold() in ler_handles_da_equipe(raiz):
+        return
+    raise HarnessErro(
+        erro="a sua identidade não é um handle da equipe.",
+        motivo=f"'{dev}' não está em {EQUIPE_TS.as_posix()}; é comum o git config user.name "
+        "ser o nome completo, e não o usuário do GitHub.",
+        correcao=f"defina {VARIAVEL_USUARIO} com o seu usuário do GitHub e rode de novo.",
+    )
+
+
 def _exigir_estado_iniciavel(ficha: dict, id_: str) -> None:
     estado = ficha["estado"]
     if estado in ("not_started", "regressed"):
@@ -1255,6 +1272,7 @@ def cmd_feature_start(args: argparse.Namespace, raiz: Path) -> int:
 
     # Sem rede.
     dev = _identidade_do_dev(raiz)
+    _exigir_dev_na_equipe(dev, raiz)
     _exigir_estado_iniciavel(ficha, id_)
     _exigir_dependencias_prontas(ficha, id_, fichas)
     _exigir_pasta_progress(raiz, id_)
