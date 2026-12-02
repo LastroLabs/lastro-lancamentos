@@ -52,6 +52,7 @@ Ordem: contrato e push → T1 testes → T2 formato e codificação → T3 tags,
 ## 5. Decisões (já resolvidas)
 - 02/12 · Pergunta 1: leitor próprio (D1) (arthurlleite).
 - 02/12 · Pergunta 2: fontes de D3 aceitas (arthurlleite).
+- 02/12 · Na implementação (D4, decisão do agente registrada para a revisão): o contexto §4.2 diz na regra 5 que `BALAMT` ilegível é recusado e na regra 9 que o saldo final nunca recusa (D-G). Vale a regra 9: o saldo só informa, então `BALAMT` ausente ou ilegível vira `None` e não derruba o arquivo do cliente. Só `TRNAMT` é recusado.
 
 ## 6. Avaliação da ficha
 | # | Achado | Gravidade | Critério |
