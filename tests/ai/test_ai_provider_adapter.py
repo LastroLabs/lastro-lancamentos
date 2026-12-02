@@ -459,3 +459,23 @@ def test_ia05_prompt_diz_que_null_e_esperado():
     assert system["role"] == "system"
     assert NULL_SENTENCE in system["content"]
     assert user["role"] == "user"
+
+
+# ---------------------------------------------------------------------------
+# c13
+# ---------------------------------------------------------------------------
+
+
+def test_ia05_prompt_v2_diz_quando_responder():
+    unidentified = (
+        "Quando ela só mostrar que o dinheiro saiu ou entrou e com quem, "
+        "sem essa indicação, responda null."
+    )
+    client_receipt = (
+        "Recebimento que a descrição identifica como de cliente vai para a conta de clientes "
+        "a receber, se ela estiver na lista."
+    )
+    system, _user = _prompt().build_messages(_three_entries_request())
+    assert _prompt().PROMPT_VERSION == "v2"
+    assert unidentified in system["content"]
+    assert client_receipt in system["content"]
