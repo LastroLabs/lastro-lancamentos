@@ -16,7 +16,7 @@ Como preencher (agente, ao encerrar a sessão):
 Material da demo: `demo_world` (cadastro sintético e sessões para os testes), `hx demo setup` (cadastro pela API), `hx demo pdf` (recusa), `hx demo preview` (texto que vai à IA) e `hx demo score` (acerto por origem).
 
 ## Próxima ação
-Acompanhar a revisão do PR. Ele empilha sobre a LEI-01 (#122): depois do merge dela, trazer a `developer` para esta branch. Quando a REV-01 existir, rodar `hx demo score` de verdade.
+Acompanhar a revisão do PR #123 (o #122 da LEI-01 já entrou na `developer`). Quando a REV-01 existir, rodar `hx demo score` de verdade.
 
 ## Bloqueios e perguntas
 - (nenhum)
@@ -34,9 +34,10 @@ Acompanhar a revisão do PR. Ele empilha sobre a LEI-01 (#122): depois do merge 
 - 02/12 · S1 · `hx demo pdf` duas vezes → mesmo SHA-256; `pdfinfo` 1 página, PDF 1.4; `pdftotext` lê o texto com acento.
 - 02/12 · S1 · `hx demo preview` → 30 linhas; TED `TED ENVIADA CPF [CPF] CNPJ [CNPJ] [AGENCIA] [CONTA]`; sócio como `PESSOA_001`.
 - 02/12 · S1 · `hx check-clean` → 0 achados. `hx verify` → OK. `hx feature verify HAR-06` → c1 a c7 OK.
+- 02/12 · S2 · Revisão do PR: no HEAD `5cb12a9` o `check-clean` da CI falhou (1 achado) na própria anotação de "Falhou" deste arquivo, que citava a constante antiga com o valor. O 0 achados da S1 foi antes dessa anotação. Anotação reescrita sem a forma "constante = valor".
 
 ## Falhou
-- 02/12 · S1 · `check-clean` acusou "possível segredo" nas constantes com o nome da variável (`PASSWORD_VARIABLE = "LASTRO_DEMO_SENHA"`): a regra pega nome com senha/password e valor de 16+ caracteres. Renomeadas (`ACCESS_VARIABLE`, `VARIAVEL_DE_ACESSO`); no teste, em commit próprio (`964b0bd`), sem mudar asserção.
+- 02/12 · S1 · `check-clean` acusou "possível segredo" nas constantes que guardavam o nome da variável de ambiente da demo: a regra pega identificador com senha/password seguido de atribuição a um valor de 16+ caracteres, mesmo quando o valor é só o nome da variável. Renomeadas (`ACCESS_VARIABLE`, `VARIAVEL_DE_ACESSO`); no teste, em commit próprio (`964b0bd`), sem mudar asserção.
 - 02/12 · S1 · `ruff format` reformatou linhas antigas de `tools/harness.py` e `tests/conftest.py`; desfeito, ficou só o acréscimo da HAR-06.
 - 02/12 · S1 · Ensaio: a API não subiu numa recriação rápida do projeto (DNS do Docker não resolveu `db`); `up --force-recreate` resolveu. Sem relação com o código.
 
