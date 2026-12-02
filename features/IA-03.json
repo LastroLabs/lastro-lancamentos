@@ -1,0 +1,96 @@
+{
+  "id": "IA-03",
+  "titulo": "Anonimizar também telefone, e-mail e chave Pix antes de enviar descrições à IA",
+  "modulo": "ai",
+  "requisitos": [
+    "RF-SEG-03"
+  ],
+  "prioridade": "must",
+  "onda": 4,
+  "essencial": false,
+  "estado": "not_started",
+  "responsavel": "arthurlleite",
+  "depende_de": [
+    "IA-01",
+    "IA-02"
+  ],
+  "bloqueada_por": null,
+  "tipo_verificacao": "comando",
+  "criterios": [
+    {
+      "id": "c1",
+      "descricao": "Telefone, fixo ou celular, sai da descrição e vira [TELEFONE] (DECISIONS RF-SEG-03/A1) quando tem a forma de telefone: DDD entre parênteses, +55 na frente, ou, sem DDD, 8 ou 9 dígitos com hífen antes dos 4 últimos (0000-0000 ou 00000-0000). É a forma que separa telefone de código de transação: dígitos sem parênteses, sem +55 e sem esse hífen não viram [TELEFONE] (ver c5), e onze dígitos soltos seguem como CPF pela IA-01 c1",
+      "exemplo": {
+        "entrada": "descrições montadas pelo teste com números inventados: 'PIX ENVIADO (11) 90000-0000', 'RECARGA CELULAR +55 11 90000-0000', 'PAGTO +55 (11) 3000-0000', 'TED (11) 3000-0000', 'PIX ENVIADO 90000-0000' e 'PAGTO 3000-0000' (os dois últimos sem DDD)",
+        "saida": "em cada uma: nenhuma sequência de dígitos do telefone original; '[TELEFONE]' no lugar; 'PIX ENVIADO', 'RECARGA CELULAR', 'PAGTO' e 'TED' iguais ao original (todas estão em 'operacao' de preservation_lists.yaml)"
+      }
+    },
+    {
+      "id": "c2",
+      "descricao": "E-mail sai da descrição e vira [EMAIL], sem passar pela troca de nomes",
+      "exemplo": {
+        "entrada": "'PIX ENVIADO exemplo.teste@exemplo.com' e 'PIX RECEBIDO Fulano_Teste+loja@exemplo.com.br' (endereços inventados)",
+        "saida": "'PIX ENVIADO [EMAIL]' e 'PIX RECEBIDO [EMAIL]'; nenhum pedaço do endereço nem pseudônimo PESSOA_/EMPRESA_ no lugar dele"
+      }
+    },
+    {
+      "id": "c3",
+      "descricao": "Chave Pix aleatória (EVP, formato de UUID, maiúscula ou minúscula) vira [CHAVE_PIX]",
+      "exemplo": {
+        "entrada": "'PIX ENVIADO CHAVE <uuid4 gerado no teste>' e o mesmo texto com a chave em maiúsculas",
+        "saida": "'PIX ENVIADO CHAVE [CHAVE_PIX]' nos dois casos"
+      }
+    },
+    {
+      "id": "c4",
+      "descricao": "CPF, CNPJ, telefone ou e-mail usados como chave Pix nunca saem em claro; qual marcador entra segue a precedência [definir RF-SEG-03/A2] decidida no plano",
+      "exemplo": {
+        "entrada": "'PIX CHAVE <CPF gerado>', 'PIX CHAVE <CNPJ gerado>', 'PIX CHAVE (11) 90000-0000' e 'PIX CHAVE exemplo@exemplo.com'",
+        "saida": "em cada uma: nenhuma sequência dos caracteres originais da chave e exatamente um marcador entre [CPF], [CNPJ], [TELEFONE], [EMAIL] e [CHAVE_PIX] no lugar; 'PIX CHAVE' preservado"
+      }
+    },
+    {
+      "id": "c5",
+      "descricao": "Valores, datas, horas e códigos de transação não viram telefone nem chave",
+      "exemplo": {
+        "entrada": "'COMPRA CARTAO R$ 1.234,56', 'IOF 15/10/2026 14:30', 'DOC 123456', 'DOC 900000000' (9 dígitos sem hífen), 'BOLETO 05/11' e 'TARIFA 19,50'",
+        "saida": "as seis descrições iguais ao original, sem nenhum marcador (só palavras de 'operacao' e trechos sem letra, que a IA-01 já preserva)"
+      }
+    },
+    {
+      "id": "c6",
+      "descricao": "A requisição enviada ao serviço de IA não contém telefone, e-mail nem chave Pix aleatória",
+      "exemplo": {
+        "entrada": "classificação de três movimentações, uma com 'PIX ENVIADO (11) 90000-0000' (c1), uma com 'PIX ENVIADO exemplo.teste@exemplo.com' (c2) e uma com 'PIX ENVIADO CHAVE <uuid4 gerado no teste>' (c3), pelo gateway com provedor falso que grava a requisição",
+        "saida": "o corpo gravado não contém nenhum dos telefones, e-mails ou chaves originais; contém [TELEFONE], [EMAIL] e [CHAVE_PIX]"
+      }
+    }
+  ],
+  "verificacao": [
+    {
+      "criterio": "c1",
+      "comando": "pytest tests/ai/test_anonimizar_contato.py::test_telefone_vira_marcador -q"
+    },
+    {
+      "criterio": "c2",
+      "comando": "pytest tests/ai/test_anonimizar_contato.py::test_email_vira_marcador_sem_pseudonimo -q"
+    },
+    {
+      "criterio": "c3",
+      "comando": "pytest tests/ai/test_anonimizar_contato.py::test_chave_pix_aleatoria_vira_marcador -q"
+    },
+    {
+      "criterio": "c4",
+      "comando": "pytest tests/ai/test_anonimizar_contato.py::test_chave_pix_documento_ou_contato_nunca_sai_em_claro -q"
+    },
+    {
+      "criterio": "c5",
+      "comando": "pytest tests/ai/test_anonimizar_contato.py::test_valores_datas_e_codigos_preservados -q"
+    },
+    {
+      "criterio": "c6",
+      "comando": "pytest tests/ai/test_anonimizar_contato.py::test_requisicao_a_ia_sem_contato_nem_chave -q"
+    }
+  ],
+  "evidencia": null
+}
