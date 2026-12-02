@@ -22,7 +22,7 @@ O harness (`tools/harness.py`) já cria branch, grava estado e evidência e conf
 ### Identidade da dev (PROC-02)
 
 - A identidade é a variável de ambiente `HX_USUARIO`, com o handle do GitHub. É o mesmo valor do campo `responsavel` da ficha.
-- O `hx feature start` recusa a ficha se `HX_USUARIO` não bater com `responsavel`.
+- ~~O `hx feature start` recusa a ficha se `HX_USUARIO` não bater com `responsavel`.~~ Mudou no modo intenso (dez/2026): qualquer dev pode pegar a ficha de outra pessoa, e quem inicia (`HX_USUARIO`, ou `git config user.name`) vira o `responsavel`, para auditoria.
 - Sem `HX_USUARIO`, o código usa `git config user.name` como reserva (`tools/harness.py`, `_identidade_do_dev`).
 - Não há opção de linha de comando para dizer quem é a dev: o parser do `hx` só aceita `<ID>` e `--sem-branch` no `feature start`.
 
@@ -38,7 +38,7 @@ O harness (`tools/harness.py`) já cria branch, grava estado e evidência e conf
 
 ### Fichas encadeadas e WIP (P-03)
 
-- Uma pessoa tem no máximo uma feature em andamento (WIP = 1). O `hx feature start` recusa se a dev tiver outra branch `feat/*` ainda fora da `developer`.
+- ~~Uma pessoa tem no máximo uma feature em andamento (WIP = 1).~~ Suspenso no modo intenso (dez/2026): o `hx feature start` não olha mais as outras branches `feat/*` nem os PRs abertos; só exige as dependências `passing`.
 - Na distribuição, ninguém recebe na mesma onda duas fichas encadeadas por `depende_de`. Conta só a dependência **direta**.
 
 ### IDs e módulos (P-08 e HAR-04)

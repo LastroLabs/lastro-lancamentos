@@ -7,6 +7,8 @@ Fase C (HX-06): `hx verify` (ruff e pytest no container Docker).
 Fase D (HX-07): `hx feature verify <ID>` (roda a ficha no container e grava estado e evidência).
 Fase E (HX-08, HX-09): `hx feature start <ID>` (valida, pergunta se cria a branch a partir de
 origin/developer, cria progress, muda a ficha e, se criou a branch, commita e dá push).
+Sem WIP e sem exigir o responsável da ficha: outra branch feat/* ou PR aberto não bloqueia, e
+qualquer dev pode pegar a ficha de outra pessoa (quem inicia vira o `responsavel`, para auditoria).
 
 Códigos de saída: 0 = ok · 1 = falha esperada (ex.: teste vermelho) · 2 = erro de uso ou de ambiente.
 `main` nunca chama sys.exit: só o bloco `if __name__ == "__main__"` faz isso.
@@ -984,7 +986,7 @@ def _exigir_estado_verificavel(ficha: dict, id_: str) -> None:
     raise HarnessErro(
         erro=f"a feature {id_} ainda não foi iniciada.",
         motivo=f"estado {estado}: só in_progress, regressed e passing podem ser verificadas.",
-        correcao=f"rode hx feature start {id_} --owner <nome>.",
+        correcao=f"rode hx feature start {id_}.",
     )
 
 
@@ -1094,23 +1096,26 @@ def _identidade_do_dev(raiz: Path) -> str:
         raise HarnessErro(
             erro="não sei quem você é.",
             motivo=f"a variável {VARIAVEL_USUARIO} está vazia e 'git config user.name' não devolveu nome.",
-            correcao=f"defina {VARIAVEL_USUARIO} com o seu nome da ficha (ou rode git config user.name).",
+            correcao=f"defina {VARIAVEL_USUARIO} com o seu handle do GitHub (ou rode git config user.name).",
         )
     return nome
 
 
-def _exigir_responsavel(ficha: dict, id_: str, raiz: Path) -> None:
-    dev = _identidade_do_dev(raiz)
-    responsavel = ficha["responsavel"]
-    if _normalizar(dev) != _normalizar(str(responsavel)):
-        raise HarnessErro(
-            erro=f"a feature {id_} não é sua.",
-            motivo=f"a ficha está com '{responsavel}' e você é '{dev}'.",
-            correcao=(
-                f"peça para reatribuir a ficha em PR ou ajuste {VARIAVEL_USUARIO} "
-                f"(ex.: {VARIAVEL_USUARIO}={responsavel})."
-            ),
-        )
+def _exigir_dev_na_equipe(dev: str, raiz: Path) -> None:
+    """O `start` grava `dev` em `responsavel`; o validador só aceita handle da equipe.
+
+    Mesma condição do validador: sem o equipe.ts na raiz, nada a conferir.
+    """
+    if not (Path(raiz) / EQUIPE_TS).is_file():
+        return
+    if dev.strip().casefold() in ler_handles_da_equipe(raiz):
+        return
+    raise HarnessErro(
+        erro="a sua identidade não é um handle da equipe.",
+        motivo=f"'{dev}' não está em {EQUIPE_TS.as_posix()}; é comum o git config user.name "
+        "ser o nome completo, e não o usuário do GitHub.",
+        correcao=f"defina {VARIAVEL_USUARIO} com o seu usuário do GitHub e rode de novo.",
+    )
 
 
 def _exigir_estado_iniciavel(ficha: dict, id_: str) -> None:
@@ -1146,24 +1151,6 @@ def _exigir_dependencias_prontas(ficha: dict, id_: str, fichas: list[dict]) -> N
             erro=f"a feature {id_} depende de features que ainda não estão passing.",
             motivo="pendentes: " + ", ".join(pendentes) + ".",
             correcao="espere (ou ajude a terminar) as dependências e rode o comando de novo.",
-        )
-
-
-def _exigir_sem_wip(raiz: Path) -> None:
-    """WIP=1: o dev não pode ter outra branch feat/* ainda fora da developer. Checagem local."""
-    codigo, saida = _git(["branch", "--list", "feat/*", "--no-merged", BASE_REMOTA], raiz)
-    if codigo != 0:
-        raise HarnessErro(
-            erro="não consegui conferir se você tem outra feature aberta.",
-            motivo=f"'git branch --no-merged {BASE_REMOTA}' falhou: {saida.strip() or 'sem saída'}",
-            correcao=f"rode git fetch origin (para existir {BASE_REMOTA}) e tente de novo.",
-        )
-    abertas = [linha.strip().lstrip("*+").strip() for linha in saida.splitlines() if linha.strip()]
-    if abertas:
-        raise HarnessErro(
-            erro="você já tem uma feature aberta (uma por pessoa e por sessão).",
-            motivo=f"branch ainda fora da {BASE_REMOTA.split('/')[-1]}: " + ", ".join(abertas) + ".",
-            correcao="termine essa feature (PR aprovado e mergeado) ou apague a branch, e rode de novo.",
         )
 
 
@@ -1284,13 +1271,13 @@ def cmd_feature_start(args: argparse.Namespace, raiz: Path) -> int:
     ficha = _escolher_ficha(fichas, id_)
 
     # Sem rede.
-    _exigir_responsavel(ficha, id_, raiz)
+    dev = _identidade_do_dev(raiz)
+    _exigir_dev_na_equipe(dev, raiz)
     _exigir_estado_iniciavel(ficha, id_)
     _exigir_dependencias_prontas(ficha, id_, fichas)
     _exigir_pasta_progress(raiz, id_)
     progress = raiz / "progress" / f"{id_}.md"
     template = None if progress.exists() else _ler_template_do_progress(raiz)
-    _exigir_sem_wip(raiz)
 
     # Rede.
     _exigir_rede_ok(["fetch", "origin"], raiz, "atualizar o origin")
@@ -1298,6 +1285,11 @@ def cmd_feature_start(args: argparse.Namespace, raiz: Path) -> int:
     _exigir_arvore_limpa(raiz, comando="hx feature start")
 
     # Escrita.
+    # Quem inicia vira o responsável (auditoria); a mesma pessoa mantém a grafia da ficha.
+    anterior = str(ficha["responsavel"])
+    trocou_de_responsavel = _normalizar(dev) != _normalizar(anterior)
+    if trocou_de_responsavel:
+        ficha["responsavel"] = dev
     branch = f"feat/{id_}-{slug(ficha['titulo'])}"
     criar_branch = not args.sem_branch and _confirmar_criacao_da_branch(branch)
 
@@ -1330,7 +1322,7 @@ def cmd_feature_start(args: argparse.Namespace, raiz: Path) -> int:
         valores = {
             "ID": id_,
             "TITULO": ficha["titulo"],
-            "RESPONSAVEL": str(ficha["responsavel"]),
+            "RESPONSAVEL": str(ficha["responsavel"]),  # já é o dev, se a ficha trocou de mãos
             "BRANCH": branch,
             "DATA": _data_br(_agora()),
         }
@@ -1340,6 +1332,8 @@ def cmd_feature_start(args: argparse.Namespace, raiz: Path) -> int:
 
     ficha["estado"] = "in_progress"
     salvar_ficha(ficha.arquivo, ficha)
+    if trocou_de_responsavel:
+        print(f"Responsável da ficha {id_} trocado: {anterior} → {dev} (fica no commit da ficha).")
 
     nome_da_ficha = f"features/{ficha.arquivo.name}"
     if not criar_branch:

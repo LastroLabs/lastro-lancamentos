@@ -125,8 +125,8 @@ Decisões em `planos/DB-03/plan.md`.
 - O link aponta para uma competência do mesmo cliente e é criado por um membro do mesmo escritório.
 - `expira_em` depois de `criado_em`; `revogado_em` vazio ou não anterior a `criado_em`.
 
-**Fica para a ACE-05:** conferir que quem cria o link é o responsável ativo (P-09) e calcular
-`expira_em` (prazo da D-06; sem valor padrão no banco).
+**Feito na ACE-05:** só o responsável ativo cria o link (P-09), e o app calcula `criado_em` e
+`expira_em` com o próprio relógio (prazo da D-06). Ver "Link do cliente (ACE-05)".
 
 **Feito na NUC-03:** a RLS destas tabelas e a busca do link pelo `hash_token` sem escritório
 (`buscar_link_por_hash`, migração `0006`). Ver a seção abaixo.
@@ -167,8 +167,8 @@ NUC-03 e quem usa a função.
 - A RLS isola por **escritório, não por cliente**. Depois de `use_firm`, o banco mostra todos os
   clientes daquele escritório. Filtre sempre pelo `cliente_id` e pelo `competencia_id` que a função
   devolveu, e ignore qualquer identificador vindo da requisição (ACE-05, c8).
-- Pendências antes do plano da ACE-05: quem cria a competência e onde se configura a validade
-  (`DECISIONS.md`, seção 10, Q1 e Q2).
+- Quem cria a competência e onde se configura a validade foram decididos em 01/12/2026
+  (`DECISIONS.md`, seção 10, ACE-05/Q1 e Q2). Ver "Link do cliente (ACE-05)" no fim.
 
 **Armadilhas:**
 - **Tabela nova com `escritorio_id`** precisa, na própria migração, de `ENABLE` e `FORCE ROW LEVEL
@@ -221,3 +221,107 @@ Aceite: ordem convite e usuário → tamanho da senha → `UPDATE convite ... WH
 não atualiza nada e recebe a recusa do convite. O convite é achado só por
 `buscar_convite_por_hash`. Contratos novos (versão 0): `TeamMember`, `IssuedInvitation`,
 `Responsible`, `PersonStatus` e os erros em `access/contracts.py`; `registry.service.client_exists`.
+
+## Carteira (ACE-03)
+
+`GET /api/v1/clients` devolve, para os dois papéis, só os clientes que a regra da P-09 deixa ver
+(o filtro é o da CAD-03): o chefe vê o escritório inteiro; o contador, só a própria carteira
+(D-07). Cada item tem **exatamente** `id`, `name`, `cnpj` e `responsible`:
+
+```json
+{"id": "…", "name": "EMPRESA TESTE 1", "cnpj": "…", "responsible": {"id": "<membro>", "name": "Contador Teste A", "username": "contador_a"}}
+```
+
+- `responsible` é `null` quando o cliente não tem atribuição aberta ou quando o membro dela foi
+  inativado (plano ACE-03, pergunta 2; mesmo critério de `GET /clients/{id}/assignment`).
+- `POST /clients` e `GET /clients/{id}` não ganham `responsible` (plano ACE-03, D1): o cadastro segue com `{id, name, cnpj}` e o detalhe é da CAD-03 (e da CAD-07, que acrescenta `partners`).
+- Abrir um cliente segue a P-09: 404 igual para outra carteira, outro escritório e inexistente;
+  403 "Atribua este cliente a você para fazer isso." para o chefe que não é o responsável.
+
+**Contrato novo (versão 0):** `lastro.access.service.responsibles_of(db, firm_id, client_ids) ->
+dict[str, Responsible | None]`. Faz duas consultas para a lista inteira (atribuições abertas e
+pessoas ativas do escritório) e lê `usuario` só por colunas (NUC-03/R4, ACE-03/A1). A ACE-04
+pode reaproveitá-la na lista depois da troca de responsável.
+
+## Reatribuição e revogação de acesso (ACE-04)
+
+`PUT /api/v1/clients/{client_id}/assignment` recebe `{"member_id": "<id do membro>"}` e
+devolve `{"responsible": {"id", "name", "username"}}` com status 200. É a troca de responsável;
+o `POST` da ACE-02 continua sendo a primeira atribuição. O chefe pode escolher um contador ativo
+do próprio escritório ou a si mesmo. Repetir o `PUT` com o responsável atual não cria outra
+linha no histórico. Sem atribuição ativa, o `PUT` devolve 409 "Este cliente ainda não tem
+responsável. Faça a primeira atribuição.".
+
+A autorização usa `Action.MANAGE_ASSIGNMENT`: cliente inexistente ou de outro escritório recebe
+404 idêntico, contador recebe 403, e membro de destino inexistente ou de outro escritório recebe
+o mesmo 404. Na troca, a linha anterior de `atribuicao` recebe `fim`, e a nova linha começa no
+mesmo instante do banco. As duas gravações formam uma transação. As listas e os detalhes já
+consultam a atribuição aberta em cada requisição; por isso, sessões antigas perdem o acesso e
+sessões do novo responsável passam a acessar o cliente sem novo login.
+
+O cadastro do cliente permanece em `registry`; a troca não altera nome, CNPJ nem configurações.
+As linhas anteriores de `atribuicao` permanecem para a futura consulta de histórico (RF-AUT-05).
+
+## Link do cliente (ACE-05)
+
+Decisões em `planos/ACE-05/plan.md` (D1 a D7) e em `DECISIONS.md`, seção 10 (ACE-05/Q1, Q2 e N1).
+O responsável ativo pelo cliente (contador ou chefe atribuído) gera um link para uma competência e
+pode invalidá-lo. O cliente final abre o link sem login.
+
+| Rota | O que faz | Resposta |
+|---|---|---|
+| `POST /api/v1/clients/{id}/links` | Gera um link para `{"period": "MM/AAAA"}` | 201 com `id`, `code`, `period` (`"MM/AAAA"`) e `expires_at` |
+| `DELETE /api/v1/clients/{id}/links/{link_id}` | Invalida o link agora | 204, também quando já estava invalidado ou vencido |
+| `GET /api/v1/publico/{code}` | Sem sessão: abre o link | 200 com `client_name`, `period` e `expires_at`; nunca CNPJ nem id |
+
+**Como funciona:**
+- **Código:** `secrets.token_urlsafe(32)`, 43 caracteres, só na resposta que o cria. O banco
+  guarda o SHA-256 em `link_cliente.hash_token` (D1).
+- **Validade:** `LASTRO_LINK_DIAS` em `core/config.py` (padrão 7, inteiro ≥ 1; valor inválido impede
+  a API de subir). `criado_em`, `expira_em = criado_em + validade` e `revogado_em` vêm do relógio
+  do app (`api.routes.get_clock`, D2 e D3), não do `now()` do banco. Vencido é `agora > expira_em`:
+  no segundo exato ainda vale.
+- **Competência:** gerar cria a linha de `competencia` do mês, se faltar; se já existe (índice único
+  de cliente e mês, também em corrida), usa a existente (ACE-05/Q1).
+- **Links coexistem:** gerar outro link da mesma competência não invalida o anterior; invalidar é
+  sempre explícito.
+- **Abrir:** só por `buscar_link_por_hash`; com o resultado, `use_firm` com o escritório devolvido e
+  leitura só do cliente (nome por `registry.client_name`) e da competência devolvidos. Query e
+  corpo da requisição são ignorados (D6, c8).
+
+| Situação | Status e `detail` |
+|---|---|
+| Cliente inexistente, malformado, de outro escritório ou de outra carteira | 404 "Você não tem acesso a este cliente." |
+| Chefe do mesmo escritório que não é o responsável | 403 "Atribua este cliente a você para fazer isso." |
+| Competência fora de `MM/AAAA` (checada depois do acesso) | 422 "Informe a competência no formato MM/AAAA." |
+| Invalidar link inexistente, malformado ou de outro cliente | 404 "Você não tem acesso a este cliente." |
+| Abrir link inexistente, invalidado, vencido, de cliente inativo ou sem responsável ativo | 404 "Link inválido" / "Este link não vale mais. Peça um novo ao seu contador." (corpo igual em todos) |
+| Abrir link depois de 20 recusas do mesmo IP em 15 minutos | 429 "Muitas tentativas" / "Acesso pausado por 15 minutos depois de muitas tentativas. Espere e tente de novo, ou peça um novo link ao seu contador.", com `Retry-After` |
+
+Contratos novos (versão 0): `IssuedClientLink`, `OpenedClientLink`, `InvalidClientLinkError` em
+`access/contracts.py`; `issue_client_link`, `revoke_client_link`, `open_client_link` em
+`access/service.py`; `registry.service.client_name`.
+
+**Código fora do log de acesso (D8, c9):** o código vai no caminho, e o uvicorn grava o caminho
+no logger `uvicorn.access`. `create_app` instala, uma vez só, um `logging.Filter` nesse logger que
+troca o segmento depois de `/api/v1/publico/` por `***` em `record.args[2]`. O resto do caminho, a
+query e os outros caminhos não mudam. Depende do formato do log do uvicorn (o teste sobe o uvicorn
+de verdade e trava isso). O log de um proxy reverso na frente da API é outro: hospedagem `[definir]`.
+
+**Cliente ou responsável inativo (D10, c10):** abrir o link recusa, com a mesma resposta do código
+inexistente, quando o cliente está desativado (`registry.client_name` devolve `None`), quando não
+há atribuição aberta ou quando o responsável está com `membro.ativo` ou `usuario.ativo` falso
+(`access.repository.has_active_responsible`).
+
+**Limite de tentativas (D11, c11):** `api/public_limit.py` conta, por IP, só as recusas do link, em
+janela fixa de 15 minutos contada da primeira recusa. O limite é `LASTRO_LINK_TENTATIVAS` (padrão
+20, inteiro ≥ 1; valor inválido impede a API de subir). No limite, a rota responde 429 "Muitas
+tentativas" com `Retry-After`, sem consultar o banco, mesmo para um código válido. Abrir um link
+válido não conta. Passada a janela, volta ao normal; a entrada é apagada na próxima varredura, que
+roda no máximo uma vez por minuto (D12). Guarda no máximo 10.000 IPs (`MAX_TRACKED_IPS`): cheio, um
+IP novo não é contado até uma varredura abrir espaço, e o IP já guardado mantém a contagem, então
+um IP pausado nunca é liberado antes da hora (D12). **Limitações:** o contador
+fica na memória de um processo (vários workers ou réplicas multiplicam o limite; reiniciar zera) e,
+atrás de um proxy, todos chegam com o IP do proxy, então um atacante pausa todo mundo.
+`X-Forwarded-For` não é lido até a hospedagem ser decidida, porque o cliente pode forjá-lo. Contra
+um código de 256 bits o limite é defesa extra, não a principal.

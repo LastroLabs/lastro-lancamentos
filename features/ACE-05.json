@@ -9,7 +9,7 @@
   "prioridade": "must",
   "onda": 2,
   "essencial": false,
-  "estado": "not_started",
+  "estado": "passing",
   "responsavel": "camposs04",
   "depende_de": [
     "ACE-02",
@@ -82,6 +82,30 @@
         "entrada": "ESC-1 com contador_a; EMP-1 (competências 10/2026 e 11/2026) e EMP-2 (competência 10/2026), as duas atribuídas a contador_a; link L1 de EMP-1, competência 10/2026; abre-se L1 sem login (a) só com o código e (b) com o código de L1 e, na query e no corpo da requisição, o identificador de EMP-2, o de ESC-2 e o da competência 11/2026 de EMP-1",
         "saida": "(a) a resposta mostra só EMP-1 e a competência 10/2026; nenhum dado de EMP-2 nem de 11/2026; (b) resposta igual à de (a): identificador de cliente, escritório ou competência vindo da requisição é ignorado, e vale só o que a função devolveu para o código"
       }
+    },
+    {
+      "id": "c9",
+      "descricao": "O código do link não aparece no log de acesso do servidor",
+      "exemplo": {
+        "entrada": "API servida pelo uvicorn com o log de acesso ligado; ESC-1 com contador_a (sessão aberta) e EMP-1 atribuída a ele; link L1 de EMP-1, competência 10/2026, dentro do prazo; abre-se, sem login, (a) L1 e (b) um código que nunca foi gerado; depois (c) contador_a pede a lista de clientes",
+        "saida": "(a) e (b): o log de acesso registra as duas aberturas com o caminho '/api/v1/publico/***' e o status (200 e 404); nenhum dos dois códigos aparece em nenhuma linha do log; (c) o caminho da lista aparece no log sem mudança"
+      }
+    },
+    {
+      "id": "c10",
+      "descricao": "Link de cliente inativo, sem responsável ou com responsável inativo recebe a mesma recusa do link inválido, sem dado",
+      "exemplo": {
+        "entrada": "ESC-1 com chefe_1, contador_a e contador_c; EMP-1 e EMP-2 atribuídas a contador_a, EMP-3 atribuída a contador_c; links dentro do prazo, competência 10/2026: L1 de EMP-1, L2 de EMP-2 e L3 de EMP-3; depois EMP-1 é desativada, a atribuição de EMP-2 é encerrada e contador_c é desativado; abre-se, sem login, (a) L1, (b) L2, (c) L3 e (d) um código que nunca foi gerado",
+        "saida": "(a), (b) e (c): status 404, mensagem 'Este link não vale mais. Peça um novo ao seu contador.', corpo idêntico ao de (d); nenhum dado de EMP-1, EMP-2 nem EMP-3 na resposta, nem o nome"
+      }
+    },
+    {
+      "id": "c11",
+      "descricao": "Depois de 20 recusas de link em 15 minutos, o mesmo IP fica pausado até a janela acabar, mesmo com um código válido; abrir um link válido não conta como recusa",
+      "exemplo": {
+        "entrada": "ESC-1 com contador_a e EMP-1 atribuída a ele; link L1 de EMP-1, competência 10/2026, dentro do prazo; limite padrão (20 recusas por janela fixa de 15 minutos, por IP); sem login: (a) o IP-1 abre 20 códigos que nunca foram gerados; (b) o IP-1 abre L1 logo depois; (c) o IP-2 abre L1 no mesmo instante; (d) o IP-1 abre L1 15 minutos e 1 segundo após a primeira recusa, pelo relógio do app; (e) o IP-3 abre L1 30 vezes seguidas",
+        "saida": "(a) as 20: status 404 com o corpo de c3; (b) status 429, título 'Muitas tentativas', mensagem 'Acesso pausado por 15 minutos depois de muitas tentativas. Espere e tente de novo, ou peça um novo link ao seu contador.', cabeçalho Retry-After, nenhum dado de EMP-1 e nenhuma chamada a buscar_link_por_hash; (c), (d) e as 30 de (e): aceitos, e a resposta mostra a competência 10/2026"
+      }
     }
   ],
   "verificacao": [
@@ -124,7 +148,89 @@
     {
       "criterio": "c8",
       "comando": "pytest tests/access/test_link_cliente.py::test_link_mostra_so_o_proprio_cliente_e_competencia -q"
+    },
+    {
+      "criterio": "c9",
+      "comando": "pytest tests/access/test_link_cliente.py::test_log_de_acesso_nao_mostra_codigo_do_link -q"
+    },
+    {
+      "criterio": "c10",
+      "comando": "pytest tests/access/test_link_cliente.py::test_abrir_link_de_cliente_inativo_ou_sem_responsavel_recusa -q"
+    },
+    {
+      "criterio": "c11",
+      "comando": "pytest tests/access/test_link_cliente.py::test_abrir_link_bloqueia_ip_apos_muitas_tentativas -q"
     }
   ],
-  "evidencia": null
+  "evidencia": {
+    "verificado_em": "2026-12-02T13:45:03Z",
+    "commit": "eab6cdeaa5f2",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/access/test_link_cliente.py::test_link_gerado_tem_codigo_imprevisivel -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/access/test_link_cliente.py::test_link_vale_ate_sete_dias_exatos -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/access/test_link_cliente.py::test_link_expira_um_segundo_depois -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/access/test_link_cliente.py::test_link_respeita_validade_configurada -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/access/test_link_cliente.py::test_link_invalidado_e_inexistente_mesma_recusa -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/access/test_link_cliente.py::test_contador_de_outra_carteira_nao_gera_nem_invalida -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c5",
+        "comando": "pytest tests/access/test_link_cliente.py::test_outro_escritorio_nao_gera_nem_invalida -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c6",
+        "comando": "pytest tests/access/test_link_cliente.py::test_link_chefe_nao_atribuido_403_e_atribuido_gera_e_invalida -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c7",
+        "comando": "pytest tests/access/test_link_cliente.py::test_abrir_link_usa_funcao_do_banco_e_relogio_do_app -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c8",
+        "comando": "pytest tests/access/test_link_cliente.py::test_link_mostra_so_o_proprio_cliente_e_competencia -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c9",
+        "comando": "pytest tests/access/test_link_cliente.py::test_log_de_acesso_nao_mostra_codigo_do_link -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c10",
+        "comando": "pytest tests/access/test_link_cliente.py::test_abrir_link_de_cliente_inativo_ou_sem_responsavel_recusa -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c11",
+        "comando": "pytest tests/access/test_link_cliente.py::test_abrir_link_bloqueia_ip_apos_muitas_tentativas -q",
+        "resultado": "ok"
+      }
+    ]
+  }
 }

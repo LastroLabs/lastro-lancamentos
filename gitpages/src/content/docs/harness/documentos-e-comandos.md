@@ -58,12 +58,12 @@ Comandos do guia v0.1 que **não existem** no código: `init`, `feature progress
 ### O que o `hx feature start` confere, nesta ordem
 
 1. A ficha existe e todas as fichas são válidas.
-2. `HX_USUARIO` é igual ao `responsavel` da ficha.
-3. O estado é `not_started` ou `regressed`.
-4. Todas as fichas de `depende_de` estão `passing`.
-5. Você não tem outra branch `feat/*` fora da `developer` (WIP = 1).
-6. `git fetch origin` funciona e não existe `feat/<ID>-*` no origin.
-7. A árvore de trabalho está limpa.
+2. O estado é `not_started` ou `regressed`.
+3. Todas as fichas de `depende_de` estão `passing`.
+5. `git fetch origin` funciona e não existe `feat/<ID>-*` no origin.
+6. A árvore de trabalho está limpa.
+
+No modo intenso, o start **não exige que você seja o responsável**: qualquer dev pode pegar a ficha de outra pessoa, e quem inicia (`HX_USUARIO`) vira o `responsavel` da ficha e do progress, para auditoria. Ele também **não confere WIP** (outra branch `feat/*` ou PR aberto não bloqueia). O que trava é a dependência não `passing` e a branch `feat/<ID>-*` já existente no origin.
 
 Em terminal interativo, ele pergunta antes de criar a branch (`[s/N]`).
 

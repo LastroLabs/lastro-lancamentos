@@ -64,6 +64,8 @@ Decisões em `planos/CAD-03/plan.md`. O isolamento tem duas camadas: toda consul
 | `get_client(db, membership, client_id, find_responsibles) -> ClientDetail` | Abre a ficha de um cliente com seus sócios ativos por `core.service.decide_access(..., Action.ACCESS, ...)` (CAD-07) | `ClientNotFoundError` (inexistente, id malformado ou de outro escritório: o mesmo erro), `ClientNotAssignedError` (chefe sem atribuição) |
 | `list_partners(db, membership, client_id, find_responsibles) -> list[PartnerSummary]` | Lista os sócios ativos do cliente (`ativo IS TRUE`), ordenados por `(nome, id)` (CAD-07) | `ClientNotFoundError`, `ClientNotAssignedError` |
 | `register_partner(db, membership, client_id, name, find_responsibles) -> PartnerSummary` | Cadastra um sócio do cliente. Checa acesso **antes** de validar `name` (P-09). `strip()`, vazio ou > 255 caracteres → recusa; grava `nome_normalizado` em maiúsculas sem diacríticos (NFKD) e espaços colapsados; aceita homônimos. Commit só no sucesso (CAD-07) | `ClientNotFoundError`, `ClientNotAssignedError`, `InvalidClientDataError(message)` |
+| `client_exists(db, firm_id, client_id) -> bool` | Diz se o escritório tem o cliente; `False` para id malformado ou de outro escritório. A `api/` passa ao `access` (ACE-02/F5), que não lê `cliente` | — |
+| `client_name(db, firm_id, client_id) -> str \| None` | Nome do cliente **ativo** do escritório, ou `None` para id malformado, cliente inexistente ou desativado (ACE-05, c10); nunca o CNPJ. A `api/` passa ao `access.open_client_link` (ACE-05, resposta 3). Versão 0 | — |
 
 `membership` é o `Membership` de `lastro.core.contracts`, montado pela `api/` a partir do `SignedInMember` (`is_active=True`: o `identify` já recusou vínculo inativo). `find_responsibles(db, firm_id, client_ids) -> dict[str, str | None]` é passada pela `api/` (`lastro.access.service.responsible_member_ids`). O `registry` não importa nada do `access` (nem `access.contracts`) e não lê `atribuicao` (plano D3), para não formar ciclo com a ACE-02.
 
@@ -77,12 +79,12 @@ Contratos (`lastro.registry.contracts`, versão 0, sem id do escritório):
 | Rota | Sucesso | Recusas |
 |---|---|---|
 | `POST /clients` (`{"name", "cnpj"}`) | 201, `{"id", "name", "cnpj"}` | 401 "Entre para continuar."; 403 "Só o chefe do escritório pode fazer isso."; 422 "Informe o nome do cliente.", "O nome do cliente deve ter no máximo 255 caracteres." ou a mensagem do CNPJ; 409 "Este CNPJ já está cadastrado no seu escritório." |
-| `GET /clients` | 200, lista de `{"id", "name", "cnpj"}` (nunca inclui sócios) | 401 |
+| `GET /clients` | 200, lista de `{"id", "name", "cnpj", "responsible"}` (ACE-03; nunca inclui sócios) | 401 |
 | `GET /clients/{client_id}` | 200, `{"id", "name", "cnpj", "partners": [{"id", "name"}]}` | 401; 403 "Atribua este cliente a você para fazer isso."; 404 "Você não tem acesso a este cliente." (corpo idêntico para inexistente e outro escritório) |
 | `POST /clients/{client_id}/partners` (`{"name"}`) | 201, `{"id", "name"}` | 401; 403 "Atribua este cliente a você para fazer isso." (antes da validação do nome); 404 "Você não tem acesso a este cliente."; 422 "Informe o nome do sócio." ou "O nome do sócio deve ter no máximo 255 caracteres." |
 | `GET /clients/{client_id}/partners` | 200, lista de `{"id", "name"}` (`[]` quando vazio) | 401; 403 "Atribua este cliente a você para fazer isso."; 404 "Você não tem acesso a este cliente." |
 
-O campo do responsável na lista fica para a ACE-03 (c6).
+O campo `responsible` da lista vem da ACE-03 (c6), montado pela `api/` com `access.service.responsibles_of`; ver "Carteira (ACE-03)" em `docs/modulos/access.md`. O `registry` continua sem ler `atribuicao` nem `usuario`.
 
 ## Contas bancárias do cliente (CAD-04, versão 0)
 

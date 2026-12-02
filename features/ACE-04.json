@@ -8,8 +8,8 @@
   "prioridade": "must",
   "onda": 2,
   "essencial": false,
-  "estado": "not_started",
-  "responsavel": "marrathomaz",
+  "estado": "passing",
+  "responsavel": "RaissaOliveira19",
   "depende_de": [
     "ACE-02",
     "ACE-03"
@@ -128,5 +128,55 @@
       "comando": "pytest tests/access/test_reatribuicao.py::test_reatribuir_para_responsavel_inexistente_ou_de_outro_escritorio -q"
     }
   ],
-  "evidencia": null
+  "evidencia": {
+    "verificado_em": "2026-12-02T14:17:13Z",
+    "commit": "417cc9d3e900",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/access/test_reatribuicao.py::test_reatribuicao_revoga_sessao_aberta -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/access/test_reatribuicao.py::test_reatribuicao_novo_responsavel_sem_login -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/access/test_reatribuicao.py::test_troca_cruzada_aplica_aos_dois -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/access/test_reatribuicao.py::test_dados_cadastrais_permanecem_com_cliente -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c5",
+        "comando": "pytest tests/access/test_reatribuicao.py::test_chefe_de_outro_escritorio_nao_reatribui -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c6",
+        "comando": "pytest tests/access/test_reatribuicao.py::test_chefe_assume_cliente_e_contador_anterior_perde_acesso -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c7",
+        "comando": "pytest tests/access/test_reatribuicao.py::test_chefe_devolve_cliente_e_perde_acesso_ao_detalhe -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c8",
+        "comando": "pytest tests/access/test_reatribuicao.py::test_contador_sem_papel_de_chefe_nao_reatribui -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c9",
+        "comando": "pytest tests/access/test_reatribuicao.py::test_reatribuir_para_responsavel_inexistente_ou_de_outro_escritorio -q",
+        "resultado": "ok"
+      }
+    ]
+  }
 }
