@@ -4,7 +4,7 @@ Reading the settings never opens a connection. Every module that needs a setting
 `get_settings()`; nothing here keeps mutable global state.
 """
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -22,16 +22,44 @@ class Settings(BaseSettings):
             at least 1; D-06, `DECISIONS.md` ACE-05/Q2).
         link_attempts: refused links of one IP in 15 minutes that pause it on the public route
             (`LASTRO_LINK_TENTATIVAS`, default 20, at least 1; ACE-05, plan D11).
+        llm_base_url: base URL of an OpenAI-compatible AI API (`LASTRO_LLM_BASE_URL`; IA-05).
+        llm_model: model name, as shown in the provider's panel (`LASTRO_LLM_MODEL`; IA-05).
+        llm_api_key: key of the AI API (`LASTRO_LLM_API_KEY`; IA-05). Never shown in `repr()`.
+            Without key, URL or model the AI is off (`ai.service.build_llm_client`).
+        llm_timeout: seconds to wait for one AI call (`LASTRO_LLM_TIMEOUT`, default 15, from 1
+            to 120; IA-05). Out of range stops the API from starting.
+        llm_cache_dir: folder of the AI answer cache (`LASTRO_LLM_CACHE_DIR`; IA-05, plan D6).
+            Absent or blank: no cache.
     """
 
-    model_config = SettingsConfigDict(extra="ignore", frozen=True, populate_by_name=True)
+    model_config = SettingsConfigDict(
+        extra="ignore", frozen=True, populate_by_name=True
+    )
 
     # repr=False: the URLs carry passwords and must not show up in logs or tracebacks.
     database_url: str = Field(repr=False)
     migrations_database_url: str | None = Field(default=None, repr=False)
-    invitation_hours: int = Field(default=48, ge=1, validation_alias="LASTRO_CONVITE_HORAS")
+    invitation_hours: int = Field(
+        default=48, ge=1, validation_alias="LASTRO_CONVITE_HORAS"
+    )
     link_days: int = Field(default=7, ge=1, validation_alias="LASTRO_LINK_DIAS")
-    link_attempts: int = Field(default=20, ge=1, validation_alias="LASTRO_LINK_TENTATIVAS")
+    link_attempts: int = Field(
+        default=20, ge=1, validation_alias="LASTRO_LINK_TENTATIVAS"
+    )
+    # IA-05: the AI provider. A blank value counts as absent (plan D5).
+    llm_base_url: str | None = Field(
+        default=None, validation_alias="LASTRO_LLM_BASE_URL"
+    )
+    llm_model: str | None = Field(default=None, validation_alias="LASTRO_LLM_MODEL")
+    llm_api_key: SecretStr | None = Field(
+        default=None, repr=False, validation_alias="LASTRO_LLM_API_KEY"
+    )
+    llm_timeout: int = Field(
+        default=15, ge=1, le=120, validation_alias="LASTRO_LLM_TIMEOUT"
+    )
+    llm_cache_dir: str | None = Field(
+        default=None, validation_alias="LASTRO_LLM_CACHE_DIR"
+    )
 
 
 def get_settings() -> Settings:

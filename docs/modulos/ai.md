@@ -130,3 +130,91 @@ sugestoes = suggest_accounts(
 - **O teste prova o que chega à porta `LLMClient`.** O adaptador do provedor, quando existir,
   precisa de teste próprio de vazamento no nível HTTP.
 - **Pseudônimo reinicia por cliente:** `PESSOA_001` de um cliente não tem relação com o de outro.
+
+# Adaptador do provedor de IA (IA-05)
+
+`OpenAICompatibleClient` (`src/lastro/ai/provider.py`) é a implementação real da porta
+`LLMClient`: chama APIs no formato da OpenAI (Gemini pelo Google AI Studio ou Groq) com `httpx`,
+sem SDK de provedor (D-A). Decisões em `planos/IA-05/plan.md` (D1 a D11).
+
+## Configuração
+
+| Variável | O que é | Padrão |
+|---|---|---|
+| `LASTRO_LLM_BASE_URL` | endereço base da API, sem `/chat/completions` (a `/` final é ignorada) | vazio |
+| `LASTRO_LLM_MODEL` | nome do modelo no painel do provedor | vazio |
+| `LASTRO_LLM_API_KEY` | chave da API; só no `.env` da máquina da demo, nunca no Git | vazio |
+| `LASTRO_LLM_TIMEOUT` | espera de uma chamada, em segundos (1 a 120); fora disso a API não sobe | 15 (30 na demo) |
+| `LASTRO_LLM_CACHE_DIR` | pasta do cache de respostas | vazio (sem cache); no compose, `/app/.cache/llm` |
+
+- **Sem chave, desligada.** Sem chave, endereço ou modelo (ou com o valor em branco),
+  `build_llm_client(settings)` devolve `None` e registra `ia: desligada, sem chave configurada`.
+  A API sobe e `app.state.llm_client` fica `None`: quem classifica responde "não sei".
+- O compose repassa as 5 variáveis ao serviço `api`. O serviço `dev` não as recebe, para os
+  testes nunca verem a chave.
+
+## Prompt v1 (`src/lastro/ai/prompt.py`)
+
+- Mensagem de sistema fixa (regras, "responda null quando não tiver segurança", "nunca escolha
+  a conta transitória", "responder null é normal e esperado") e uma mensagem com `Contas:`
+  (`4101 | Despesas bancárias`) e `Movimentações:` numeradas (`1 | -611,63 | TARIFA ...`). O
+  valor sai dos centavos, com vírgula, sem `R$` e sem separador de milhar.
+- **Regra de versão:** mudou uma palavra do texto enviado, mude `PROMPT_VERSION` (`v1` → `v2`).
+  A versão entra na chave do cache, então respostas antigas deixam de valer. Exemplos no prompt
+  só se a medição mostrar chute; aí vira v2.
+- A resposta é lida por `parse_answers`: aceita `{"respostas": [...]}`, lista pura, bloco de
+  código e o objeto com texto em volta (lista solta no meio de texto não vale). Cada item vira
+  código só de dígitos (`"4.1.03"` → `4103`) ou `None`. Sem lista ou com tamanho errado:
+  `InvalidLLMResponseError`, que não é capturada pelo adaptador (a CLA-01 trata).
+
+## Chamada e nova tentativa
+
+- `POST {base}/chat/completions`, `Authorization: Bearer`, corpo só com `model`,
+  `temperature: 0` e `messages`. Síncrono: chame de fora do loop de eventos.
+- Timeout, erro de rede, 429 ou 5xx: **uma** nova tentativa depois de 2 s (no 429, o
+  `Retry-After` em segundos, com teto de 30 s). Outro 4xx (400, 401, 403): sem nova tentativa.
+- Falhou de vez: o lote inteiro vira "não sei" e sai um só aviso
+  `ia: falha <categoria> em <n> entradas` (`TimeoutException`, `HTTP 401`, nome do erro). O log
+  nunca tem descrição, nome de conta, corpo, URL nem chave; `repr()` do cliente e do `Settings`
+  não mostra a chave.
+
+## Conta transitória vira "não sei"
+
+O adaptador troca por `None` o código de conta cujo nome contém `TRANSITORI` (sem caixa nem
+acento), antes de gravar o cache. A conta continua na lista enviada.
+**Limite:** reconhece pelo nome. Conta chamada de outro jeito ("A classificar") não é filtrada;
+com a CAD-06, usar a conta transitória indicada pelo contador.
+
+## Cache
+
+- Arquivo `<LASTRO_LLM_CACHE_DIR>/<sha256>.json` com **só** `{"respostas": [...]}`. A chave junta
+  modelo, `PROMPT_VERSION`, descrições anonimizadas com valores e contas: outro modelo ou outra
+  versão do prompt chama de novo.
+- Grava só resposta aceita; falha e resposta malformada não entram. Arquivo ilegível é ignorado.
+  Pasta sem permissão: aviso `ia: cache indisponível` e a resposta segue.
+- Na API, a pasta é `/app/.cache/llm`, criada no `Dockerfile` com dono `lastro`, no volume
+  `llm-cache`: sobrevive a recriar o contêiner. Para limpar, apague o volume.
+- **Ensaio da demo pelo sistema:** rode o fluxo completo com o mesmo extrato e o banco no mesmo
+  estado da demo, para o cache guardar as respostas. Se a cota ou a rede caírem ao vivo, a
+  resposta vem do cache; diga que é a resposta do ensaio. `temperature: 0` não garante a mesma
+  resposta; o cache garante.
+
+## Medição (`tools/medir_ia.py`)
+
+Só com gabarito sintético (o plano gratuito pode usar o conteúdo para treino), à mão, no
+contêiner `dev`, nunca no `hx verify`:
+
+```
+docker compose run --rm dev python tools/medir_ia.py \
+  --gabarito fixtures/gabaritos/EMP-1-01.json --cadastro fixtures/cadastro.json
+```
+
+- Lê `LASTRO_LLM_*` do `.env` (`--env-file` para outro arquivo). Sem cliente: saída 2; resposta
+  malformada: saída 1.
+- Tira as linhas que a palavra-chave resolve (`TARIFA`, `TAR`, `DARF`, `GPS`, `FGTS`, `IOF`,
+  palavra inteira), manda o resto por `suggest_accounts` e imprime uma linha por família e o
+  resumo `Enviadas 17 · Acertos 13/13 · Não sei nas linhas da transitória 4/4 · Tempo 3,2 s`.
+- **Não usa o cache** e mostra os avisos `ia: falha`: rodada com falha não vale.
+- **Regra de escolha do modelo (D1 do `DECISIONS.md`):** o principal acerta ao menos 11 das 13 e
+  responde "não sei" nas 4 da transitória. Registre modelo, acertos, "não sei", respostas
+  inválidas, tempo, nível de proteção de nomes e commit.

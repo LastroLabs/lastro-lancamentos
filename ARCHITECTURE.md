@@ -47,6 +47,7 @@ layouts/dominio.yaml        layout da planilha do Domínio (PROVISÓRIO, D-05)
 features/ planos/ progress/ processo: fichas, planos e diário (ver AGENTS.md)
 tools/                      harness: harness.py, hx, hx.ps1
 tools/fixtures_sinteticas.py gerador do `hx fixtures build` (só biblioteca padrão, HAR-03)
+tools/medir_ia.py           medição do provedor de IA com gabarito sintético, à mão (IA-05)
 docs/                       decisões, requisitos, segurança, templates, docs/modulos/
 gitpages/                   site de documentação (Astro/Starlight, pnpm)
 ```
@@ -127,6 +128,7 @@ Regras que a estrutura precisa garantir. As de negócio e de dados (centavos, sa
 | access → api (`ACE-02`) | `TeamMember`, `IssuedInvitation`, `Responsible`, `PersonStatus` e os erros de convite e atribuição (`lastro.access.contracts`); `register_accountant`, `list_team`, `issue_invitation`, `cancel_invitation`, `accept_invitation`, `assign_client`, `get_responsible` (`lastro.access.service`); `responsibles_of` (ACE-03), que a `api/` usa para pôr o responsável em cada item de `GET /clients`. A atribuição recebe `registry.service.client_exists` por parâmetro (o `access` não lê `cliente`). Detalhes em `docs/modulos/access.md` |
 | access → api (`ACE-05`) | `IssuedClientLink`, `OpenedClientLink`, `InvalidClientLinkError` (`lastro.access.contracts`); `issue_client_link`, `revoke_client_link`, `open_client_link` (`lastro.access.service`). Gerar e invalidar recebem `registry.service.client_exists`, e abrir recebe `registry.service.client_name`, por parâmetro (o `access` não lê `cliente`). Datas pelo relógio `api.routes.get_clock`. O limite de tentativas da rota pública fica em `api/public_limit.py`. Detalhes em `docs/modulos/access.md` |
 | ai → classification (`IA-02`) | `ClientDescription`, `CandidateAccount` (`lastro.ai.contracts`), `suggest_accounts` (`lastro.ai.service`). Sem consumidor ainda; avisar o dono da `classification` por issue `contrato:` quando a ficha existir. Detalhes em `docs/modulos/ai.md` |
+| ai → api (`IA-05`) | `build_llm_client` (`lastro.ai.service`) devolve `OpenAICompatibleClient` (`lastro.ai.provider`, implementa `LLMClient`) ou `None` sem chave; `create_app` guarda em `app.state.llm_client`. Consumidor: INT-01. Detalhes em `docs/modulos/ai.md` |
 
 **`registry` (`CnpjValidationResult` / `validate_cnpj`, versão 0):**
 - **Assinatura:** `validate_cnpj(cnpj: str) -> CnpjValidationResult` (`src/lastro/registry/service.py`).

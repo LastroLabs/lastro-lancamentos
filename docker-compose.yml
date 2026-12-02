@@ -22,6 +22,15 @@ services:
       NAME_PROTECTION_LEVEL: ${NAME_PROTECTION_LEVEL:-estrito}
       # ACE-02: validade do convite de contador, em horas.
       LASTRO_CONVITE_HORAS: ${LASTRO_CONVITE_HORAS:-48}
+      # IA-05: provedor de IA. Sem chave, endereço ou modelo, a IA fica desligada.
+      LASTRO_LLM_BASE_URL: ${LASTRO_LLM_BASE_URL:-}
+      LASTRO_LLM_MODEL: ${LASTRO_LLM_MODEL:-}
+      LASTRO_LLM_API_KEY: ${LASTRO_LLM_API_KEY:-}
+      LASTRO_LLM_TIMEOUT: ${LASTRO_LLM_TIMEOUT:-15}
+      # Plan IA-05, D9: the cache lives in the `llm-cache` volume, writable by `lastro`.
+      LASTRO_LLM_CACHE_DIR: ${LASTRO_LLM_CACHE_DIR:-/app/.cache/llm}
+    volumes:
+      - llm-cache:/app/.cache/llm
     ports:
       - "8000:8000"
     depends_on:
@@ -112,3 +121,4 @@ services:
 volumes:
   db-data:
   web-node-modules:
+  llm-cache:
