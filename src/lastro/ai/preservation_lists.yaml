@@ -287,6 +287,48 @@ operacao:
     fonte: "https://www.bcb.gov.br/content/estabilidadefinanceira/pix/Regulamento_Pix/versoes_futuras/IV_RequisitosMinimosparaExperienciadoUsuario-versao7-4.pdf (acesso em 23/11/2026)"
     revisado: pendente
 
+  # LEI-01 (02/12/2026): palavras de contabilidade dos extratos da demo. ALUGUEL e ENERGIA
+  # vieram de 'atividade' com a fonte CNAE: no nível estrito, 'PAGTO ALUGUEL' chegava à IA
+  # como 'PAGTO EMPRESA_nnn'. SOCIO fica de fora de propósito (nome do sócio é protegido).
+  - palavra: IMPOSTOS
+    fonte: "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm (acesso em 02/12/2026)"
+    revisado: pendente
+  - palavra: FOLHA
+    fonte: "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm (acesso em 02/12/2026)"
+    revisado: pendente
+  - palavra: PRO
+    fonte: "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm (acesso em 02/12/2026)"
+    revisado: pendente
+  - palavra: LABORE
+    fonte: "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm (acesso em 02/12/2026)"
+    revisado: pendente
+  - palavra: VENDA
+    fonte: "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm (acesso em 02/12/2026)"
+    revisado: pendente
+  - palavra: FORNECEDOR
+    fonte: "https://www.bcb.gov.br/content/estabilidadefinanceira/pix/Regulamento_Pix/versoes_futuras/IV_RequisitosMinimosparaExperienciadoUsuario-versao7-4.pdf (acesso em 02/12/2026)"
+    revisado: pendente
+  - palavra: LOTE
+    fonte: "https://www.bcb.gov.br/content/estabilidadefinanceira/pix/Regulamento_Pix/versoes_futuras/IV_RequisitosMinimosparaExperienciadoUsuario-versao7-4.pdf (acesso em 02/12/2026)"
+    revisado: pendente
+  - palavra: CLIENTE
+    fonte: "https://www.bcb.gov.br/content/estabilidadefinanceira/pix/Regulamento_Pix/versoes_futuras/IV_RequisitosMinimosparaExperienciadoUsuario-versao7-4.pdf (acesso em 02/12/2026)"
+    revisado: pendente
+  - palavra: CPF
+    fonte: "https://www.bcb.gov.br/content/estabilidadefinanceira/pix/Regulamento_Pix/versoes_futuras/IV_RequisitosMinimosparaExperienciadoUsuario-versao7-4.pdf (acesso em 02/12/2026)"
+    revisado: pendente
+  - palavra: CNPJ
+    fonte: "https://www.bcb.gov.br/content/estabilidadefinanceira/pix/Regulamento_Pix/versoes_futuras/IV_RequisitosMinimosparaExperienciadoUsuario-versao7-4.pdf (acesso em 02/12/2026)"
+    revisado: pendente
+  - palavra: CONTRAPARTE
+    fonte: "https://www.planalto.gov.br/ccivil_03/_ato2019-2022/2021/lei/l14286.htm (acesso em 02/12/2026)"
+    revisado: pendente
+  - palavra: ALUGUEL
+    fonte: "CNAE 7729-2/02"
+    revisado: pendente
+  - palavra: ENERGIA
+    fonte: "CNAE 3514-0/00"
+    revisado: pendente
 atividade:
   - palavra: PADARIA
     fonte: "CNAE 4721-1/02"
@@ -672,9 +714,6 @@ atividade:
   - palavra: LOCACAO
     fonte: "CNAE 7711-0/00"
     revisado: pendente
-  - palavra: ALUGUEL
-    fonte: "CNAE 7729-2/02"
-    revisado: pendente
   - palavra: MOVEIS
     fonte: "CNAE 4754-7/01"
     revisado: pendente
@@ -686,9 +725,6 @@ atividade:
     revisado: pendente
   - palavra: BRINQUEDOS
     fonte: "CNAE 4763-6/01"
-    revisado: pendente
-  - palavra: ENERGIA
-    fonte: "CNAE 3514-0/00"
     revisado: pendente
   - palavra: AGUA
     fonte: "CNAE 3600-6/01"

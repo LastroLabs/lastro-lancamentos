@@ -2,13 +2,22 @@
   "id": "LEI-01",
   "titulo": "Ler o extrato OFX de qualquer banco e preservar as palavras contábeis na anonimização",
   "modulo": "parsing",
-  "requisitos": ["RF-LEI-01", "RF-LEI-02", "RF-LEI-04", "RF-SEG-03", "RF-CLA-05"],
+  "requisitos": [
+    "RF-LEI-01",
+    "RF-LEI-02",
+    "RF-LEI-04",
+    "RF-SEG-03",
+    "RF-CLA-05"
+  ],
   "prioridade": "must",
   "onda": 3,
   "essencial": false,
-  "estado": "not_started",
+  "estado": "passing",
   "responsavel": "arthurlleite",
-  "depende_de": ["HAR-03", "IA-01"],
+  "depende_de": [
+    "HAR-03",
+    "IA-01"
+  ],
   "bloqueada_por": null,
   "tipo_verificacao": "comando",
   "criterios": [
@@ -102,18 +111,119 @@
     }
   ],
   "verificacao": [
-    { "criterio": "c1", "comando": "pytest tests/parsing/test_parsing_ofx.py::test_lei01_le_ofx_inteiro_igual_ao_gabarito -q" },
-    { "criterio": "c2", "comando": "pytest tests/parsing/test_parsing_ofx.py::test_lei01_valor_em_centavos_por_texto -q" },
-    { "criterio": "c3", "comando": "pytest tests/parsing/test_parsing_ofx.py::test_lei01_data_com_e_sem_hora_e_fuso -q" },
-    { "criterio": "c4", "comando": "pytest tests/parsing/test_parsing_ofx.py::test_lei01_codificacao_do_cabecalho_preserva_acento -q" },
-    { "criterio": "c5", "comando": "pytest tests/parsing/test_parsing_ofx.py::test_lei01_recusa_o_que_nao_e_ofx_legivel -q" },
-    { "criterio": "c6", "comando": "pytest tests/parsing/test_parsing_ofx.py::test_lei01_descricao_e_identificador -q" },
-    { "criterio": "c7", "comando": "pytest tests/parsing/test_parsing_ofx.py::test_lei01_banco_normalizado_e_saldo_ausente -q" },
-    { "criterio": "c8", "comando": "pytest tests/ai/test_ai_preservation_demo.py::test_ia06_lista_tem_palavras_contabeis_com_fonte -q" },
-    { "criterio": "c9", "comando": "pytest tests/ai/test_ai_preservation_demo.py::test_ia06_descricoes_contabeis_legiveis_no_estrito -q" },
-    { "criterio": "c10", "comando": "pytest tests/ai/test_ai_preservation_demo.py::test_ia06_nomes_e_documentos_continuam_protegidos -q" },
-    { "criterio": "c11", "comando": "pytest tests/ai/test_anonimizar.py -q" },
-    { "criterio": "c11", "comando": "pytest tests/ai/test_gateway_vazamento.py -q" }
+    {
+      "criterio": "c1",
+      "comando": "pytest tests/parsing/test_parsing_ofx.py::test_lei01_le_ofx_inteiro_igual_ao_gabarito -q"
+    },
+    {
+      "criterio": "c2",
+      "comando": "pytest tests/parsing/test_parsing_ofx.py::test_lei01_valor_em_centavos_por_texto -q"
+    },
+    {
+      "criterio": "c3",
+      "comando": "pytest tests/parsing/test_parsing_ofx.py::test_lei01_data_com_e_sem_hora_e_fuso -q"
+    },
+    {
+      "criterio": "c4",
+      "comando": "pytest tests/parsing/test_parsing_ofx.py::test_lei01_codificacao_do_cabecalho_preserva_acento -q"
+    },
+    {
+      "criterio": "c5",
+      "comando": "pytest tests/parsing/test_parsing_ofx.py::test_lei01_recusa_o_que_nao_e_ofx_legivel -q"
+    },
+    {
+      "criterio": "c6",
+      "comando": "pytest tests/parsing/test_parsing_ofx.py::test_lei01_descricao_e_identificador -q"
+    },
+    {
+      "criterio": "c7",
+      "comando": "pytest tests/parsing/test_parsing_ofx.py::test_lei01_banco_normalizado_e_saldo_ausente -q"
+    },
+    {
+      "criterio": "c8",
+      "comando": "pytest tests/ai/test_ai_preservation_demo.py::test_ia06_lista_tem_palavras_contabeis_com_fonte -q"
+    },
+    {
+      "criterio": "c9",
+      "comando": "pytest tests/ai/test_ai_preservation_demo.py::test_ia06_descricoes_contabeis_legiveis_no_estrito -q"
+    },
+    {
+      "criterio": "c10",
+      "comando": "pytest tests/ai/test_ai_preservation_demo.py::test_ia06_nomes_e_documentos_continuam_protegidos -q"
+    },
+    {
+      "criterio": "c11",
+      "comando": "pytest tests/ai/test_anonimizar.py -q"
+    },
+    {
+      "criterio": "c11",
+      "comando": "pytest tests/ai/test_gateway_vazamento.py -q"
+    }
   ],
-  "evidencia": null
+  "evidencia": {
+    "verificado_em": "2026-12-02T17:56:56Z",
+    "commit": "2b95a5daa35d",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/parsing/test_parsing_ofx.py::test_lei01_le_ofx_inteiro_igual_ao_gabarito -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/parsing/test_parsing_ofx.py::test_lei01_valor_em_centavos_por_texto -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/parsing/test_parsing_ofx.py::test_lei01_data_com_e_sem_hora_e_fuso -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/parsing/test_parsing_ofx.py::test_lei01_codificacao_do_cabecalho_preserva_acento -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c5",
+        "comando": "pytest tests/parsing/test_parsing_ofx.py::test_lei01_recusa_o_que_nao_e_ofx_legivel -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c6",
+        "comando": "pytest tests/parsing/test_parsing_ofx.py::test_lei01_descricao_e_identificador -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c7",
+        "comando": "pytest tests/parsing/test_parsing_ofx.py::test_lei01_banco_normalizado_e_saldo_ausente -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c8",
+        "comando": "pytest tests/ai/test_ai_preservation_demo.py::test_ia06_lista_tem_palavras_contabeis_com_fonte -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c9",
+        "comando": "pytest tests/ai/test_ai_preservation_demo.py::test_ia06_descricoes_contabeis_legiveis_no_estrito -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c10",
+        "comando": "pytest tests/ai/test_ai_preservation_demo.py::test_ia06_nomes_e_documentos_continuam_protegidos -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c11",
+        "comando": "pytest tests/ai/test_anonimizar.py -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c11",
+        "comando": "pytest tests/ai/test_gateway_vazamento.py -q",
+        "resultado": "ok"
+      }
+    ]
+  }
 }
