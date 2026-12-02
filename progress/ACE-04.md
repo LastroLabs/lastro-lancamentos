@@ -16,7 +16,7 @@ Como preencher (agente, ao encerrar a sessão):
 Permitir que o chefe troque o responsável por um cliente, revogando o acesso anterior na próxima requisição e preservando o histórico e os dados do cliente.
 
 ## Próxima ação
-Abrir o PR da branch da ACE-04 para `developer` e aguardar revisão.
+Aguardar revisão e merge do PR #107 para `developer`.
 
 ## Bloqueios e perguntas
 - Nenhum bloqueio de produto. A lista externa `LASTRO_NOMES_PROIBIDOS` não está definida neste ambiente; a checagem de nomes foi pulada pelo `hx check-clean`.
@@ -28,6 +28,7 @@ Abrir o PR da branch da ACE-04 para `developer` e aguardar revisão.
 - 02/12 · S1 · Dez testes criados antes do código; os nove critérios da ficha e a repetição idempotente. Commit só de testes `6a0bb0c`; todos falharam inicialmente com 405 porque a rota não existia.
 - 02/12 · S1 · Implementadas troca atômica, revogação na próxima requisição, resposta 409 para cliente sem responsável, contrato OpenAPI e documentação. Commit `fac661c`.
 - 02/12 · S1 · `hx feature verify ACE-04` atualizou a ficha por harness e aprovou os nove critérios; evidência no commit `56abfdd`.
+- 02/12 · S2 · Integrada a `developer` com a ACE-05 no PR #107; os quatro conflitos foram resolvidos preservando ambas as funcionalidades e o contrato da API foi regenerado.
 
 ## Rodei
 - 02/12 · S1 · Consulta à ficha, dependências, requisitos, decisões e código existente; ACE-02 e ACE-03 estavam `passing` em `origin/developer`.
@@ -37,11 +38,14 @@ Abrir o PR da branch da ACE-04 para `developer` e aguardar revisão.
 - 02/12 · S1 · `hx feature verify ACE-04`: c1 a c9 OK.
 - 02/12 · S1 · `hx verify` em clone sem compartilhamento: lint e suíte completa OK.
 - 02/12 · S1 · `hx check-clean`: 0 achados; checagem de nomes pulada por variável externa ausente.
+- 02/12 · S2 · Testes específicos de ACE-04 e ACE-05: 33 passaram. `hx feature verify ACE-04`: c1 a c9 OK após a integração. `hx verify` em clone independente: lint e suíte completa OK.
+- 02/12 · S2 · `hx check-clean`: 0 achados; checagem de nomes pulada por variável externa ausente.
 
 ## Falhou
 - 02/12 · S1 · `hx verify` falhou nos dois testes do front por montagem do worktree no Docker (`fatal: not a git repository`); o resultado não indica falha funcional da ACE-04. Repetir em clone com `.git` interno após a implementação.
 - 02/12 · S1 · Clone compartilhado também falhou na leitura de objetos Git pelo contêiner; repetir em clone sem compartilhamento.
 - 02/12 · S1 · `hx feature verify ACE-04` recusou árvore suja por atualização deste progress; repetir após commit.
+- 02/12 · S2 · `hx verify` no worktree: 621 testes passaram e 2 testes do front falharam porque o contêiner não lê os metadados Git externos ao worktree; a repetição em clone independente passou.
 
 ## Decisões
 - 02/12 · S1 · Plano aprovado pelo usuário; `PUT` reutiliza corpo/resposta da atribuição inicial e não cria histórico ao repetir o mesmo responsável.
