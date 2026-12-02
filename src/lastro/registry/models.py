@@ -16,6 +16,9 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
+# The foreign keys name `membro` (access): the ORM resolves them
+# only when those models are loaded, so load them here (DB-05).
+import lastro.access.models  # noqa: F401
 from lastro.core.models import Base
 
 

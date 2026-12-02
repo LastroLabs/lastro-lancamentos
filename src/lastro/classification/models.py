@@ -13,6 +13,10 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
+# The foreign keys name tables of `access` and `registry` (competencia, link_cliente, membro,
+# conta_bancaria): the ORM resolves them only when those models are loaded (DB-05).
+import lastro.access.models
+import lastro.registry.models  # noqa: F401
 from lastro.core.models import Base
 
 ACCOUNT_CODE = "^[0-9]{1,20}$"
