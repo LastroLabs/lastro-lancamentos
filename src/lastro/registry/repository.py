@@ -73,6 +73,21 @@ async def find_client(
     return None if row is None else ClientRow(*row)
 
 
+async def find_active_client_name(
+    db: AsyncSession, firm_id: UUID, client_id: UUID
+) -> str | None:
+    """Name of the active client of the firm, or None (missing, other firm or deactivated)."""
+    return (
+        await db.execute(
+            select(Client.nome).where(
+                Client.escritorio_id == firm_id,
+                Client.id == client_id,
+                Client.ativo.is_(True),
+            )
+        )
+    ).scalar_one_or_none()
+
+
 async def insert_partner(
     db: AsyncSession,
     firm_id: UUID,

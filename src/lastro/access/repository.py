@@ -255,6 +255,26 @@ async def find_open_assignments(
     return [(client_id, member_id) for client_id, member_id in rows]
 
 
+async def has_active_responsible(
+    db: AsyncSession, firm_id: UUID, client_id: UUID
+) -> bool:
+    """Whether the client has an open assignment to a member who is active, with an active user."""
+    found = await db.execute(
+        select(Assignment.id)
+        .join(Member, Member.id == Assignment.membro_id)
+        .join(User, User.id == Member.usuario_id)
+        .where(
+            Assignment.escritorio_id == firm_id,
+            Assignment.cliente_id == client_id,
+            Assignment.fim.is_(None),
+            Member.ativo,
+            User.ativo,
+        )
+        .limit(1)
+    )
+    return found.first() is not None
+
+
 @dataclass(frozen=True, slots=True)
 class PersonRow:
     """Active member of a firm with its user, columns only (never the credential)."""

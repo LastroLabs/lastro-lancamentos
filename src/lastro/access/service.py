@@ -595,13 +595,15 @@ async def open_client_link(
     """What the client sees when opening a link, without signing in (ACE-05, c2, c3, c7, c8).
 
     The link is found only by `buscar_link_por_hash`; the firm, the client and the period
-    come from it, never from the request (plan D6). Nothing is written.
+    come from it, never from the request (plan D6). A link of a deactivated client, of a client
+    with no open assignment or with an inactive responsible is refused like an unknown one
+    (c10). Nothing is written.
 
     Args:
         db: database session; named after the firm of the link.
         code: the code of the link, from the address.
         now: the app clock; the link still works at the exact second it expires (plan D3).
-        client_name: name of the client of the firm (`registry.client_name`).
+        client_name: name of the active client of the firm (`registry.client_name`).
 
     Returns:
         The client name, the period and the expiry of the link.
@@ -614,7 +616,9 @@ async def open_client_link(
         raise InvalidClientLinkError
     await use_firm(db, lookup.firm_id)
     name = await client_name(db, str(lookup.firm_id), str(lookup.client_id))
-    if name is None:
+    if name is None or not await repository.has_active_responsible(
+        db, lookup.firm_id, lookup.client_id
+    ):
         raise InvalidClientLinkError
     month = await repository.find_period_month(
         db, lookup.firm_id, lookup.client_id, lookup.period_id

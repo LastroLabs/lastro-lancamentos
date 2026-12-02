@@ -284,6 +284,9 @@ export interface paths {
          * Open Client Link
          * @description Open a client link without a session: only its client and period (ACE-05, c2, c3,
          *     c7, c8). Query string and body are ignored.
+         *
+         *     An IP with too many refused links is paused with 429 before the database is read (c11);
+         *     a valid link never counts as a refusal.
          */
         get: operations["open_client_link_api_v1_publico__code__get"];
         put?: never;
@@ -1703,6 +1706,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
         };

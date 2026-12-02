@@ -118,55 +118,55 @@
 ---
 **Riscos (T8 a T11).** D8 a D11 confirmadas em 01/12. T8, T10 e T11 provam os critérios c9, c10 e c11, que entram na ficha pelo [PR #101](https://github.com/LastroLabs/lastro-lancamentos/pull/101); os testes delas só começam depois da aprovação desses critérios. Cada uma: testes → revisão humana → commit só de testes → código; no fim, repetir a T7.
 
-## [ ] T8 · Esconder o código do link no log de acesso
+## [x] T8 · Esconder o código do link no log de acesso
 - **Critério da ficha:** c9 · **Risco:** o código vai no caminho (`/api/v1/publico/{code}`, I-6) e o uvicorn grava o caminho no log (SECURITY §8)
 - **Regra de negócio (em linguagem simples):** o código do link é como uma senha do cliente. O registro de acessos do servidor pode mostrar que alguém abriu um link, mas nunca qual.
 - **Critérios de aceite:**
-  - [ ] `create_app` instala, uma vez só, um filtro no logger `uvicorn.access` que troca o segmento depois de `/api/v1/publico/` por `***` em `record.args[2]` (D8)
-  - [ ] O resto do caminho e a query não mudam; outros caminhos não mudam
-  - [ ] Chamar `create_app` duas vezes não duplica o filtro
-  - [ ] Teste de ponta a ponta: sobe o uvicorn real num socket local, num thread, com um handler de captura em `uvicorn.access`; abre um código inventado; o texto do log tem `/api/v1/publico/***` e não tem o código
+  - [x] `create_app` instala, uma vez só, um filtro no logger `uvicorn.access` que troca o segmento depois de `/api/v1/publico/` por `***` em `record.args[2]` (D8)
+  - [x] O resto do caminho e a query não mudam; outros caminhos não mudam
+  - [x] Chamar `create_app` duas vezes não duplica o filtro
+  - [x] Teste de ponta a ponta: sobe o uvicorn real num socket local, num thread, com um handler de captura em `uvicorn.access`; abre um código inventado; o texto do log tem `/api/v1/publico/***` e não tem o código
 - **Exemplos:** `GET /api/v1/publico/AbC…43` → log `"GET /api/v1/publico/*** HTTP/1.1" 404`; `GET /api/v1/clients` → log igual ao de hoje
 - **Arquivos:** `src/lastro/api/app.py`; teste em `tests/access/test_link_cliente.py`
 - **Reaproveitar:** `logging` da biblioteca padrão · **Não criar:** middleware, configuração de log nova, dependência
 - **Fora do escopo:** log do proxy reverso (hospedagem `[definir]`)
 - **Teste que prova:** `pytest tests/access/test_link_cliente.py::test_log_de_acesso_nao_mostra_codigo_do_link -q`
 
-## [ ] T9 · Medir o custo do c1 no `hx verify`
+## [x] T9 · Medir o custo do c1 no `hx verify`
 - **Critério da ficha:** c1 · **Risco:** 1000 gerações com commit podem pesar no `hx verify`
 - **Regra de negócio (em linguagem simples):** o teste prova que os códigos não se repetem nem se parecem, sem atrasar a verificação de todos além do necessário.
 - **Critérios de aceite:**
-  - [ ] O teste do c1 usa um só `TestClient` com a sessão aberta uma vez; nada de leitura do banco dentro do laço (D9)
-  - [ ] Os 1000 códigos ficam em memória e são conferidos no fim (tamanho, repetição, 8 primeiros caracteres, ids)
-  - [ ] Tempo medido com `--durations` e registrado em "Rodei" de `progress/ACE-05.md`, com data
+  - [x] O teste do c1 usa um só `TestClient` com a sessão aberta uma vez; nada de leitura do banco dentro do laço (D9)
+  - [x] Os 1000 códigos ficam em memória e são conferidos no fim (tamanho, repetição, 8 primeiros caracteres, ids)
+  - [x] Tempo medido com `--durations` e registrado em "Rodei" de `progress/ACE-05.md`, com data
 - **Arquivos:** `tests/access/test_link_cliente.py` (já escrito na T1; ajuste só com revisão humana), `progress/ACE-05.md`
 - **Fora do escopo:** reduzir o número de gerações (mudaria o c1)
 - **Teste que prova:** `docker compose run --rm dev pytest tests/access/test_link_cliente.py::test_link_gerado_tem_codigo_imprevisivel -q --durations=1`
 
-## [ ] T10 · Abertura recusa cliente inativo, sem responsável ou com responsável inativo
+## [x] T10 · Abertura recusa cliente inativo, sem responsável ou com responsável inativo
 - **Critério da ficha:** c10 · **Risco:** um link ainda válido abriria para um cliente desativado ou sem ninguém que o atenda
 - **Regra de negócio (em linguagem simples):** se o escritório desativou o cliente, ou ele ficou sem responsável, ou o responsável foi desativado, o link para de funcionar e o cliente vê a mesma mensagem de link vencido, sem saber o motivo.
 - **Critérios de aceite:**
-  - [ ] `registry.service.client_name(db, firm_id, client_id)` devolve `None` para cliente inexistente, malformado ou com `cliente.ativo = false` (D10)
-  - [ ] A abertura pede o responsável por `responsible_member_ids`; sem atribuição aberta → recusa
-  - [ ] Responsável com `membro.ativo = false` → recusa (pergunta 7), lendo só `membro.ativo` pelo `access/repository.py`
-  - [ ] Nos três casos: `InvalidClientLinkError`, corpo idêntico ao do c3 e sem dado do cliente, nem o nome
+  - [x] `registry.service.client_name(db, firm_id, client_id)` devolve `None` para cliente inexistente, malformado ou com `cliente.ativo = false` (D10)
+  - [x] A abertura pede o responsável por `responsible_member_ids`; sem atribuição aberta → recusa
+  - [x] Responsável com `membro.ativo = false` → recusa (pergunta 7), lendo só `membro.ativo` pelo `access/repository.py`
+  - [x] Nos três casos: `InvalidClientLinkError`, corpo idêntico ao do c3 e sem dado do cliente, nem o nome
 - **Exemplos:** EMP-1 com link válido; o teste marca `cliente.ativo = false` (como superusuário) → 404 "Este link não vale mais. Peça um novo ao seu contador."; EMP-2 com link válido e atribuição encerrada (`fim` preenchido) → o mesmo 404; EMP-3 com link válido e contador_c desativado (`membro.ativo = false`) → o mesmo 404
 - **Arquivos:** `src/lastro/registry/service.py`, `src/lastro/registry/repository.py`, `src/lastro/access/service.py`, `src/lastro/access/repository.py`; teste em `tests/access/test_link_cliente.py`
 - **Reaproveitar:** `responsible_member_ids`, `find_client` (sem mudar a assinatura dela) · **Não criar:** coluna, migração, segunda função do `registry`
 - **Fora do escopo:** desativar cliente pela API (nenhuma ficha faz isso hoje)
 - **Teste que prova:** `pytest tests/access/test_link_cliente.py::test_abrir_link_de_cliente_inativo_ou_sem_responsavel_recusa -q`
 
-## [ ] T11 · Limite de tentativas na rota pública
+## [x] T11 · Limite de tentativas na rota pública
 - **Critério da ficha:** c11 · **Risco:** força bruta no código do link
 - **Regra de negócio (em linguagem simples):** quem erra o link muitas vezes seguidas é barrado por um tempo. O cliente que abre o próprio link não é afetado.
 - **Critérios de aceite:**
-  - [ ] `LASTRO_LINK_TENTATIVAS` em `core/config.py` (inteiro ≥ 1, padrão 20; janela fixa de 15 minutos por IP, contada da primeira recusa); inválido → a API não sobe; documentada no `.env.example`
-  - [ ] Limitador em `src/lastro/api/public_limit.py`, guardado em `app.state`, por `request.client.host`, com o relógio de `get_clock`
-  - [ ] Só recusas do link contam; abertura válida não conta
-  - [ ] No limite: 429 RFC 9457, título "Muitas tentativas", detalhe "Acesso pausado por 15 minutos depois de muitas tentativas. Espere e tente de novo, ou peça um novo link ao seu contador.", cabeçalho `Retry-After`, sem consultar o banco (nem para código válido)
-  - [ ] Passada a janela, volta a responder normalmente; entradas vencidas são apagadas
-  - [ ] Limitações (um processo só; IP do proxy) escritas em `docs/modulos/access.md`
+  - [x] `LASTRO_LINK_TENTATIVAS` em `core/config.py` (inteiro ≥ 1, padrão 20; janela fixa de 15 minutos por IP, contada da primeira recusa); inválido → a API não sobe; documentada no `.env.example`
+  - [x] Limitador em `src/lastro/api/public_limit.py`, guardado em `app.state`, por `request.client.host`, com o relógio de `get_clock`
+  - [x] Só recusas do link contam; abertura válida não conta
+  - [x] No limite: 429 RFC 9457, título "Muitas tentativas", detalhe "Acesso pausado por 15 minutos depois de muitas tentativas. Espere e tente de novo, ou peça um novo link ao seu contador.", cabeçalho `Retry-After`, sem consultar o banco (nem para código válido)
+  - [x] Passada a janela, volta a responder normalmente; entradas vencidas são apagadas
+  - [x] Limitações (um processo só; IP do proxy) escritas em `docs/modulos/access.md`
 - **Exemplos (c11):** IP-1 abre 20 códigos inventados → 20 × 404; IP-1 abre L1 → 429 sem chamar `buscar_link_por_hash`; IP-2 abre L1 no mesmo instante → 200; IP-1 abre L1 15 min e 1 s depois da primeira recusa → 200; IP-3 abre L1 30 vezes → 30 × 200
 - **Arquivos:** `src/lastro/api/public_limit.py` (novo), `src/lastro/api/routes.py`, `src/lastro/core/config.py`, `.env.example`, `docs/modulos/access.md`; teste em `tests/access/test_link_cliente.py`
 - **Reaproveitar:** `get_clock` (D2), `_problem` · **Não criar:** tabela, migração, dependência, leitura de `X-Forwarded-For`

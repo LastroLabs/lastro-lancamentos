@@ -255,12 +255,30 @@ pode invalidá-lo. O cliente final abre o link sem login.
 | Chefe do mesmo escritório que não é o responsável | 403 "Atribua este cliente a você para fazer isso." |
 | Competência fora de `MM/AAAA` (checada depois do acesso) | 422 "Informe a competência no formato MM/AAAA." |
 | Invalidar link inexistente, malformado ou de outro cliente | 404 "Você não tem acesso a este cliente." |
-| Abrir link inexistente, invalidado ou vencido | 404 "Link inválido" / "Este link não vale mais. Peça um novo ao seu contador." (corpo igual nos três) |
+| Abrir link inexistente, invalidado, vencido, de cliente inativo ou sem responsável ativo | 404 "Link inválido" / "Este link não vale mais. Peça um novo ao seu contador." (corpo igual em todos) |
+| Abrir link depois de 20 recusas do mesmo IP em 15 minutos | 429 "Muitas tentativas" / "Acesso pausado por 15 minutos depois de muitas tentativas. Espere e tente de novo, ou peça um novo link ao seu contador.", com `Retry-After` |
 
 Contratos novos (versão 0): `IssuedClientLink`, `OpenedClientLink`, `InvalidClientLinkError` em
 `access/contracts.py`; `issue_client_link`, `revoke_client_link`, `open_client_link` em
 `access/service.py`; `registry.service.client_name`.
 
-**Riscos em aberto (T8 a T11 do plano, critérios c9 a c11 no PR #101):** o código do link vai no
-caminho e aparece no log de acesso do uvicorn (D8); a abertura ainda não confere cliente ativo nem
-responsável ativo (D10); não há limite de tentativas na rota pública (D11).
+**Código fora do log de acesso (D8, c9):** o código vai no caminho, e o uvicorn grava o caminho
+no logger `uvicorn.access`. `create_app` instala, uma vez só, um `logging.Filter` nesse logger que
+troca o segmento depois de `/api/v1/publico/` por `***` em `record.args[2]`. O resto do caminho, a
+query e os outros caminhos não mudam. Depende do formato do log do uvicorn (o teste sobe o uvicorn
+de verdade e trava isso). O log de um proxy reverso na frente da API é outro: hospedagem `[definir]`.
+
+**Cliente ou responsável inativo (D10, c10):** abrir o link recusa, com a mesma resposta do código
+inexistente, quando o cliente está desativado (`registry.client_name` devolve `None`), quando não
+há atribuição aberta ou quando o responsável está com `membro.ativo` ou `usuario.ativo` falso
+(`access.repository.has_active_responsible`).
+
+**Limite de tentativas (D11, c11):** `api/public_limit.py` conta, por IP, só as recusas do link, em
+janela fixa de 15 minutos contada da primeira recusa. O limite é `LASTRO_LINK_TENTATIVAS` (padrão
+20, inteiro ≥ 1; valor inválido impede a API de subir). No limite, a rota responde 429 "Muitas
+tentativas" com `Retry-After`, sem consultar o banco, mesmo para um código válido. Abrir um link
+válido não conta. Passada a janela, volta ao normal e a entrada é apagada. **Limitações:** o contador
+fica na memória de um processo (vários workers ou réplicas multiplicam o limite; reiniciar zera) e,
+atrás de um proxy, todos chegam com o IP do proxy, então um atacante pausa todo mundo.
+`X-Forwarded-For` não é lido até a hospedagem ser decidida, porque o cliente pode forjá-lo. Contra
+um código de 256 bits o limite é defesa extra, não a principal.
