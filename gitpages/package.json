@@ -6,6 +6,7 @@
     "node": ">=22.23.4"
   },
   "scripts": {
+    "gerar:status": "node scripts/gerar-status.mjs",
     "check:docs": "node scripts/verificar-modelagem.mjs && node scripts/verificar-interacoes-modelagem.mjs",
     "prebuild": "node scripts/verificar-modelagem.mjs",
     "dev": "astro dev",

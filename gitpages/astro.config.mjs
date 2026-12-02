@@ -36,6 +36,7 @@ export default defineConfig({
 					items: [
 						{ label: "O que é o Lastro", slug: "home/sobre" },
 						{ label: "Equipe", slug: "home/equipe" },
+						{ label: "Status da implementação", slug: "status/implementacao", badge: { text: "02/12", variant: "tip" } },
 					],
 				},
 				{
