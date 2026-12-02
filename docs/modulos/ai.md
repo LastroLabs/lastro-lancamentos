@@ -131,6 +131,22 @@ sugestoes = suggest_accounts(
   precisa de teste próprio de vazamento no nível HTTP.
 - **Pseudônimo reinicia por cliente:** `PESSOA_001` de um cliente não tem relação com o de outro.
 
+## Palavras contábeis da demo (LEI-01)
+
+Em 02/12/2026 entraram em `operacao` IMPOSTOS, FOLHA, FORNECEDOR, VENDA, LOTE, CLIENTE, LABORE,
+PRO, CONTRAPARTE, CPF e CNPJ, e ALUGUEL e ENERGIA saíram de `atividade` para `operacao`. No nível
+`estrito`, `PAGTO ALUGUEL` deixa de chegar à IA como `PAGTO EMPRESA_nnn`, e
+`PIX RECEBIDO CLIENTE 50` chega igual. Nomes continuam protegidos: `PAGTO ALUGUEL ALFA COMERCIO
+LTDA` vira `PAGTO ALUGUEL EMPRESA_nnn`. Testes em `tests/ai/test_ai_preservation_demo.py`.
+
+- **Fontes:** LC 123/2006 (IMPOSTOS, FOLHA, PRO, LABORE, VENDA), requisitos mínimos de
+  experiência do Pix do Banco Central (FORNECEDOR, LOTE, CLIENTE, CPF, CNPJ) e Lei 14.286/2021
+  (CONTRAPARTE), abertas em 02/12/2026. Nenhuma das 13 é prenome na API de nomes do Censo 2010.
+- **SOCIO fica de fora de propósito:** com SOCIO em `operacao`, `PIX SOCIO TESTE` deixaria
+  "SOCIO" em claro e quebraria `test_nenhum_nome_de_pessoa_sai_em_claro`.
+- **Armadilha:** palavra em `operacao` fica em claro **em todos os níveis**. Antes de pôr uma,
+  confira na API de nomes do IBGE se ela não é prenome; se for, ela vai para `conflito`.
+
 # Adaptador do provedor de IA (IA-05)
 
 `OpenAICompatibleClient` (`src/lastro/ai/provider.py`) é a implementação real da porta

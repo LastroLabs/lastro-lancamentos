@@ -172,6 +172,30 @@ export interface paths {
         patch: operations["update_bank_account_api_v1_clients__client_id__bank_accounts__account_id__patch"];
         trace?: never;
     };
+    "/api/v1/clients/{client_id}/chart-of-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Chart Of Accounts
+         * @description List the accounts of the client's current chart of accounts (CAD-05).
+         */
+        get: operations["list_chart_of_accounts_api_v1_clients__client_id__chart_of_accounts_get"];
+        put?: never;
+        /**
+         * Load Chart Of Accounts
+         * @description Load a new published chart of accounts from a fixed-width TXT file (CAD-05).
+         */
+        post: operations["load_chart_of_accounts_api_v1_clients__client_id__chart_of_accounts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/clients/{client_id}/links": {
         parameters: {
             query?: never;
@@ -422,6 +446,20 @@ export interface components {
             nickname: string;
         };
         /**
+         * ChartLoadResponse
+         * @description Outcome of loading a client's chart of accounts from a TXT file (CAD-05).
+         */
+        ChartLoadResponse: {
+            /** Current Count */
+            current_count: number;
+            /** Errors */
+            errors: string[];
+            /** Previous Count */
+            previous_count: number;
+            /** Warnings */
+            warnings: string[];
+        };
+        /**
          * ClientDetailResponse
          * @description Client sheet including its active partners (plan CAD-07, D5).
          */
@@ -551,6 +589,27 @@ export interface components {
             status: "ativo" | "convite_pendente" | "convite_vencido" | "sem_convite";
             /** Username */
             username: string;
+        };
+        /**
+         * LedgerAccountResponse
+         * @description Account in the client's current chart: never carries the firm id (CAD-05).
+         */
+        LedgerAccountResponse: {
+            /** Classification */
+            classification: string;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "S" | "A";
+            /** Name */
+            name: string;
+            /** Parent Classification */
+            parent_classification: string | null;
+            /** Reduced Code */
+            reduced_code: string | null;
         };
         /**
          * MessageResponse
@@ -1435,6 +1494,129 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_chart_of_accounts_api_v1_clients__client_id__chart_of_accounts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerAccountResponse"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    load_chart_of_accounts_api_v1_clients__client_id__chart_of_accounts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** File */
+                    file?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChartLoadResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
