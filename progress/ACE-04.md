@@ -16,10 +16,10 @@ Como preencher (agente, ao encerrar a sessão):
 Permitir que o chefe troque o responsável por um cliente, revogando o acesso anterior na próxima requisição e preservando o histórico e os dados do cliente.
 
 ## Próxima ação
-Rodar a verificação completa em clone independente, executar `hx feature verify ACE-04` e `hx check-clean`, depois abrir o PR.
+Abrir o PR da branch da ACE-04 para `developer` e aguardar revisão.
 
 ## Bloqueios e perguntas
-- Nenhum bloqueio de produto. O `hx verify` no worktree falha em testes que precisam ler `.git` no contêiner; verificar em clone independente.
+- Nenhum bloqueio de produto. A lista externa `LASTRO_NOMES_PROIBIDOS` não está definida neste ambiente; a checagem de nomes foi pulada pelo `hx check-clean`.
 
 ## Feito
 - 02/12 · S1 · Responsabilidade da ficha transferida para RaissaOliveira19 por pedido do usuário; branch isolada criada a partir de `origin/developer`.
@@ -27,12 +27,16 @@ Rodar a verificação completa em clone independente, executar `hx feature verif
 - 02/12 · S1 · Usuário aprovou o plano com rota PUT e repetição sem nova linha histórica.
 - 02/12 · S1 · Dez testes criados antes do código; os nove critérios da ficha e a repetição idempotente. Commit só de testes `6a0bb0c`; todos falharam inicialmente com 405 porque a rota não existia.
 - 02/12 · S1 · Implementadas troca atômica, revogação na próxima requisição, resposta 409 para cliente sem responsável, contrato OpenAPI e documentação. Commit `fac661c`.
+- 02/12 · S1 · `hx feature verify ACE-04` atualizou a ficha por harness e aprovou os nove critérios; evidência no commit `56abfdd`.
 
 ## Rodei
 - 02/12 · S1 · Consulta à ficha, dependências, requisitos, decisões e código existente; ACE-02 e ACE-03 estavam `passing` em `origin/developer`.
 - 02/12 · S1 · `hx verify` na base da ACE-04: `ruff check .` OK; 588 testes passaram e 2 testes de `tests/web/test_web_foundation.py` falharam porque o contêiner não encontra o diretório `.git` externo deste worktree.
 - 02/12 · S1 · `hx verify` em clone compartilhado: 589 testes passaram e 1 teste do front falhou porque objetos Git do clone apontam para fora do contêiner.
 - 02/12 · S1 · Dez testes de `tests/access/test_reatribuicao.py` passaram; `ruff check .`, `git diff --check` e `git diff 6a0bb0c -- tests/` passaram.
+- 02/12 · S1 · `hx feature verify ACE-04`: c1 a c9 OK.
+- 02/12 · S1 · `hx verify` em clone sem compartilhamento: lint e suíte completa OK.
+- 02/12 · S1 · `hx check-clean`: 0 achados; checagem de nomes pulada por variável externa ausente.
 
 ## Falhou
 - 02/12 · S1 · `hx verify` falhou nos dois testes do front por montagem do worktree no Docker (`fatal: not a git repository`); o resultado não indica falha funcional da ACE-04. Repetir em clone com `.git` interno após a implementação.
@@ -44,7 +48,7 @@ Rodar a verificação completa em clone independente, executar `hx feature verif
 - 02/12 · S1 · Usuário delegou o caso de cliente sem responsável; definido 409 com orientação para usar a primeira atribuição por `POST`.
 
 ## Fim de sessão
-- [ ] `hx verify` verde, ou a falha está descrita em "Falhou"
-- [ ] Nada quebrado nem pela metade na branch; commit feito
-- [ ] "Próxima ação" atualizada
-- [ ] Nenhum dado real nem segredo nas anotações
+- [x] `hx verify` verde, ou a falha está descrita em "Falhou"
+- [x] Nada quebrado nem pela metade na branch; commit feito
+- [x] "Próxima ação" atualizada
+- [x] Nenhum dado real nem segredo nas anotações
