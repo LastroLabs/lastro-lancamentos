@@ -79,4 +79,4 @@ Tamanho e vários módulos: coberto por F1, não é achado. Sem dado real nas fi
 ## 8. Aprovação
 - [x] Perguntas respondidas (sem BLOQUEANTE)
 - [x] Decisões do agente confirmadas (D1 a D6)
-- [ ] Plan e tasks revisados por <nome> em DD/MM
+- [x] Plan e tasks revisados por <João> em 02/12
