@@ -33,7 +33,8 @@ converte para `MM/AAAA` ao pedir `GET /api/v1/clients/{id}/review` e mostra os t
 progresso, avisos e os extratos do mês. Cada saldo é identificado como informado pelo banco;
 a interface não afirma que o extrato foi conferido. Em Prontas, o filtro por origem limita os
 itens visíveis e o lote `POST /review/accept` envia somente os IDs selecionados que continuam
-visíveis. Por linha, `POST /transactions/{id}/review` aceita, troca para uma conta analítica
+visíveis. A caixa de seleção aparece apenas em Prontas; os títulos dos grupos usam o `count`
+enviado pela API. Por linha, `POST /transactions/{id}/review` aceita, troca para uma conta analítica
 oferecida pelo próprio quadro ou deixa pendente. Cada extrato oferece `POST /statements/{id}/classify`
 para classificar de novo. Toda ação recarrega o quadro. O tratamento das recusas da API usa o
 `detail` quando apropriado; a falha de conexão tem mensagem própria.

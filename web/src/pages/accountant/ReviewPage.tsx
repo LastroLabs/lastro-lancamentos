@@ -289,6 +289,11 @@ export function ReviewPage({ apiClient, clientId, period }: ReviewPageProps) {
           <ReviewBoard
             statements={board.statements}
             groups={reviewGroupsView(board.groups)}
+            groupCounts={{
+              ready: board.groups.ready.count,
+              client_confirmed: board.groups.client_confirmed.count,
+              pending: board.groups.pending.count,
+            }}
             selectedIds={selectedIds}
             onToggle={toggleSelected}
             sourceFilter={sourceFilter}

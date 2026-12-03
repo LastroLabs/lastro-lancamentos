@@ -8,6 +8,7 @@ Ligar o quadro de revisão da WEB-02 às rotas da REV-01 e à classificação da
 
 - Base: `developer` em `00e1e84`, com WEB-01, WEB-02 e REV-01 `passing`.
 - A rota `POST .../statements/{statement_id}/classify` e seu tipo OpenAPI vêm do PR #142 (INT-01), integrado nesta branch por merge. Depois do merge do #142 na `developer`, atualizar a base e regenerar o schema a partir da API final.
+- Atualização de 03/12: o PR #142 entrou na `developer` em `758fa05`; a branch foi alinhada a essa base. O contrato gerado já havia sido conferido como estável.
 - `ReviewBoardResponse` entrega grupos `{count, items}`, extratos, contas analíticas, progresso e avisos. A tela converte somente os nomes de campos para as props existentes do `ReviewBoard`.
 - Nenhuma mudança de contrato do backend é necessária.
 
@@ -25,6 +26,7 @@ Ligar o quadro de revisão da WEB-02 às rotas da REV-01 e à classificação da
 - `web/tests/web05_revisao.test.tsx`: API falsa, dados sintéticos e testes c1–c5 da ficha, incluindo filtro visível, lotes, troca, pendência, classificação, erros e caminho da ficha até a revisão.
 - `tests/web/test_web05_tela_da_revisao.py`: um comando por critério, conferindo que os testes Vitest correspondentes foram executados.
 - Executar os testes antes do código e gravá-los em commit separado; depois implementar sem editar `tests/`.
+- Após a revisão do PR #146, o revisor pediu correções pontuais nas provas já publicadas: seleção exata de contas, CNPJ sintético com DV inválido e execução isolada de cada critério. Essas correções foram gravadas em novo commit só de testes antes do ajuste de contagem e seleção na interface; a alteração será explicada no PR.
 - Conferir `pnpm run lint`, `pnpm run test`, `pnpm run build`, `hx verify`, `hx feature verify WEB-05` e `hx check-clean`.
 
 ## Fora do escopo

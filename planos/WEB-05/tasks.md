@@ -5,4 +5,4 @@
 - [x] T3. Implementar filtro, seleção visível, aceite em lote, troca de conta e pendência com recarga do quadro.
 - [x] T4. Implementar “Classificar de novo”, mensagens de sucesso e erros da API e de rede.
 - [x] T5. Atualizar `copy/accountant.json` e `docs/design/microcopy.md`; validar front, harness e fluxo real.
-- [x] T6. Atualizar `progress/WEB-05.md` e publicar o PR #146; o alinhamento final à `developer` aguarda o merge do PR #142.
+- [x] T6. Atualizar `progress/WEB-05.md`, publicar o PR #146 e alinhar à `developer` após o merge do PR #142.

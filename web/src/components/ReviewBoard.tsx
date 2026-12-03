@@ -25,6 +25,7 @@ export interface ReviewGroups {
 export interface ReviewBoardProps {
   statements: unknown[];
   groups: ReviewGroups;
+  groupCounts?: Record<keyof ReviewGroups, number>;
   selectedIds: Set<string>;
   onToggle: (id: string) => void;
   sourceFilter: string;
@@ -47,6 +48,7 @@ const STATE_NAMES: Record<string, string> = {
 
 export function ReviewBoard({
   groups,
+  groupCounts,
   selectedIds,
   onToggle,
   sourceFilter,
@@ -59,7 +61,7 @@ export function ReviewBoard({
   totalCount,
   notices,
 }: ReviewBoardProps) {
-  const sections = [
+  const sections: { key: keyof ReviewGroups; title: string; items: ReviewItemView[] }[] = [
     { key: "ready", title: copy.accountant.ready, items: groups.ready },
     { key: "client_confirmed", title: copy.accountant.clientConfirmed, items: groups.client_confirmed },
     { key: "pending", title: copy.accountant.pending, items: groups.pending },
@@ -94,17 +96,19 @@ export function ReviewBoard({
         const items = section.key === "ready" ? visibleReady : section.items;
         return (
           <section className="review-group" key={section.key}>
-            <h3>{`${section.title} (${section.items.length})`}</h3>
+            <h3>{`${section.title} (${groupCounts?.[section.key] ?? section.items.length})`}</h3>
             <ul className="review-list">
               {items.map((item) => (
                 <li className="review-row" key={item.transactionId}>
-                  <input
-                    type="checkbox"
-                    aria-label={`${copy.accountant.selectTransaction} ${item.description}`}
-                    checked={selectedIds.has(item.transactionId)}
-                    disabled={busy}
-                    onChange={() => onToggle(item.transactionId)}
-                  />
+                  {section.key === "ready" && (
+                    <input
+                      type="checkbox"
+                      aria-label={`${copy.accountant.selectTransaction} ${item.description}`}
+                      checked={selectedIds.has(item.transactionId)}
+                      disabled={busy}
+                      onChange={() => onToggle(item.transactionId)}
+                    />
+                  )}
                   <div>
                     <div className="review-description">{item.description}</div>
                     <div className="review-meta">{`${formatDay(item.postedOn)} · ${item.bankAccountNickname}`}</div>
