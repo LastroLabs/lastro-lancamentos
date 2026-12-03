@@ -41,27 +41,28 @@ export function ClientUpload({ apiClient, code }: ClientUploadProps) {
   useEffect(() => {
     let active = true;
     const path = { params: { path: { code } } };
-    Promise.all([
-      apiClient.GET("/api/v1/publico/{code}", path),
-      apiClient.GET("/api/v1/publico/{code}/bank-accounts", path),
-    ])
-      .then(([opened, listed]) => {
-        if (!active) return;
-        if (!opened.data) return setBlocked(refusalMessage(opened.error, opened.response));
-        if (!listed.data) return setBlocked(refusalMessage(listed.error, listed.response));
-        setLink(opened.data);
-        setAccounts(
-          listed.data.map((account) => ({
-            id: account.bank_account_id,
-            nickname: account.nickname,
-            bankCode: account.bank_code,
-            bankName: account.bank_name,
-          })),
-        );
-      })
-      .catch(() => {
-        if (active) setBlocked(copy.general.networkError);
-      });
+    // Opens the link first and asks for the accounts only if it is valid: each 404 counts
+    // as a refused attempt in the server's rate limiter, so an invalid link must cost one.
+    async function load() {
+      const opened = await apiClient.GET("/api/v1/publico/{code}", path);
+      if (!active) return;
+      if (!opened.data) return setBlocked(refusalMessage(opened.error, opened.response));
+      const listed = await apiClient.GET("/api/v1/publico/{code}/bank-accounts", path);
+      if (!active) return;
+      if (!listed.data) return setBlocked(refusalMessage(listed.error, listed.response));
+      setLink(opened.data);
+      setAccounts(
+        listed.data.map((account) => ({
+          id: account.bank_account_id,
+          nickname: account.nickname,
+          bankCode: account.bank_code,
+          bankName: account.bank_name,
+        })),
+      );
+    }
+    load().catch(() => {
+      if (active) setBlocked(copy.general.networkError);
+    });
     return () => {
       active = false;
     };
