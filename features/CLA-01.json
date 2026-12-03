@@ -2,13 +2,26 @@
   "id": "CLA-01",
   "titulo": "Classificar as movimentações por palavra-chave, histórico e IA, só com conta do plano, e gravar as contas das regras do cliente",
   "modulo": "classification",
-  "requisitos": ["RF-CLA-01", "RF-CLA-02a", "RF-CLA-03", "RF-CLA-05", "RF-CLA-06", "RF-CLA-09", "RF-CLA-10", "RF-APR-02", "RF-APR-03"],
+  "requisitos": [
+    "RF-CLA-01",
+    "RF-CLA-02a",
+    "RF-CLA-03",
+    "RF-CLA-05",
+    "RF-CLA-06",
+    "RF-CLA-09",
+    "RF-CLA-10",
+    "RF-APR-02",
+    "RF-APR-03"
+  ],
   "prioridade": "must",
   "onda": 3,
   "essencial": false,
-  "estado": "not_started",
+  "estado": "passing",
   "responsavel": "guin409",
-  "depende_de": ["IA-02", "CAD-04"],
+  "depende_de": [
+    "IA-02",
+    "CAD-04"
+  ],
   "bloqueada_por": null,
   "tipo_verificacao": "comando",
   "criterios": [
@@ -118,19 +131,128 @@
     }
   ],
   "verificacao": [
-    { "criterio": "c1", "comando": "pytest tests/classification/test_classification_layers.py::test_cla01_palavra_chave_com_conta_resolve_alta -q" },
-    { "criterio": "c2", "comando": "pytest tests/classification/test_classification_layers.py::test_cla01_tipo_por_palavra_inteira_das_e_precedencia -q" },
-    { "criterio": "c3", "comando": "pytest tests/classification/test_classification_layers.py::test_cla01_tipo_sem_conta_passa_adiante_marcado -q" },
-    { "criterio": "c4", "comando": "pytest tests/classification/test_classification_layers.py::test_cla01_historico_antes_da_ia_ignorando_digitos -q" },
-    { "criterio": "c5", "comando": "pytest tests/classification/test_classification_layers.py::test_cla01_ia_recebe_so_o_resto_analiticas_anonimizado -q" },
-    { "criterio": "c6", "comando": "pytest tests/classification/test_classification_layers.py::test_cla01_resposta_da_ia_vira_media_ou_nao_sei -q" },
-    { "criterio": "c7", "comando": "pytest tests/classification/test_classification_layers.py::test_cla01_falha_ou_ia_desligada_nao_derruba -q" },
-    { "criterio": "c8", "comando": "pytest tests/classification/test_classification_layers.py::test_cla01_aprendizado_por_cliente_correcao_substitui -q" },
-    { "criterio": "c9", "comando": "pytest tests/classification/test_classification_layers.py::test_cla01_reclassificar_uma_sugestao_atual -q" },
-    { "criterio": "c10", "comando": "pytest tests/registry/test_registry_reads_for_modules.py::test_cla01_plano_atual_e_socios_sem_membership -q" },
-    { "criterio": "c11", "comando": "pytest tests/registry/test_registry_rule_accounts.py::test_cad08_gravar_trocar_e_ler_por_tipo -q" },
-    { "criterio": "c12", "comando": "pytest tests/registry/test_registry_rule_accounts.py::test_cad08_so_analitica_do_plano_atual_sem_remapear -q" },
-    { "criterio": "c13", "comando": "pytest tests/registry/test_registry_rule_accounts.py::test_cad08_comando_grava_e_responde_em_portugues -q" }
+    {
+      "criterio": "c1",
+      "comando": "pytest tests/classification/test_classification_layers.py::test_cla01_palavra_chave_com_conta_resolve_alta -q"
+    },
+    {
+      "criterio": "c2",
+      "comando": "pytest tests/classification/test_classification_layers.py::test_cla01_tipo_por_palavra_inteira_das_e_precedencia -q"
+    },
+    {
+      "criterio": "c3",
+      "comando": "pytest tests/classification/test_classification_layers.py::test_cla01_tipo_sem_conta_passa_adiante_marcado -q"
+    },
+    {
+      "criterio": "c4",
+      "comando": "pytest tests/classification/test_classification_layers.py::test_cla01_historico_antes_da_ia_ignorando_digitos -q"
+    },
+    {
+      "criterio": "c5",
+      "comando": "pytest tests/classification/test_classification_layers.py::test_cla01_ia_recebe_so_o_resto_analiticas_anonimizado -q"
+    },
+    {
+      "criterio": "c6",
+      "comando": "pytest tests/classification/test_classification_layers.py::test_cla01_resposta_da_ia_vira_media_ou_nao_sei -q"
+    },
+    {
+      "criterio": "c7",
+      "comando": "pytest tests/classification/test_classification_layers.py::test_cla01_falha_ou_ia_desligada_nao_derruba -q"
+    },
+    {
+      "criterio": "c8",
+      "comando": "pytest tests/classification/test_classification_layers.py::test_cla01_aprendizado_por_cliente_correcao_substitui -q"
+    },
+    {
+      "criterio": "c9",
+      "comando": "pytest tests/classification/test_classification_layers.py::test_cla01_reclassificar_uma_sugestao_atual -q"
+    },
+    {
+      "criterio": "c10",
+      "comando": "pytest tests/registry/test_registry_reads_for_modules.py::test_cla01_plano_atual_e_socios_sem_membership -q"
+    },
+    {
+      "criterio": "c11",
+      "comando": "pytest tests/registry/test_registry_rule_accounts.py::test_cad08_gravar_trocar_e_ler_por_tipo -q"
+    },
+    {
+      "criterio": "c12",
+      "comando": "pytest tests/registry/test_registry_rule_accounts.py::test_cad08_so_analitica_do_plano_atual_sem_remapear -q"
+    },
+    {
+      "criterio": "c13",
+      "comando": "pytest tests/registry/test_registry_rule_accounts.py::test_cad08_comando_grava_e_responde_em_portugues -q"
+    }
   ],
-  "evidencia": null
+  "evidencia": {
+    "verificado_em": "2026-12-03T03:31:47Z",
+    "commit": "683865b0019f",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/classification/test_classification_layers.py::test_cla01_palavra_chave_com_conta_resolve_alta -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/classification/test_classification_layers.py::test_cla01_tipo_por_palavra_inteira_das_e_precedencia -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/classification/test_classification_layers.py::test_cla01_tipo_sem_conta_passa_adiante_marcado -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/classification/test_classification_layers.py::test_cla01_historico_antes_da_ia_ignorando_digitos -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c5",
+        "comando": "pytest tests/classification/test_classification_layers.py::test_cla01_ia_recebe_so_o_resto_analiticas_anonimizado -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c6",
+        "comando": "pytest tests/classification/test_classification_layers.py::test_cla01_resposta_da_ia_vira_media_ou_nao_sei -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c7",
+        "comando": "pytest tests/classification/test_classification_layers.py::test_cla01_falha_ou_ia_desligada_nao_derruba -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c8",
+        "comando": "pytest tests/classification/test_classification_layers.py::test_cla01_aprendizado_por_cliente_correcao_substitui -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c9",
+        "comando": "pytest tests/classification/test_classification_layers.py::test_cla01_reclassificar_uma_sugestao_atual -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c10",
+        "comando": "pytest tests/registry/test_registry_reads_for_modules.py::test_cla01_plano_atual_e_socios_sem_membership -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c11",
+        "comando": "pytest tests/registry/test_registry_rule_accounts.py::test_cad08_gravar_trocar_e_ler_por_tipo -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c12",
+        "comando": "pytest tests/registry/test_registry_rule_accounts.py::test_cad08_so_analitica_do_plano_atual_sem_remapear -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c13",
+        "comando": "pytest tests/registry/test_registry_rule_accounts.py::test_cad08_comando_grava_e_responde_em_portugues -q",
+        "resultado": "ok"
+      }
+    ]
+  }
 }

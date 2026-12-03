@@ -10,7 +10,7 @@ never imports `access` (plan CAD-03, D3; plan CAD-07, D1; plan CAD-05, D5). Acce
 
 import unicodedata
 from collections.abc import Awaitable, Callable, Sequence
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Literal, cast
 from uuid import UUID
@@ -48,10 +48,12 @@ from lastro.registry.contracts import (
     DuplicateNicknameError,
     InvalidBankAccountDataError,
     InvalidClientDataError,
+    InvalidRuleAccountError,
     InvalidTransitoryAccountError,
     LedgerAccountSummary,
     ManagerOnlyError,
     PartnerSummary,
+    RuleKind,
     TransitoryAccountSummary,
 )
 
@@ -60,16 +62,23 @@ __all__ = [
     "MAX_CHART_BYTES",
     "add_bank_account",
     "client_exists",
+    "find_client_bank_account",
     "get_client",
+    "get_rule_accounts",
     "get_transitory_account",
     "list_bank_accounts",
     "list_chart_of_accounts",
+    "list_client_bank_accounts",
     "list_clients",
+    "list_ledger_accounts",
     "list_partners",
     "load_chart_of_accounts",
+    "lock_client",
+    "partner_names",
     "read_chart_of_accounts",
     "register_client",
     "register_partner",
+    "set_rule_account",
     "set_transitory_account",
     "update_bank_account",
     "validate_cnpj",
@@ -466,6 +475,35 @@ async def list_bank_accounts(
     return [_account_summary(row) for row in rows]
 
 
+async def find_client_bank_account(
+    db: AsyncSession, firm_id: str, client_id: str, account_id: str
+) -> BankAccountSummary | None:
+    """Find one bank account of the client in the authorized link scope."""
+    try:
+        firm, client, account = UUID(firm_id), UUID(client_id), UUID(account_id)
+    except ValueError:
+        return None
+    row = await repository.find_bank_account(db, firm, client, account)
+    return None if row is None else _account_summary(row)
+
+
+async def list_client_bank_accounts(
+    db: AsyncSession, firm_id: str, client_id: str, month: date
+) -> list[BankAccountSummary]:
+    """List client accounts in use in the link's month, in creation order."""
+    try:
+        firm, client = UUID(firm_id), UUID(client_id)
+    except ValueError:
+        return []
+    rows = await repository.list_bank_accounts(db, firm, client)
+    return [
+        _account_summary(row)
+        for row in rows
+        if (row.first_month is None or row.first_month <= month)
+        and (row.last_month is None or month <= row.last_month)
+    ]
+
+
 async def update_bank_account(
     db: AsyncSession,
     membership: Membership,
@@ -617,7 +655,34 @@ async def list_chart_of_accounts(
     firm_id, parsed_client = await _own_client(
         db, membership, client_id, find_responsibles
     )
-    rows = await repository.list_current_chart_accounts(db, firm_id, parsed_client)
+    return await _current_ledger_summaries(db, firm_id, parsed_client)
+
+
+async def list_ledger_accounts(
+    db: AsyncSession, firm_id: str, client_id: str
+) -> list[LedgerAccountSummary]:
+    """Read the current chart for a caller that already authorized the client."""
+    try:
+        parsed_firm, parsed_client = UUID(firm_id), UUID(client_id)
+    except ValueError:
+        return []
+    return await _current_ledger_summaries(db, parsed_firm, parsed_client)
+
+
+async def partner_names(db: AsyncSession, firm_id: str, client_id: str) -> list[str]:
+    """Read active partner names for a caller that already authorized the client."""
+    try:
+        parsed_firm, parsed_client = UUID(firm_id), UUID(client_id)
+    except ValueError:
+        return []
+    partners = await repository.list_partners(db, parsed_firm, parsed_client)
+    return [partner.name for partner in partners]
+
+
+async def _current_ledger_summaries(
+    db: AsyncSession, firm_id: UUID, client_id: UUID
+) -> list[LedgerAccountSummary]:
+    rows = await repository.list_current_chart_accounts(db, firm_id, client_id)
     code_by_id = {row.account_id: row.classification for row in rows}
     return [
         LedgerAccountSummary(
@@ -691,6 +756,77 @@ async def set_transitory_account(
         await db.rollback()
         raise
     return _transitory_summary(row)
+
+
+async def lock_client(db: AsyncSession, firm_id: str, client_id: str) -> None:
+    """Lock the client row until the end of the caller's transaction.
+
+    For modules that write per client and must not race another writer of the same client
+    (CLA-01: suggestions and learned rules). Malformed ids lock nothing.
+    """
+    try:
+        firm, client = UUID(firm_id), UUID(client_id)
+    except ValueError:
+        return
+    await repository.lock_client(db, firm, client)
+
+
+async def get_rule_accounts(
+    db: AsyncSession, firm_id: str, client_id: str
+) -> dict[RuleKind, str]:
+    """Return rule-account codes still available to an authorized caller."""
+    try:
+        firm, client = UUID(firm_id), UUID(client_id)
+    except ValueError:
+        return {}
+    return await repository.list_rule_accounts(db, firm, client)
+
+
+async def set_rule_account(
+    db: AsyncSession,
+    firm_id: str,
+    client_id: str,
+    kind: RuleKind,
+    account_code: str,
+    member_id: str | None,
+    now: datetime,
+) -> LedgerAccountSummary:
+    """Choose an analytic account of the current chart for an authorized client."""
+    try:
+        firm, client = UUID(firm_id), UUID(client_id)
+    except ValueError as error:
+        raise ClientNotFoundError from error
+    try:
+        await repository.lock_client(db, firm, client)
+        if not await client_exists(db, firm_id, client_id):
+            raise ClientNotFoundError
+        config = await repository.get_client_chart_config(db, firm, client)
+        if config.current_chart_id is None:
+            raise InvalidRuleAccountError(
+                "Carregue o plano de contas do cliente antes de indicar as contas das regras."
+            )
+        accounts = await _current_ledger_summaries(db, firm, client)
+        selected = next(
+            (account for account in accounts if account.classification == account_code),
+            None,
+        )
+        if selected is None:
+            raise InvalidRuleAccountError(
+                f"A conta {account_code} não está no plano do cliente."
+            )
+        if selected.kind != "A":
+            raise InvalidRuleAccountError(
+                f"A conta {account_code} é um grupo. Escolha uma conta analítica do plano do cliente."
+            )
+        updated_by = UUID(member_id) if member_id is not None else None
+        await repository.upsert_rule_account(
+            db, firm, client, kind, account_code, updated_by, now
+        )
+        await db.commit()
+    except BaseException:
+        await db.rollback()
+        raise
+    return selected
 
 
 async def _persist_chart(

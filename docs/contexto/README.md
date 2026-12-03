@@ -15,14 +15,16 @@ Escrito em 02/12/2026 por caio-nascime, a partir do código da `developer` em `9
 | 5 | ENV-01 | ENTRADA E ENVIO | camposs04 | Qua 13–22h | HAR-03, CAD-04 | DB-05, LEI-01, HAR-06, **ACE-05** | INT-01, REV-01, WEB-04, WEB-02 (o link) |
 | 6 | CLA-01 | CLASSIFICAÇÃO E CONTAS DAS REGRAS | guin409 | Qua 13h → madrugada | IA-02, CAD-04 | DB-05, LEI-01 (IA-06), HAR-06, **CAD-05** | INT-01, REV-01 |
 | 7 | WEB-02 | TELAS DO CONTADOR | jvsauma | Qua 15h → madrugada | WEB-01, ACE-01, CAD-03, CAD-04 | ACE-05 (WEB-03) | WEB-04, WEB-05 |
-| 8 | INT-01 | INTEGRAÇÃO, AMBIENTE E SMOKE | caio-nascime | Qua 19h → madrugada | DB-05, IA-05, HAR-06, CAD-05 | ENV-01, CLA-01 | REV-01 (`reviewed_transaction_ids`), ensaio |
-| 9 | REV-01 | REVISÃO (API) | caio-nascime | madrugada de Qui → Qui 10h | DB-05, HAR-06 | ENV-01, CLA-01, INT-01, CAD-05 | WEB-05 |
+| 8 | INT-01 | INTEGRAÇÃO, AMBIENTE E SMOKE | caio-nascime | Qua 19h → madrugada | DB-05, IA-05, HAR-06, CAD-05 | ENV-01, CLA-01 | ensaio |
+| 9 | REV-01 | REVISÃO (API) | caio-nascime | madrugada de Qui → Qui 10h | DB-05, HAR-06 | ENV-01, CLA-01, costura, CAD-05 | WEB-05 |
 | 10 | WEB-04 | TELA DO CLIENTE | RaissaOliveira19 | Qui 07–11h | ENV-01 | WEB-02 | ensaio |
 | 11 | WEB-05 | TELA DA REVISÃO | arthurlleite | Qui 07–11h | WEB-01 | WEB-02, REV-01, INT-01 | ensaio |
 
 Fichas que já existem e **não** são escritas aqui: CAD-05 (marrathomaz, PR #105 pronto), ACE-03 (arthurlleite, PR #98 com mudanças pedidas), ACE-04 (marrathomaz), ACE-05 (camposs04, PR #104 pronto, em rascunho) e CAD-06 (RaissaOliveira19).
 
 **Mudança em relação à tabela de 02/12, 01h47:** o HAR-07 (completar o cadastro com plano e contas das regras) saiu da Raissa e entrou na INT-01 (Caio). Pela regra do `hx`, a Raissa só poderia abrir o HAR-07 quando a CAD-05 e a CLA-01 estivessem `passing`, o que acontece de madrugada, e a janela dela é de manhã. O smoke da noite precisa do cadastro completo. Com isso, a manhã de quinta da Raissa fica só com a WEB-04 (e a CAD-06, se sobrar tempo).
+
+**Mudança em 02/12 (noite):** INT-01 e REV-01 passam a ser feitas **em paralelo**. A parte que as duas usavam entrou antes, na costura (`docs/contexto/costura-INT-01-REV-01.md`). Onde este README disser que a REV-01 vem depois da INT-01, vale a costura.
 
 ## 2. Grafo
 
@@ -33,7 +35,7 @@ DB-05 ─┬──────────────► ENV-01 ─┬─► IN
        │                └─► CLA-01┘
        └─► (WIP do João) WEB-02 ──► WEB-04 · WEB-05
 IA-05 (sem depender da DB-05) ─► INT-01
-INT-01 (Caio) ─► REV-01 (Caio): a mesma pessoa, em sequência
+costura ─► INT-01 e REV-01, em paralelo (ver costura-INT-01-REV-01.md)
 CAD-05 (Thomaz) ──► CLA-01 (só a regra de leitura), INT-01 (ambiente real), REV-01 (rota do plano no seletor)
 ACE-05 (Júlia) ───► ENV-01 (porta pública), WEB-02 (gerar link)
 ```
@@ -94,7 +96,8 @@ git fetch origin && git merge origin/developer # o PR fica só com o seu código
 | `registry` · CAD-05 (PR #105) | `LedgerAccountSummary` (`account_id`, `reduced_code`, `classification`, `name`, `kind`, `parent_classification`) | CLA-01, INT-01, REV-01 |
 | `registry` · CLA-01 | `list_ledger_accounts`, `RuleKind`, `get_rule_accounts`, `set_rule_account`, `InvalidRuleAccountError`, `partner_names` | INT-01, REV-01 |
 | `classification` · CLA-01 | `SuggestionSource`, `Confidence`, `Suggestion`, `ClassificationOutcome`, `classify_transactions`, `learn`, `current_suggestions` | INT-01, REV-01 |
-| `review` · INT-01 | `reviewed_transaction_ids(db, firm_id, client_id, transaction_ids) -> set[str]` | INT-01, REV-01 |
+| `review` · costura | `reviewed_transaction_ids(db, firm_id, client_id, transaction_ids) -> set[str]` | INT-01, REV-01 |
+| `api` · costura | `api/client_access.py`: `ClientAccess`, `AuthorizedClient`, `require_client_access` | INT-01, REV-01 |
 | `review` · REV-01 | `ReviewAction`, `ReviewGroup`, `ReviewState`, `ReviewItem`, `ReviewBoard`, `ReviewRefusedError`, `get_board`, `review_transaction`, `accept_many` | WEB-05 (pela API) |
 
 O detalhe de cada assinatura está no contexto da ficha que a cria.

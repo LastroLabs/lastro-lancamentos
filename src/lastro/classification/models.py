@@ -16,7 +16,11 @@ from sqlalchemy.orm import Mapped, mapped_column
 # The foreign keys name tables of `access` and `registry` (competencia, link_cliente, membro,
 # conta_bancaria, cliente): the ORM resolves them only when those models are loaded (DB-05).
 import lastro.access.models
-import lastro.registry.models  # noqa: F401
+import lastro.registry.models
+
+# `sugestao` points to `movimentacao`: without the uploads models, the first flush (or any
+# sort of the metadata) fails with `NoReferencedTableError` (review of CLA-01, decision F4).
+import lastro.uploads.models  # noqa: F401
 from lastro.core.models import Base
 
 ACCOUNT_CODE = "^[0-9]{1,20}$"
@@ -56,8 +60,7 @@ class SuggestionRow(Base):
             name="ck_sugestao_conta_codigo",
         ),
         CheckConstraint(
-            "tipo_regra_sem_conta IS NULL OR"
-            f" tipo_regra_sem_conta IN ({RULE_TYPES})",
+            f"tipo_regra_sem_conta IS NULL OR tipo_regra_sem_conta IN ({RULE_TYPES})",
             name="ck_sugestao_tipo_regra_sem_conta",
         ),
         Index(
