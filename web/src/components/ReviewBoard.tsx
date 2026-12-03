@@ -1,26 +1,10 @@
+import type { ReviewGroups } from "../api/review";
 import { copy } from "../copy";
 import { formatDay } from "../format/formatDate";
 import { formatMoney } from "../format/formatMoney";
 import { SourceBadge } from "./SourceBadge";
 
-export interface ReviewItemView {
-  transactionId: string;
-  postedOn: string;
-  amountCents: number;
-  description: string;
-  bankAccountNickname: string;
-  accountCode: string | null;
-  accountName: string | null;
-  source: string;
-  confidence: string;
-  state: string;
-}
-
-export interface ReviewGroups {
-  ready: ReviewItemView[];
-  client_confirmed: ReviewItemView[];
-  pending: ReviewItemView[];
-}
+export type { ReviewGroups, ReviewItemView } from "../api/review";
 
 export interface ReviewBoardProps {
   statements: unknown[];
@@ -31,6 +15,8 @@ export interface ReviewBoardProps {
   onAccept: (ids: string[]) => void;
   onChange: (id: string) => void;
   onPending: (id: string) => void;
+  onAcceptOne?: (id: string) => void;
+  busy?: boolean;
   reviewedCount: number;
   totalCount: number;
   notices: string[];
@@ -51,6 +37,8 @@ export function ReviewBoard({
   onAccept,
   onChange,
   onPending,
+  onAcceptOne,
+  busy = false,
   reviewedCount,
   totalCount,
   notices,
@@ -75,7 +63,7 @@ export function ReviewBoard({
         <button
           className="button button-primary"
           type="button"
-          disabled={!selectedVisible.length}
+          disabled={!selectedVisible.length || busy}
           onClick={() => onAccept(selectedVisible)}
         >
           {copy.accountant.acceptSelected}
@@ -98,6 +86,7 @@ export function ReviewBoard({
                     type="checkbox"
                     aria-label={`${copy.accountant.selectTransaction} ${item.description}`}
                     checked={selectedIds.has(item.transactionId)}
+                    disabled={busy}
                     onChange={() => onToggle(item.transactionId)}
                   />
                   <div>
@@ -113,9 +102,20 @@ export function ReviewBoard({
                       <div className="review-meta">{`${item.accountCode} ${item.accountName ?? ""}`}</div>
                     )}
                     <div className="inline-actions">
+                      {onAcceptOne && (
+                        <button
+                          className="button button-small"
+                          type="button"
+                          disabled={busy}
+                          onClick={() => onAcceptOne(item.transactionId)}
+                        >
+                          {copy.accountant.acceptOne}
+                        </button>
+                      )}
                       <button
                         className="button button-small"
                         type="button"
+                        disabled={busy}
                         onClick={() => onChange(item.transactionId)}
                       >
                         {copy.accountant.changeAccount}
@@ -123,6 +123,7 @@ export function ReviewBoard({
                       <button
                         className="button button-small"
                         type="button"
+                        disabled={busy}
                         onClick={() => onPending(item.transactionId)}
                       >
                         {copy.accountant.leavePending}

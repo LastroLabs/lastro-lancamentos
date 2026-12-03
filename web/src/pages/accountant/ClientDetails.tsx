@@ -156,6 +156,14 @@ export function ClientDetails({ apiClient, clientId, now }: ClientDetailsProps) 
           <Link to={back}>{copy.accountant.backToPortfolio}</Link>
           <h1>{client?.name ?? copy.accountant.clientDetails}</h1>
           {client && <p className="page-lede">{client.cnpj}</p>}
+          {client && validPeriod(period) && (
+            <Link
+              to="/contador/clientes/$clientId/revisao/$period"
+              params={{ clientId, period: `${period.slice(3)}-${period.slice(0, 2)}` }}
+            >
+              {copy.accountant.reviewMonth}
+            </Link>
+          )}
         </div>
       </div>
       {error && (

@@ -2,6 +2,7 @@ import { createRootRoute, createRoute, createRouter, Outlet, type RouterHistory 
 import { type ApiClient, createApiClient } from "./api/client";
 import { AccountantHome } from "./pages/accountant/AccountantHome";
 import { ClientDetails } from "./pages/accountant/ClientDetails";
+import { ReviewPage } from "./pages/accountant/ReviewPage";
 import { ClientUpload } from "./pages/client/ClientUpload";
 import { Home } from "./pages/Home";
 import { Invitation } from "./pages/Invitation";
@@ -26,6 +27,17 @@ export function createAppRouter({ history, apiClient, now = new Date() }: AppRou
     path: "/contador/clientes/$clientId",
     component: () => <ClientDetails apiClient={client} clientId={clientRoute.useParams().clientId} now={now} />,
   });
+  const reviewRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/contador/clientes/$clientId/revisao/$period",
+    component: () => (
+      <ReviewPage
+        apiClient={client}
+        clientId={reviewRoute.useParams().clientId}
+        period={reviewRoute.useParams().period}
+      />
+    ),
+  });
   const routeTree = rootRoute.addChildren([
     route("/", () => <Home apiClient={client} />),
     route("/entrar", () => <SignIn apiClient={client} />),
@@ -33,6 +45,7 @@ export function createAppRouter({ history, apiClient, now = new Date() }: AppRou
     route("/chefe", () => <ManagerHome apiClient={client} />),
     route("/contador", () => <AccountantHome apiClient={client} />),
     clientRoute,
+    reviewRoute,
     route("/enviar/$token", ClientUpload),
   ]);
   return createRouter({ routeTree, ...(history ? { history } : {}) });

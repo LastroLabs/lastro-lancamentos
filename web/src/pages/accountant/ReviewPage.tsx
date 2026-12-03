@@ -1,0 +1,308 @@
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useCallback, useEffect, useState } from "react";
+import type { ApiClient } from "../../api/client";
+import { problemMessage } from "../../api/problem";
+import { reviewAccountOptions, reviewGroupsView } from "../../api/review";
+import type { components } from "../../api/schema";
+import { AccountPicker } from "../../components/AccountPicker";
+import { AppShell } from "../../components/AppShell";
+import { ReviewBoard } from "../../components/ReviewBoard";
+import { copy } from "../../copy";
+import { formatMoney } from "../../format/formatMoney";
+
+type Board = components["schemas"]["ReviewBoardResponse"];
+type ReviewAction = "aceitar" | "trocar" | "pendente";
+
+export interface ReviewPageProps {
+  apiClient: ApiClient;
+  clientId: string;
+  period: string;
+}
+
+function apiPeriod(routePeriod: string): string | null {
+  const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(routePeriod);
+  return match && Number(match[1]) > 0 ? `${match[2]}/${match[1]}` : null;
+}
+
+function classificationStatus(status: string): string {
+  const names: Record<string, string> = {
+    aguardando: copy.accountant.classificationWaiting,
+    concluida: copy.accountant.classificationComplete,
+    falhou: copy.accountant.classificationFailed,
+  };
+  return names[status] ?? status;
+}
+
+/** The accountant's monthly review, backed by the REV-01 and INT-01 routes. */
+export function ReviewPage({ apiClient, clientId, period }: ReviewPageProps) {
+  const navigate = useNavigate();
+  const [board, setBoard] = useState<Board | null>(null);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [sourceFilter, setSourceFilter] = useState("todas");
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [changeId, setChangeId] = useState<string | null>(null);
+  const [accountCode, setAccountCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const month = apiPeriod(period);
+
+  const handleProblem = useCallback(
+    (problem: unknown, response: Response) => {
+      const message = problemMessage(problem, response);
+      if (response.status === 401) void navigate({ to: "/entrar", state: { motivo: message } });
+      else setError(message);
+    },
+    [navigate],
+  );
+
+  const loadBoard = useCallback(async () => {
+    if (!month) {
+      setBoard(null);
+      setError(copy.accountant.invalidPeriod);
+      return;
+    }
+    try {
+      const {
+        data,
+        error: problem,
+        response,
+      } = await apiClient.GET("/api/v1/clients/{client_id}/review", {
+        params: { path: { client_id: clientId }, query: { period: month } },
+      });
+      if (data) {
+        setBoard(data);
+        setSelectedIds(new Set());
+      } else {
+        setBoard(null);
+        handleProblem(problem, response);
+      }
+    } catch {
+      setBoard(null);
+      setError(copy.general.networkError);
+    }
+  }, [apiClient, clientId, handleProblem, month]);
+
+  useEffect(() => {
+    setBoard(null);
+    setError("");
+    setNotice("");
+    setSelectedIds(new Set());
+    setChangeId(null);
+    void loadBoard();
+  }, [loadBoard]);
+
+  function toggleSelected(id: string) {
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function selectVisible() {
+    if (!board) return;
+    const visible = board.groups.ready.items.filter((item) => sourceFilter === "todas" || item.source === sourceFilter);
+    setSelectedIds((current) => new Set([...current, ...visible.map((item) => item.transaction_id)]));
+  }
+
+  function openChange(id: string) {
+    setChangeId(id);
+    setAccountCode("");
+    setError("");
+  }
+
+  async function reviewOne(id: string, action: ReviewAction, code?: string) {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const {
+        data,
+        error: problem,
+        response,
+      } = await apiClient.POST("/api/v1/clients/{client_id}/transactions/{transaction_id}/review", {
+        params: { path: { client_id: clientId, transaction_id: id } },
+        body: { action, ...(code ? { account_code: code } : {}) },
+      });
+      if (data) {
+        setChangeId(null);
+        setAccountCode("");
+        await loadBoard();
+      } else handleProblem(problem, response);
+    } catch {
+      setError(copy.general.networkError);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function acceptSelected(ids: string[]) {
+    if (busy || ids.length === 0) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const {
+        data,
+        error: problem,
+        response,
+      } = await apiClient.POST("/api/v1/clients/{client_id}/review/accept", {
+        params: { path: { client_id: clientId } },
+        body: { transaction_ids: ids },
+      });
+      if (data) await loadBoard();
+      else handleProblem(problem, response);
+    } catch {
+      setError(copy.general.networkError);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function classifyAgain(statementId: string) {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const {
+        data,
+        error: problem,
+        response,
+      } = await apiClient.POST("/api/v1/clients/{client_id}/statements/{statement_id}/classify", {
+        params: { path: { client_id: clientId, statement_id: statementId } },
+      });
+      if (data) {
+        setNotice(
+          copy.accountant.classificationDone.replace("{ia}", String(data.ia)).replace("{none}", String(data.nenhuma)),
+        );
+        await loadBoard();
+      } else handleProblem(problem, response);
+    } catch {
+      setError(copy.general.networkError);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <AppShell>
+      <div className="page-head">
+        <div>
+          <Link to="/contador/clientes/$clientId" params={{ clientId }}>
+            {copy.accountant.backToClient}
+          </Link>
+          <h1>{copy.accountant.reviewBoard}</h1>
+          {board && <p className="page-lede">{board.period}</p>}
+        </div>
+      </div>
+      {error && (
+        <p className="alert" role="alert">
+          {error}
+        </p>
+      )}
+      {notice && (
+        <p className="alert success" role="status">
+          {notice}
+        </p>
+      )}
+      {!board && !error && <p role="status">{copy.accountant.loadingReview}</p>}
+      {board && (
+        <div className="stack">
+          {board.statements.length === 0 && <p className="muted">{copy.accountant.noStatements}</p>}
+          {board.statements.map((statement) => (
+            <section className="card" key={statement.statement_id}>
+              <div className="page-head">
+                <div>
+                  <h2>
+                    {`${statement.bank_account_nickname}: ${statement.transaction_count} ${copy.accountant.transactions} · ${copy.accountant.bankClosingBalance} ${statement.closing_balance_cents === null ? copy.accountant.notReported : formatMoney(statement.closing_balance_cents)}`}
+                  </h2>
+                  <p className="muted">
+                    <span>
+                      {statement.ai_enabled === null
+                        ? copy.accountant.aiNotReported
+                        : statement.ai_enabled
+                          ? copy.accountant.aiEnabled
+                          : copy.accountant.aiDisabled}
+                    </span>
+                    <span>{` · ${classificationStatus(statement.classification)}`}</span>
+                  </p>
+                </div>
+                <button
+                  className="button"
+                  type="button"
+                  disabled={busy}
+                  onClick={() => classifyAgain(statement.statement_id)}
+                >
+                  {copy.accountant.classifyAgain}
+                </button>
+              </div>
+            </section>
+          ))}
+          <div className="inline-actions">
+            <div className="field">
+              <label htmlFor="review-source">{copy.accountant.filterBySource}</label>
+              <select
+                id="review-source"
+                value={sourceFilter}
+                onChange={(event) => setSourceFilter(event.target.value)}
+                disabled={busy}
+              >
+                <option value="todas">{copy.accountant.allSources}</option>
+                <option value="regra">{copy.accountant.sourceRule}</option>
+                <option value="historico">{copy.accountant.sourceHistory}</option>
+                <option value="ia">{copy.accountant.sourceAi}</option>
+                <option value="nenhuma">{copy.accountant.sourceNone}</option>
+              </select>
+            </div>
+            <button className="button" type="button" onClick={selectVisible} disabled={busy}>
+              {copy.accountant.selectVisible}
+            </button>
+            <button className="button" type="button" onClick={() => setSelectedIds(new Set())} disabled={busy}>
+              {copy.accountant.clearSelection}
+            </button>
+          </div>
+          {changeId && (
+            <section className="card stack" aria-label={copy.accountant.changeAccount}>
+              <AccountPicker
+                accounts={reviewAccountOptions(board.accounts)}
+                value={accountCode}
+                onChange={setAccountCode}
+              />
+              <div className="inline-actions">
+                <button
+                  className="button button-primary"
+                  type="button"
+                  disabled={!accountCode || busy}
+                  onClick={() => reviewOne(changeId, "trocar", accountCode)}
+                >
+                  {copy.accountant.confirmChange}
+                </button>
+                <button className="button" type="button" disabled={busy} onClick={() => setChangeId(null)}>
+                  {copy.accountant.cancel}
+                </button>
+              </div>
+            </section>
+          )}
+          <ReviewBoard
+            statements={board.statements}
+            groups={reviewGroupsView(board.groups)}
+            selectedIds={selectedIds}
+            onToggle={toggleSelected}
+            sourceFilter={sourceFilter}
+            onAccept={acceptSelected}
+            onAcceptOne={(id) => reviewOne(id, "aceitar")}
+            onChange={openChange}
+            onPending={(id) => reviewOne(id, "pendente")}
+            busy={busy}
+            reviewedCount={board.reviewed_count}
+            totalCount={board.total_count}
+            notices={board.notices}
+          />
+        </div>
+      )}
+    </AppShell>
+  );
+}
