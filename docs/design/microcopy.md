@@ -90,6 +90,11 @@ em português simples).
 | Chave | Texto |
 |---|---|
 | `title` | Envio do extrato |
+| `loading` | Abrindo o link… |
+| `statementOf` | Extrato de |
+| `linkValidUntil` | Este link vale até |
+| `noAccounts` | Ainda não há conta bancária cadastrada para este envio. Peça ao seu contador para cadastrar a conta. |
+| `invalidLink` | Este link não vale mais. Peça um novo ao seu contador. |
 
 ## Geral
 

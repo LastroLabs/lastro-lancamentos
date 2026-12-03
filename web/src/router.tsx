@@ -38,6 +38,11 @@ export function createAppRouter({ history, apiClient, now = new Date() }: AppRou
       />
     ),
   });
+  const uploadRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/enviar/$token",
+    component: () => <ClientUpload apiClient={client} code={uploadRoute.useParams().token} />,
+  });
   const routeTree = rootRoute.addChildren([
     route("/", () => <Home apiClient={client} />),
     route("/entrar", () => <SignIn apiClient={client} />),
@@ -46,7 +51,7 @@ export function createAppRouter({ history, apiClient, now = new Date() }: AppRou
     route("/contador", () => <AccountantHome apiClient={client} />),
     clientRoute,
     reviewRoute,
-    route("/enviar/$token", ClientUpload),
+    uploadRoute,
   ]);
   return createRouter({ routeTree, ...(history ? { history } : {}) });
 }
