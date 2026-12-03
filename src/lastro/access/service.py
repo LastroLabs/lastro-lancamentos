@@ -279,7 +279,11 @@ async def responsibles_of(
 
 
 async def register_accountant(
-    db: AsyncSession, membership: Membership, name: str, username: str, valid_for: timedelta
+    db: AsyncSession,
+    membership: Membership,
+    name: str,
+    username: str,
+    valid_for: timedelta,
 ) -> IssuedInvitation:
     """Register an accountant without a password and issue the first invitation (ACE-02, c1).
 
@@ -324,7 +328,11 @@ async def register_accountant(
         await db.rollback()
         raise
     member = TeamMember(
-        str(member_id), clean_name, login, Role.ACCOUNTANT, PersonStatus.INVITATION_PENDING
+        str(member_id),
+        clean_name,
+        login,
+        Role.ACCOUNTANT,
+        PersonStatus.INVITATION_PENDING,
     )
     return IssuedInvitation(member=member, code=code, expires_at=expires_at)
 
@@ -340,7 +348,9 @@ async def list_team(db: AsyncSession, membership: Membership) -> list[TeamMember
     """
     firm_id = _manager_firm(membership)
     people = await repository.list_people(db, firm_id)
-    has_password = await repository.find_who_has_password(db, [p.user_id for p in people])
+    has_password = await repository.find_who_has_password(
+        db, [p.user_id for p in people]
+    )
     pending = await repository.find_pending_invitations(db, firm_id)
     return [
         _team_member(person, has_password.get(person.user_id, False), pending)
@@ -668,7 +678,36 @@ async def resolve_client_link(
     db: AsyncSession, code: str, now: datetime, client_name: ClientName
 ) -> ClientLinkScope:
     """Resolve the authorized scope of a live client link for public routes."""
-    raise NotImplementedError
+    scope, _, _ = await _resolve_client_link(db, code, now, client_name)
+    return scope
+
+
+async def _resolve_client_link(
+    db: AsyncSession, code: str, now: datetime, client_name: ClientName
+) -> tuple[ClientLinkScope, str, datetime]:
+    """Check a link once and share its client name and expiry with the opening route."""
+    lookup = await repository.find_client_link(db, _hash_token(code))
+    if lookup is None or now > lookup.expires_at:
+        raise InvalidClientLinkError
+    await use_firm(db, lookup.firm_id)
+    name = await client_name(db, str(lookup.firm_id), str(lookup.client_id))
+    if name is None or not await repository.has_active_responsible(
+        db, lookup.firm_id, lookup.client_id
+    ):
+        raise InvalidClientLinkError
+    month = await repository.find_period_month(
+        db, lookup.firm_id, lookup.client_id, lookup.period_id
+    )
+    if month is None:
+        raise InvalidClientLinkError
+    scope = ClientLinkScope(
+        firm_id=str(lookup.firm_id),
+        client_id=str(lookup.client_id),
+        period_id=str(lookup.period_id),
+        month=month,
+        link_id=str(lookup.link_id),
+    )
+    return scope, name, lookup.expires_at
 
 
 async def open_client_link(
@@ -693,25 +732,15 @@ async def open_client_link(
     Raises:
         InvalidClientLinkError: unknown, invalidated or expired link, always the same.
     """
-    lookup = await repository.find_client_link(db, _hash_token(code))
-    if lookup is None or now > lookup.expires_at:
-        raise InvalidClientLinkError
-    await use_firm(db, lookup.firm_id)
-    name = await client_name(db, str(lookup.firm_id), str(lookup.client_id))
-    if name is None or not await repository.has_active_responsible(
-        db, lookup.firm_id, lookup.client_id
-    ):
-        raise InvalidClientLinkError
-    month = await repository.find_period_month(
-        db, lookup.firm_id, lookup.client_id, lookup.period_id
-    )
-    if month is None:
-        raise InvalidClientLinkError
-    return OpenedClientLink(client_name=name, period=month, expires_at=lookup.expires_at)
+    scope, name, expires_at = await _resolve_client_link(db, code, now, client_name)
+    return OpenedClientLink(client_name=name, period=scope.month, expires_at=expires_at)
 
 
 async def _require_client_access(
-    db: AsyncSession, membership: Membership, client_id: str, client_exists: ClientExists
+    db: AsyncSession,
+    membership: Membership,
+    client_id: str,
+    client_exists: ClientExists,
 ) -> UUID:
     """Firm of the session, if the member may access the client (P-09 (5)); else refuse."""
     scope = await _client_scope(db, membership, client_id, client_exists)
@@ -748,7 +777,10 @@ def _manager_firm(membership: Membership) -> UUID:
 
 
 async def _client_scope(
-    db: AsyncSession, membership: Membership, client_id: str, client_exists: ClientExists
+    db: AsyncSession,
+    membership: Membership,
+    client_id: str,
+    client_exists: ClientExists,
 ) -> ClientScope | None:
     firm_id = _firm_of(membership)
     if not await client_exists(db, str(firm_id), client_id):

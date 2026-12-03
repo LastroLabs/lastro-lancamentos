@@ -472,14 +472,29 @@ async def find_client_bank_account(
     db: AsyncSession, firm_id: str, client_id: str, account_id: str
 ) -> BankAccountSummary | None:
     """Find one bank account of the client in the authorized link scope."""
-    raise NotImplementedError
+    try:
+        firm, client, account = UUID(firm_id), UUID(client_id), UUID(account_id)
+    except ValueError:
+        return None
+    row = await repository.find_bank_account(db, firm, client, account)
+    return None if row is None else _account_summary(row)
 
 
 async def list_client_bank_accounts(
     db: AsyncSession, firm_id: str, client_id: str, month: date
 ) -> list[BankAccountSummary]:
     """List client accounts in use in the link's month, in creation order."""
-    raise NotImplementedError
+    try:
+        firm, client = UUID(firm_id), UUID(client_id)
+    except ValueError:
+        return []
+    rows = await repository.list_bank_accounts(db, firm, client)
+    return [
+        _account_summary(row)
+        for row in rows
+        if (row.first_month is None or row.first_month <= month)
+        and (row.last_month is None or month <= row.last_month)
+    ]
 
 
 async def update_bank_account(

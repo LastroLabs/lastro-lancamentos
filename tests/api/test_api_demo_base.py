@@ -48,16 +48,22 @@ def _requirement_names(requirements):
 
 
 def test_nuc04_multipart_e_httpx_no_grupo_principal():
-    pyproject = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    pyproject = tomllib.loads(
+        (REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    )
     main_group = pyproject["project"]["dependencies"]
     names = [next(iter(_requirement_names([item]))) for item in main_group]
     for package in ("python-multipart", "httpx"):
-        assert names.count(package) == 1, f"{package} must appear once in [project].dependencies"
+        assert names.count(package) == 1, (
+            f"{package} must appear once in [project].dependencies"
+        )
 
     lock = tomllib.loads((REPO_ROOT / "uv.lock").read_text(encoding="utf-8"))
     project = next(item for item in lock["package"] if item["name"] == "lastro")
     locked = {dependency["name"] for dependency in project["dependencies"]}
-    assert {"python-multipart", "httpx"} <= locked, "uv.lock: both must be dependencies of lastro"
+    assert {"python-multipart", "httpx"} <= locked, (
+        "uv.lock: both must be dependencies of lastro"
+    )
 
     importlib.import_module("multipart")
     importlib.import_module("httpx")
@@ -82,7 +88,9 @@ def test_nuc04_formato_do_erro_nao_muda(migrated_database):
         "detail": "Informe o nome.",
     }
 
-    with psycopg.connect(**migrated_database.conninfo(SUPERUSER), autocommit=True) as conn:
+    with psycopg.connect(
+        **migrated_database.conninfo(SUPERUSER), autocommit=True
+    ) as conn:
         firm_id = conn.execute(
             "INSERT INTO escritorio (nome) VALUES ('ESC-1') RETURNING id"
         ).fetchone()[0]
@@ -122,17 +130,25 @@ class _DemoTestError(Exception):
 async def _handle_demo_test_error(_request, _error):
     return JSONResponse(
         status_code=418,
-        content={"type": "about:blank", "title": "Teste", "status": 418, "detail": "Erro de teste."},
+        content={
+            "type": "about:blank",
+            "title": "Teste",
+            "status": 418,
+            "detail": "Erro de teste.",
+        },
         media_type=PROBLEM_JSON,
     )
 
 
 def test_nuc04_roteadores_novos_com_tratadores_sem_rota_nova(monkeypatch):
     from lastro.api import public_routes, review_routes, statement_routes
+    from lastro.uploads.contracts import StatementRefusedError
 
-    for module in (statement_routes, review_routes, public_routes):
+    for module in (statement_routes, review_routes):
         assert isinstance(module.router, APIRouter), module.__name__
         assert module.ERROR_HANDLERS == {}, module.__name__
+    assert isinstance(public_routes.router, APIRouter)
+    assert StatementRefusedError in public_routes.ERROR_HANDLERS
 
     # The app reads `router` and `ERROR_HANDLERS` of each module when `create_app()` runs (plan D4).
     test_router = APIRouter()

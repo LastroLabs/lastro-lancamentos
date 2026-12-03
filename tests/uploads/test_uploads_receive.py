@@ -3,6 +3,7 @@
 import hashlib
 import re
 from datetime import date
+from uuid import UUID
 
 import psycopg
 import pytest
@@ -67,7 +68,7 @@ def test_env01_extrato_aceito_gravado_numa_transacao(
         ).fetchall()
     assert upload == (
         UploadOrigin.LINK.value,
-        scope.link_id,
+        UUID(scope.link_id),
         hashlib.sha256(data).hexdigest(),
         len(data),
         data,

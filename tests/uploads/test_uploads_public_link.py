@@ -1,6 +1,7 @@
 """ENV-01 c9–c13: public upload routes use only a live link and clear refusals."""
 
 from datetime import timedelta
+from uuid import UUID
 
 import psycopg
 from env01_support import NOW, PUBLIC, SUPERUSER, app_at, counts, issue_link, ofx_bytes
@@ -75,7 +76,7 @@ def test_env02_envio_pelo_link_recebido(demo_world, synthetic_fixtures_dir):
             "SELECT origem, link_id FROM envio WHERE cliente_id = %s",
             (world.client_id("EMP-1"),),
         ).fetchone()
-    assert saved == ("link", link["id"])
+    assert saved == ("link", UUID(link["id"]))
 
 
 def test_env02_arquivo_errado_e_nova_tentativa(demo_world, synthetic_fixtures_dir):
@@ -170,7 +171,10 @@ def test_env02_recusas_com_status_certo(demo_world, synthetic_fixtures_dir):
         assert accepted.status_code == 201
         duplicate = send(client, link["code"], account, data)
         wrong_period = send(
-            client, link["code"], account, data.replace(b"202610", b"202611")
+            client,
+            link["code"],
+            account,
+            data.replace(b"20261031", b"20261130").replace(b"202610", b"202611"),
         )
         wrong_account = send(
             client,
