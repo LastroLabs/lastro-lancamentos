@@ -121,6 +121,27 @@ describe("c2 link that is no longer valid shows what to do and no form", () => {
     expectNoForm();
   });
 
+  test("c2 404 on opening shows the invalid link at once, even if the account list never answers", async () => {
+    open(
+      publicApi(async () => problem(500, "unused"), {
+        link: async () => problem(404, DEAD),
+        accounts: () => new Promise<Response>(() => {}),
+      }).fetch,
+    );
+    expect(await screen.findByText(DEAD)).toBeTruthy();
+    expect(screen.queryByText(LOADING)).toBeNull();
+    expectNoForm();
+  });
+
+  test("c2 invalid link never asks for the account list", async () => {
+    const api = publicApi(async () => problem(500, "unused"), { link: async () => problem(404, DEAD) });
+    open(api.fetch);
+    expect(await screen.findByText(DEAD)).toBeTruthy();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(api.calls.filter((call) => call.path === `${BASE}/bank-accounts`)).toHaveLength(0);
+    expect(api.calls.filter((call) => call.path === BASE)).toHaveLength(1);
+  });
+
   test("c2 404 on the account list shows the server message and no form", async () => {
     open(publicApi(async () => problem(500, "unused"), { accounts: async () => problem(404, DEAD) }).fetch);
     expect(await screen.findByText(DEAD)).toBeTruthy();
