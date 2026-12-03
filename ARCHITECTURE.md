@@ -136,6 +136,8 @@ Regras que a estrutura precisa garantir. As de negócio e de dados (centavos, sa
 | api (`DB-05`) | `problem(status_code, title, detail) -> JSONResponse` e `Problem` (`lastro.api.problems`): o corpo de erro RFC 9457 que `routes.py` já usava, agora num arquivo próprio. Issue `contrato:` #127 |
 | ai → classification (`IA-02`) | `ClientDescription`, `CandidateAccount` (`lastro.ai.contracts`), `suggest_accounts` (`lastro.ai.service`). Sem consumidor ainda; avisar o dono da `classification` por issue `contrato:` quando a ficha existir. Detalhes em `docs/modulos/ai.md` |
 | ai → api (`IA-05`) | `build_llm_client` (`lastro.ai.service`) devolve `OpenAICompatibleClient` (`lastro.ai.provider`, implementa `LLMClient`) ou `None` sem chave; `create_app` guarda em `app.state.llm_client`. Consumidor: INT-01. Issue `contrato:` #132. Detalhes em `docs/modulos/ai.md` |
+| review → api, INT-01 e REV-01 (costura) | `reviewed_transaction_ids(db, firm_id, client_id, transaction_ids) -> set[str]` (`lastro.review.service`): as movimentações com alguma linha em `revisao`, **inclusive `pendente`**. Detalhes em `docs/modulos/review.md` |
+| api → rotas fora de `routes.py` (costura) | `ClientAccess`, `AuthorizedClient`, `require_client_access` (`lastro.api.client_access`): a P-09 para `statement_routes.py` e `review_routes.py`; a dependência responde 401, 404 ou 403 antes de validar o corpo. Guia: `docs/contexto/costura-INT-01-REV-01.md` |
 
 **`registry` (`CnpjValidationResult` / `validate_cnpj`, versão 0):**
 - **Assinatura:** `validate_cnpj(cnpj: str) -> CnpjValidationResult` (`src/lastro/registry/service.py`).

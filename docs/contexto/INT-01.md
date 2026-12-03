@@ -1,6 +1,8 @@
 # INT-01 · INTEGRAÇÃO, AMBIENTE E SMOKE: contexto para implementação
 
-**Dono:** caio-nascime · **Janela:** Qua 19h → madrugada; smoke às 22h, Qui 06h e Qui 10h · **Módulo da ficha:** `api` (toca também `review` (uma função), `tools/demo.py`, `tools/harness.py` e `tests/harness/`) · **Junta:** INT-01, HAR-07 e o `hx demo smoke` · **Regras comuns:** `docs/contexto/README.md`.
+**Dono:** caio-nascime · **Janela:** Qua 19h → madrugada; smoke às 22h, Qui 06h e Qui 10h · **Módulo da ficha:** `api` (toca também `tools/demo.py`, `tools/harness.py` e `tests/harness/`) · **Junta:** INT-01, HAR-07 e o `hx demo smoke` · **Regras comuns:** `docs/contexto/README.md`.
+
+**Atualizado em 02/12:** a função `reviewed_transaction_ids` e a regra de acesso das rotas novas saíram desta ficha e vieram na costura com a REV-01. Leia `docs/contexto/costura-INT-01-REV-01.md` antes de planejar.
 
 ## 0. Resumo
 
@@ -17,7 +19,8 @@ O cliente vê "Recebemos o extrato..." na hora. Segundos depois, a revisão do c
   - ENV-01: `receive_statement`, `list_transactions`, `list_uploads`, `set_classification_state` e o gancho `api/statement_flow.py::schedule_classification`, cujo corpo esta ficha preenche;
   - CLA-01: `classify_transactions`, `TransactionToClassify`, `current_suggestions`, `list_ledger_accounts`, `get_rule_accounts`, `partner_names`, `set_rule_account` e o comando `rule_accounts`;
   - Da CAD-05 (PR #105, `passing`, **no `depende_de`**, não é empilhada): a rota `POST /clients/{id}/chart-of-accounts`, usada no c8. Tem de estar mergeada antes do `start` (19h). Sem ela, o c8 não passa e o `hx feature verify INT-01` falha; o smoke das 22h ainda roda com o `demo_world` nos testes, mas o `hx demo setup` real fica sem plano.
-- **Desbloqueia:** REV-01 (`review.service.reviewed_transaction_ids` e a rota de listar extratos) e WEB-05 (o botão "Classificar de novo"). Ensaio de quinta.
+- **Já pronto na `developer` (costura):** `review.service.reviewed_transaction_ids` e `api/client_access.py` (`docs/contexto/costura-INT-01-REV-01.md`).
+- **Desbloqueia:** a rota de listar extratos e WEB-05 (o botão "Classificar de novo"). Ensaio de quinta.
 
 ## 3. O que já existe
 
@@ -50,7 +53,7 @@ def schedule_classification(request, background_tasks, firm_id, client_id, state
 `classify_statement`:
 1. `async with database.sessionmaker() as db:` e `use_firm(db, UUID(firm_id))`.
 2. `uploads.list_transactions(db, firm_id, client_id, statement_id=statement_id)`.
-3. Tira os ids de `review.reviewed_transaction_ids(...)` (4.2).
+3. Tira os ids de `review.service.reviewed_transaction_ids(...)` (4.2).
 4. Lê `registry.list_ledger_accounts`, `get_rule_accounts` e `partner_names`.
 5. Monta `TransactionToClassify` e chama `classification.classify_transactions(..., now=datetime.now(UTC), level=level)`.
 6. `uploads.set_classification_state(..., "concluida", ai_enabled=outcome.ai_enabled)` e devolve as contagens por origem.
@@ -59,12 +62,11 @@ Qualquer exceção: rollback, `set_classification_state(..., "falhou", None)` nu
 
 **Exceção à I-9 só até a demo (D7, `DECISIONS.md` §16):** sem fila. Se o processo cair entre gravar e classificar, o extrato fica `aguardando`, e o contador usa "Classificar de novo".
 
-### 4.2 `review` (uma função, antes da REV-01)
+### 4.2 `review`: já pronto, só usar
 
-- `review/repository.py::list_reviewed_transaction_ids(db, firm_id, client_id, transaction_ids) -> set[UUID]`: movimentações que têm alguma linha em `revisao`.
-- `review/service.py::reviewed_transaction_ids(db, firm_id: str, client_id: str, transaction_ids: Sequence[str]) -> set[str]`.
+`review.service.reviewed_transaction_ids(db, firm_id, client_id, transaction_ids) -> set[str]` já está implementada e testada. **Não reescreva e não edite** `review/` nem os testes da costura. "Revisada" é ter qualquer linha em `revisao`, inclusive `pendente`. Detalhes e exemplo para o `classify_statement` em `docs/contexto/costura-INT-01-REV-01.md`, seção 3.
 
-A REV-01 (também sua, logo depois) reusa as duas e acrescenta o resto do módulo.
+As rotas de `statement_routes.py` autorizam com `AuthorizedClient` (`api/client_access.py`), seção 4 do mesmo guia.
 
 ### 4.3 Rotas (`api/statement_routes.py`)
 
@@ -111,12 +113,12 @@ Saída 0 se nenhum `FALHOU`. Nunca imprime código do link, senha, CNPJ nem desc
 
 1. Às 19h: `hx feature start INT-01`; empilhe ENV-01 e CLA-01 (a CAD-05 já tem de estar na `developer`); `/planejar INT-01`.
 2. **T1:** testes c1 a c9 (commit só de testes).
-3. **T2:** `review.reviewed_transaction_ids` (4.2). **Empurre.**
+3. **T2:** nada a criar em `review/`: a função veio na costura (4.2).
 4. **T3:** `classify_statement` e `schedule_classification` (c1 a c4, c7).
 5. **T4:** rotas `GET statements` e `POST classify` (c5, c6); `gerar:api`.
 6. **T5:** HAR-07 no `setup` (c8).
 7. **T6:** `hx demo smoke` (c9). **22h:** rode o smoke de verdade (`docker compose up -d --build --wait`, `hx fixtures build`, `hx demo pdf`, `hx demo setup`, `hx demo smoke`) e poste o resultado no canal.
-8. **T7:** docs (`docs/modulos/harness.md`, seção Demo; `ARCHITECTURE.md` §6: `review → api`), `hx verify`, `hx feature verify INT-01`, PR.
+8. **T7:** docs (`docs/modulos/harness.md`, seção Demo; a linha `review → api` já está no `ARCHITECTURE.md` §6), `hx verify`, `hx feature verify INT-01`, PR.
 
 ## 7. Armadilhas
 
@@ -134,4 +136,4 @@ Fila e worker (I-9), eventos versionados (I-13), INT-02 (o segundo extrato usa o
 
 - [ ] 9 critérios verdes; `hx verify` verde; OpenAPI regenerado.
 - [ ] Smoke das 22h rodado e o resultado postado no canal (mesmo que algum passo esteja `PULADO`).
-- [ ] `reviewed_transaction_ids` e `GET statements` na `developer`; branch local apagada (`git branch -D`) para abrir a REV-01.
+- [ ] `GET statements` na `developer`. A REV-01 não espera esta ficha.
