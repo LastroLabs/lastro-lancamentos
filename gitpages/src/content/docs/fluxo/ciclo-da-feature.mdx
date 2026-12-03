@@ -91,8 +91,8 @@ Com o harness, o teste nasce do requisito, não do código, e o gabarito vem de 
 | Camada | O que cobre | Status |
 |---|---|---|
 | Módulo | Testes por feature, escritos antes do código a partir dos critérios da ficha. Rodam no `hx verify` e no `hx feature verify` | Implementado |
-| Contratos e arquitetura | Garantem que os módulos conversam como combinado e que só a pasta `ia/` fala com o LLM | Planejado: o `hx verify` mostra "Arquitetura: PULADO"; sem ficha |
-| Jornadas E2E | Um extrato falso é gerado a partir de um razão conhecido, então o gabarito já nasce junto. O Excel final é comparado com ele | Planejado: o gerador vem da ficha HAR-03 (em revisão); o `hx verify` mostra "E2E: PULADO" |
+| Contratos e arquitetura | Garantem que os módulos conversam como combinado e que só a pasta `ai/` fala com o LLM | Planejado: o `hx verify` mostra "Arquitetura: PULADO"; sem ficha |
+| Jornadas E2E | Um extrato falso é gerado a partir de um razão conhecido, então o gabarito já nasce junto. O Excel final é comparado com ele | Planejado: o gerador de fixtures e gabarito já existe (`hx fixtures build`, HAR-03), mas o `hx verify` ainda mostra "E2E: PULADO" e não há ficha para as jornadas |
 
 Para a IA: provedor falso nos testes (sem custo e sem rede) e um conjunto fixo de 40 a 60 casos, com cerca de 20% reservado como prova final.
 

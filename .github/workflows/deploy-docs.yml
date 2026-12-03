@@ -36,7 +36,7 @@ jobs:
         with:
           # Raiz do projeto Astro dentro do repositório (onde estão package.json e pnpm-lock.yaml).
           path: gitpages
-          # package.json pede node >=22.12.0; 22 é a versão usada no build local.
+          # package.json pede node >=22.23.4 (exigência do Astro 7.4); "22" pega a última 22.x.
           node-version: 22
           # Sem campo packageManager no package.json: fixa a versão do pnpm usada localmente.
           package-manager: pnpm@11.5.2

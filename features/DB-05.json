@@ -2,13 +2,23 @@
   "id": "DB-05",
   "titulo": "Preparar a base da demo: tabelas do envio, da classificação e da revisão com RLS, dependências, roteadores novos e dinheiro formatado",
   "modulo": "core",
-  "requisitos": ["BD-02", "RF-SEG-02", "RF-LEI-05", "RF-AVI-02"],
+  "requisitos": [
+    "BD-02",
+    "RF-SEG-02",
+    "RF-LEI-05",
+    "RF-AVI-02"
+  ],
   "prioridade": "must",
   "onda": 3,
   "essencial": false,
-  "estado": "not_started",
+  "estado": "passing",
   "responsavel": "jvsauma",
-  "depende_de": ["NUC-01", "NUC-03", "DB-03", "DB-04"],
+  "depende_de": [
+    "NUC-01",
+    "NUC-03",
+    "DB-03",
+    "DB-04"
+  ],
   "bloqueada_por": null,
   "tipo_verificacao": "comando",
   "criterios": [
@@ -110,18 +120,119 @@
     }
   ],
   "verificacao": [
-    { "criterio": "c1", "comando": "pytest tests/core/test_core_demo_schema.py::test_db05_sete_tabelas_com_dinheiro_bigint -q" },
-    { "criterio": "c2", "comando": "pytest tests/core/test_core_demo_schema.py::test_db05_rls_forcada_sem_escritorio_nada_e_visto -q" },
-    { "criterio": "c3", "comando": "pytest tests/core/test_core_demo_schema.py::test_db05_escritorio_nao_ve_nem_grava_linha_de_outro -q" },
-    { "criterio": "c4", "comando": "pytest tests/core/test_core_demo_schema.py::test_db05_mesma_transacao_bancaria_nao_entra_duas_vezes -q" },
-    { "criterio": "c5", "comando": "pytest tests/core/test_core_demo_schema.py::test_db05_unicidades_do_extrato_e_da_classificacao -q" },
-    { "criterio": "c6", "comando": "pytest tests/core/test_core_demo_schema.py::test_db05_colunas_dependentes_conferidas_pelo_banco -q" },
-    { "criterio": "c7", "comando": "pytest tests/core/test_core_demo_schema.py::test_db05_downgrade_volta_a_0008_sem_sobras -q" },
-    { "criterio": "c8", "comando": "pytest tests/core/test_core_demo_schema.py::test_db05_modelos_gravam_e_leem_sob_use_firm -q" },
-    { "criterio": "c9", "comando": "pytest tests/api/test_api_demo_base.py::test_nuc04_multipart_e_httpx_no_grupo_principal -q" },
-    { "criterio": "c10", "comando": "pytest tests/api/test_api_demo_base.py::test_nuc04_formato_do_erro_nao_muda -q" },
-    { "criterio": "c11", "comando": "pytest tests/api/test_api_demo_base.py::test_nuc04_roteadores_novos_com_tratadores_sem_rota_nova -q" },
-    { "criterio": "c12", "comando": "pytest tests/core/test_core_money.py::test_nuc04_dinheiro_formatado_so_com_inteiros -q" }
+    {
+      "criterio": "c1",
+      "comando": "pytest tests/core/test_core_demo_schema.py::test_db05_sete_tabelas_com_dinheiro_bigint -q"
+    },
+    {
+      "criterio": "c2",
+      "comando": "pytest tests/core/test_core_demo_schema.py::test_db05_rls_forcada_sem_escritorio_nada_e_visto -q"
+    },
+    {
+      "criterio": "c3",
+      "comando": "pytest tests/core/test_core_demo_schema.py::test_db05_escritorio_nao_ve_nem_grava_linha_de_outro -q"
+    },
+    {
+      "criterio": "c4",
+      "comando": "pytest tests/core/test_core_demo_schema.py::test_db05_mesma_transacao_bancaria_nao_entra_duas_vezes -q"
+    },
+    {
+      "criterio": "c5",
+      "comando": "pytest tests/core/test_core_demo_schema.py::test_db05_unicidades_do_extrato_e_da_classificacao -q"
+    },
+    {
+      "criterio": "c6",
+      "comando": "pytest tests/core/test_core_demo_schema.py::test_db05_colunas_dependentes_conferidas_pelo_banco -q"
+    },
+    {
+      "criterio": "c7",
+      "comando": "pytest tests/core/test_core_demo_schema.py::test_db05_downgrade_volta_a_0008_sem_sobras -q"
+    },
+    {
+      "criterio": "c8",
+      "comando": "pytest tests/core/test_core_demo_schema.py::test_db05_modelos_gravam_e_leem_sob_use_firm -q"
+    },
+    {
+      "criterio": "c9",
+      "comando": "pytest tests/api/test_api_demo_base.py::test_nuc04_multipart_e_httpx_no_grupo_principal -q"
+    },
+    {
+      "criterio": "c10",
+      "comando": "pytest tests/api/test_api_demo_base.py::test_nuc04_formato_do_erro_nao_muda -q"
+    },
+    {
+      "criterio": "c11",
+      "comando": "pytest tests/api/test_api_demo_base.py::test_nuc04_roteadores_novos_com_tratadores_sem_rota_nova -q"
+    },
+    {
+      "criterio": "c12",
+      "comando": "pytest tests/core/test_core_money.py::test_nuc04_dinheiro_formatado_so_com_inteiros -q"
+    }
   ],
-  "evidencia": null
+  "evidencia": {
+    "verificado_em": "2026-12-02T23:38:16Z",
+    "commit": "aac16faf8ed2",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/core/test_core_demo_schema.py::test_db05_sete_tabelas_com_dinheiro_bigint -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/core/test_core_demo_schema.py::test_db05_rls_forcada_sem_escritorio_nada_e_visto -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/core/test_core_demo_schema.py::test_db05_escritorio_nao_ve_nem_grava_linha_de_outro -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/core/test_core_demo_schema.py::test_db05_mesma_transacao_bancaria_nao_entra_duas_vezes -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c5",
+        "comando": "pytest tests/core/test_core_demo_schema.py::test_db05_unicidades_do_extrato_e_da_classificacao -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c6",
+        "comando": "pytest tests/core/test_core_demo_schema.py::test_db05_colunas_dependentes_conferidas_pelo_banco -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c7",
+        "comando": "pytest tests/core/test_core_demo_schema.py::test_db05_downgrade_volta_a_0008_sem_sobras -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c8",
+        "comando": "pytest tests/core/test_core_demo_schema.py::test_db05_modelos_gravam_e_leem_sob_use_firm -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c9",
+        "comando": "pytest tests/api/test_api_demo_base.py::test_nuc04_multipart_e_httpx_no_grupo_principal -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c10",
+        "comando": "pytest tests/api/test_api_demo_base.py::test_nuc04_formato_do_erro_nao_muda -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c11",
+        "comando": "pytest tests/api/test_api_demo_base.py::test_nuc04_roteadores_novos_com_tratadores_sem_rota_nova -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c12",
+        "comando": "pytest tests/core/test_core_money.py::test_nuc04_dinheiro_formatado_so_com_inteiros -q",
+        "resultado": "ok"
+      }
+    ]
+  }
 }

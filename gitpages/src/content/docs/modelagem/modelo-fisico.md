@@ -82,7 +82,7 @@ D1–D3 confirmados: UUID v4 com gen_random_uuid(), Base/MetaData comum em core/
 
 ### Continuação das convenções gerais
 
-A ficha CAD-01 em revisão prevê CNPJ numérico e alfanumérico. O modelo armazena o identificador como texto normalizado e não inventa regra de validação além da ficha. O status HTTP de dado inválido permanece em P-13.
+A ficha CAD-01 (`passing`) prevê CNPJ numérico e alfanumérico. O modelo armazena o identificador como texto normalizado e não inventa regra de validação além da ficha. O status HTTP de dado inválido permanece em P-13.
 
 Colunas centrais de valores, contas, estados e relacionamentos são tipadas. `JSONB` fica restrito a evidências variáveis, metadados sanitizados e fotografias validadas. A confiança pode usar categoria e pontuação limitada; a pontuação não é uma probabilidade calibrada por presunção. O limite continua pendente em D-08.
 

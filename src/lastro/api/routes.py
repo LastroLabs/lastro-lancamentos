@@ -53,6 +53,7 @@ from lastro.access.contracts import (
     TeamMember,
     UsernameTakenError,
 )
+from lastro.api.problems import Problem, problem
 from lastro.api.public_limit import PublicLinkLimiter
 from lastro.core.contracts import Membership
 from lastro.core.db import Database, get_database, get_session, is_database_reachable
@@ -67,12 +68,13 @@ from lastro.registry.contracts import (
     DuplicateNicknameError,
     InvalidBankAccountDataError,
     InvalidClientDataError,
+    InvalidTransitoryAccountError,
     LedgerAccountSummary,
     ManagerOnlyError,
     PartnerSummary,
+    TransitoryAccountSummary,
 )
 
-PROBLEM_JSON = "application/problem+json"
 DATABASE_UNAVAILABLE_TITLE = "Serviço indisponível"
 DATABASE_UNAVAILABLE_DETAIL = (
     "O banco de dados não está respondendo. Tente de novo em alguns minutos."
@@ -144,15 +146,6 @@ class HealthStatus(BaseModel):
 
     api: Literal["up"]
     database: Literal["connected"]
-
-
-class Problem(BaseModel):
-    """Error body in RFC 9457 (application/problem+json)."""
-
-    type: str
-    title: str
-    status: int
-    detail: str
 
 
 class SignInRequest(BaseModel):
@@ -257,6 +250,26 @@ class LedgerAccountResponse(BaseModel):
     name: str
     kind: Literal["S", "A"]
     parent_classification: str | None
+
+
+class TransitoryAccountRequest(BaseModel):
+    """Classification chosen from the current chart; the registry validates it."""
+
+    classification: str | None = None
+
+
+class TransitoryAccountResponse(BaseModel):
+    """Configured analytic account, without the firm or client identifiers."""
+
+    id: str
+    classification: str
+    name: str
+
+
+class TransitoryAccountReadResponse(BaseModel):
+    """Current transitory account, or null when none is configured."""
+
+    account: TransitoryAccountResponse | None
 
 
 class AccountantRequest(BaseModel):
@@ -368,13 +381,7 @@ def get_clock() -> datetime:
     return datetime.now(UTC)
 
 
-def _problem(status_code: int, title: str, detail: str) -> JSONResponse:
-    problem = Problem(
-        type="about:blank", title=title, status=status_code, detail=detail
-    )
-    return JSONResponse(
-        status_code=status_code, content=problem.model_dump(), media_type=PROBLEM_JSON
-    )
+_problem = problem
 
 
 def _unauthorized(detail: str) -> JSONResponse:
@@ -427,6 +434,15 @@ async def _invalid_bank_account_data(
     _request: Request, error: Exception
 ) -> JSONResponse:
     assert isinstance(error, InvalidBankAccountDataError)
+    return _problem(
+        status.HTTP_422_UNPROCESSABLE_CONTENT, INVALID_DATA_TITLE, error.message
+    )
+
+
+async def _invalid_transitory_account(
+    _request: Request, error: Exception
+) -> JSONResponse:
+    assert isinstance(error, InvalidTransitoryAccountError)
     return _problem(
         status.HTTP_422_UNPROCESSABLE_CONTENT, INVALID_DATA_TITLE, error.message
     )
@@ -523,6 +539,7 @@ EXCEPTION_HANDLERS = {
     ClientNotFoundError: _client_not_found,
     DuplicateCnpjError: _duplicate_cnpj,
     InvalidBankAccountDataError: _invalid_bank_account_data,
+    InvalidTransitoryAccountError: _invalid_transitory_account,
     DuplicateNicknameError: _duplicate_nickname,
     AccountantNotFoundError: _accountant_not_found,
     ResponsibleNotFoundError: _responsible_not_found,
@@ -1011,6 +1028,67 @@ async def list_chart_of_accounts(
         db, _membership(member), client_id, access.responsible_member_ids
     )
     return [_ledger_account_response(account) for account in accounts]
+
+
+def _transitory_account_response(
+    account: TransitoryAccountSummary,
+) -> TransitoryAccountResponse:
+    return TransitoryAccountResponse(
+        id=account.account_id,
+        classification=account.classification,
+        name=account.name,
+    )
+
+
+TRANSITORY_ACCOUNT_RESPONSES = {
+    **UNAUTHORIZED_RESPONSES,
+    status.HTTP_403_FORBIDDEN: {"model": Problem},
+    status.HTTP_404_NOT_FOUND: {"model": Problem},
+}
+
+
+@router.get(
+    "/clients/{client_id}/transitory-account",
+    response_model=TransitoryAccountReadResponse,
+    responses=TRANSITORY_ACCOUNT_RESPONSES,
+)
+async def get_transitory_account(
+    client_id: str,
+    member: Annotated[SignedInMember, Depends(require_signed_in_member)],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> TransitoryAccountReadResponse:
+    """Show the client's configured transitory account (CAD-06)."""
+    account = await registry.get_transitory_account(
+        db, _membership(member), client_id, access.responsible_member_ids
+    )
+    return TransitoryAccountReadResponse(
+        account=None if account is None else _transitory_account_response(account)
+    )
+
+
+@router.put(
+    "/clients/{client_id}/transitory-account",
+    response_model=TransitoryAccountResponse,
+    responses={
+        **TRANSITORY_ACCOUNT_RESPONSES,
+        status.HTTP_422_UNPROCESSABLE_CONTENT: {"model": Problem},
+    },
+)
+async def set_transitory_account(
+    client_id: str,
+    body: TransitoryAccountRequest,
+    member: Annotated[SignedInMember, Depends(require_signed_in_member)],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> TransitoryAccountResponse:
+    """Choose an analytic account of the current chart as transitory (CAD-06)."""
+    account = await registry.set_transitory_account(
+        db,
+        _membership(member),
+        client_id,
+        access.responsible_member_ids,
+        body.classification,
+    )
+    return _transitory_account_response(account)
 
 
 def _invitation_validity(request: Request) -> timedelta:

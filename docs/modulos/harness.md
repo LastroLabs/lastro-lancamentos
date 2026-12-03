@@ -26,6 +26,7 @@ A suíte completa caiu de ~22 min para poucos minutos sem tirar teste (`planos/p
 | `hx verify` | Roda `ruff check .` e `pytest -q` no container Docker; os dois rodam mesmo que o primeiro falhe. Pytest sem teste coletado (código 5) conta como falha. | `tools/harness.py:1526`, `:820-821`, `:869` |
 | `hx feature verify <ID>` | Roda os comandos de `verificacao` da ficha e grava estado e evidência. Só verifica fichas `in_progress`, `regressed` ou `passing`. | `tools/harness.py:1531`, `:909`, `:991` |
 | `hx feature start <ID> [--sem-branch]` | Abre a feature: valida, pergunta se cria a branch a partir de `origin/developer`, cria o progress e passa a ficha a `in_progress`. Só inicia fichas `not_started` ou `regressed`, com todas as dependências `passing`. Não confere WIP nem exige o responsável da ficha (mudança de contrato, modo intenso, `DECISIONS.md` §15): outra branch `feat/*` ou PR aberto não bloqueia, e qualquer dev pode pegar a ficha de outra pessoa. Quem inicia (`HX_USUARIO`, ou `git config user.name`) vira o `responsavel` na ficha e no progress, e a troca sai na saída e no commit da ficha; sem identidade nenhuma, recusa com 2. Bloqueiam: estado diferente de `not_started`/`regressed`, dependência não `passing`, branch `feat/<ID>-*` já no origin e árvore suja. | `tools/harness.py:1536`, `:1541`, `:1062-1063`, `:1087-1088`, `:1118`, `:1142`, `:1276`, `:1341` |
+| `hx demo setup` · `pdf` · `preview` · `score` | Material da demo (HAR-06): cadastro pela API, PDF de recusa, prévia da IA e placar. Ver a seção "Demo". | `tools/harness.py` (`cmd_demo_*`), `tools/demo.py` |
 | `hx fixtures build [--semente N] [--check]` | Gera `fixtures/` a partir da semente. Sem `--check`, apaga de `fixtures/` o que o gerador não produz, menos `.gitkeep`. Com `--check`, só compara com o disco e não grava nada. | `tools/harness.py:1551`, `:1563`, `:1567`, `:1381`, `:1471`, `:1482` |
 
 ## Ficha (`features/<ID>.json`)
@@ -85,3 +86,64 @@ CORREÇÃO: o que fazer
 ```
 
 Só o bloco `if __name__ == "__main__"` chama `sys.exit`; `main()` devolve o código, o que permite testar (`tools/harness.py:12`, `:1575-1589`).
+
+## Demo (HAR-06)
+
+Material para o time testar e para a banca ver. A lógica fica em `tools/demo.py` (só biblioteca
+padrão); o `tools/harness.py` só monta as dependências reais. Decisões em `planos/HAR-06/plan.md`.
+
+### `demo_world` (fixture do pytest, `tests/conftest.py`)
+
+Grava num banco novo (clone do modelo `head`) o cadastro sintético da semente 1: escritórios,
+pessoas, clientes (CNPJ de `cnpjs_dos_clientes`, só em memória), atribuições, contas bancárias,
+sócios e o plano atual de cada cliente, gravado como a carga da CAD-05 grava. Não cria
+competência, link nem envio: cada ficha monta o próprio estado inicial.
+
+```python
+def test_algo(demo_world):
+    emp_1 = demo_world.client_id("EMP-1")
+    with demo_world.client_as("contador_a") as client:  # TestClient já com sessão
+        client.get(f"/api/v1/clients/{emp_1}")
+```
+
+| Membro | Para quê |
+|---|---|
+| `client_as(handle, app=None)` | `TestClient` novo, já com `POST /session`; cada chamada é uma sessão |
+| `app_client(app=None)` | `TestClient` sem sessão (rotas públicas) |
+| `firm_id`, `member_id`, `client_id`, `bank_account_id(cliente, apelido)`, `ledger_account_id(cliente, codigo)` | ids gravados, em `str`; código contábil sem pontos (`2102`) |
+| `database`, `settings` | banco clonado e `Settings`, para conexão direta ou `create_app(settings)` com `dependency_overrides` |
+
+Escopo `function` (cada teste ganha um banco). A semente grava numa transação só.
+
+### Comandos
+
+| Comando | O que faz |
+|---|---|
+| `hx demo setup` | Monta o mesmo cadastro numa API no ar, só pelas rotas: escritório e chefe pelo comando da ADM-01, contadores por convite, clientes, atribuições, contas e sócios. Na segunda vez, "O ambiente já está pronto. Nada foi alterado." Para no primeiro erro: "Não consegui <passo> (erro <status>). Nada mais foi feito." |
+| `hx demo pdf` | Grava `fixtures/demo/EMP-1-01.pdf`, PDF sintético igual byte a byte, para mostrar a recusa ("Ainda não lemos PDF...") |
+| `hx demo preview [--cliente EMP-1]` | Mostra as descrições do gabarito como a IA as recebe (roda `tools/demo.py previa` no container, com `anonymize` e o nível de `NAME_PROTECTION_LEVEL`) |
+| `hx demo score [--cliente EMP-1] [--competencia 10/2026]` | Lê o quadro da revisão (`GET /clients/{id}/review?period=`, REV-01) como o responsável e compara com o gabarito: "Regra a/b · Histórico a/b · IA a/b · Transitória sem chute a/b · Total a/b" |
+
+| Variável | Uso |
+|---|---|
+| `LASTRO_DEMO_SENHA` | Senha de todas as pessoas da demo (`setup` e `score`). Sem ela: "Defina a senha da demo na variável LASTRO_DEMO_SENHA." e saída 2 |
+| `LASTRO_DEMO_API` | Endereço da API (padrão `http://localhost:8000`) |
+
+Ensaio (rodado em 02/12/2026, num projeto Docker separado): `docker compose up -d --wait`,
+`LASTRO_DEMO_SENHA=<senha> hx demo setup` (dois escritórios em ~4 s), de novo (pronto, nada
+alterado), `hx fixtures build`, `hx demo pdf`, `hx demo preview`.
+
+### Armadilhas
+
+- **Senha só no ambiente.** O `setup` passa a senha ao comando da ADM-01 por
+  `docker compose exec -e LASTRO_SENHA_CHEFE`, nunca em argumento (`ps` mostra argumentos), e
+  nunca a imprime. O mesmo vale para CNPJ: só em memória.
+- **Cookie à mão.** O cookie de sessão é `Secure`; por `http://` o `http.cookiejar` não o
+  devolve. O `UrllibApi` lê o `Set-Cookie` e manda `Cookie: lastro_session=...` em cada chamada.
+- **`hx fixtures build` apaga o PDF.** Ele remove de `fixtures/` o que o gerador não produz,
+  inclusive `fixtures/demo/`. Rode `hx demo pdf` de novo depois.
+- **Ambiente pela metade.** Se o `chefe_1` entra mas faltam clientes, o `setup` não tenta
+  remendar: pede para zerar o banco (`docker compose down -v`) e rodar de novo.
+- **`score` depende da REV-01.** O formato do quadro (`groups.*.items` com `account_code`,
+  `source`, `posted_on`, `amount_cents`, `description`) segue `docs/contexto/REV-01.md`; se a
+  REV-01 mudar um nome, o ajuste é em `demo.placar`.

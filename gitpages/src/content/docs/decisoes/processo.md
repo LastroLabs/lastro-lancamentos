@@ -29,7 +29,7 @@ O harness (`tools/harness.py`) já cria branch, grava estado e evidência e conf
 ### Onda e meta (PROC-03, P-07)
 
 - Onda = semana do cronograma, de 1 a 4.
-- A meta acumulada de fichas `passing` é 6, 18, 32 e 39 (ver [Cronograma](/lastro-lancamentos/visao/cronograma/)).
+- A meta acumulada de fichas `passing` é 6, 18, 32 e 39 (ver [Cronograma](/lastro-lancamentos/visao/cronograma/)). Em 02/12/2026 são 42 fichas, 30 `passing` ([Status da implementação](/lastro-lancamentos/status/implementacao/)).
 - Na contagem da onda 1, só entram as fichas novas: HAR-02 e HX-10, que já estavam `passing`, não contam (P-07, assumida).
 
 ### Verificação completa (PROC-04)
