@@ -132,6 +132,19 @@ describe("c1 review board, statements, progress and notices", () => {
     ]);
   });
 
+  test("c1 uses server group counts and selects only ready transactions", async () => {
+    const api = fakeApi({
+      board: () => {
+        const value = board();
+        value.groups.ready.count = 12;
+        return value;
+      },
+    });
+    open(ROUTE, api.fetch);
+    expect(await screen.findByText("Prontas (12)")).toBeTruthy();
+    expect(screen.getAllByRole("checkbox")).toHaveLength(13);
+  });
+
   test("c1 client details opens the review of the chosen month", async () => {
     const api = fakeApi();
     const router = open(`/contador/clientes/${CLIENT_ID}`, async (request) => {
@@ -146,7 +159,7 @@ describe("c1 review board, statements, progress and notices", () => {
         });
       }
       if (path === `/api/v1/clients/${CLIENT_ID}`) {
-        return Response.json({ id: CLIENT_ID, name: "CLIENTE SINTETICO 1", cnpj: "00000000000000", partners: [] });
+        return Response.json({ id: CLIENT_ID, name: "CLIENTE SINTETICO 1", cnpj: "00000000000001", partners: [] });
       }
       if (path === `/api/v1/clients/${CLIENT_ID}/bank-accounts`) return Response.json([]);
       return api.fetch(request);
@@ -191,11 +204,20 @@ describe("c3 change to analytic account and leave another transaction pending", 
     await screen.findByText("PAGTO ALUGUEL");
     fireEvent.click(within(row("PAGTO ALUGUEL")).getByRole("button", { name: "Trocar conta" }));
     const picker = screen.getByLabelText("Conta contábil") as HTMLSelectElement;
-    expect(within(picker).getByRole("option", { name: "4102 Aluguel" })).toBeTruthy();
-    expect(within(picker).queryByRole("option", { name: /grupo/i })).toBeNull();
+    expect(Array.from(picker.options, (option) => option.textContent)).toEqual([
+      "Escolha uma conta analítica",
+      "4101 Despesas bancárias",
+      "4102 Aluguel",
+    ]);
     fireEvent.change(picker, { target: { value: "4102" } });
     fireEvent.click(screen.getByRole("button", { name: "Confirmar troca" }));
     await waitFor(() => expect(api.calls.filter((call) => call.path === REVIEW_PATH)).toHaveLength(2));
+    await waitFor(() =>
+      expect(
+        (within(row("MOVIMENTACAO SINTETICA 2")).getByRole("button", { name: "Deixar pendente" }) as HTMLButtonElement)
+          .disabled,
+      ).toBe(false),
+    );
     fireEvent.click(within(row("MOVIMENTACAO SINTETICA 2")).getByRole("button", { name: "Deixar pendente" }));
     await waitFor(() => expect(api.calls.filter((call) => call.path === REVIEW_PATH)).toHaveLength(3));
     const posts = api.calls.filter((call) => call.method === "POST");
