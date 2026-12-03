@@ -1,1 +1,6 @@
-{ "title": "Área do chefe" }
+{
+  "title": "Área do chefe",
+  "portfolio": "Clientes do escritório",
+  "portfolioDescription": "Abra um cliente para ver as contas e preparar o link do mês.",
+  "emptyPortfolio": "Nenhum cliente cadastrado ainda. Cadastre um cliente para começar."
+}

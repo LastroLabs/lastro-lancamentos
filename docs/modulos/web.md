@@ -1,4 +1,4 @@
-# Módulo `web`: front-end SPA (WEB-01)
+# Módulo `web`: front-end SPA (WEB-01 e WEB-02)
 
 React 19 + TypeScript strict + Vite, em `web/`. Gerenciador de pacotes: pnpm (lockfile versionado).
 Tudo roda no contêiner `dev`; não é preciso instalar Node na máquina.
@@ -10,12 +10,15 @@ Tudo roda no contêiner `dev`; não é preciso instalar Node na máquina.
 | `web/src/api/` | `client.ts` (cliente `openapi-fetch`) e `schema.d.ts` (gerado; não edite) |
 | `web/src/copy/` | todo texto de tela, em JSON: `general`, `manager`, `accountant`, `client`; `index.ts` os reúne |
 | `web/src/pages/` | `SignIn`, `Invitation`, `NotFound`, `Home`; por papel: `manager/`, `accountant/`, `client/` |
-| `web/src/components/` | componentes compartilhados (vazio por enquanto) |
-| `web/src/router.tsx` | TanStack Router em código; `createAppRouter({ history, apiClient })` |
+| `web/src/components/` | navegação, tema e componentes de envio e revisão com props |
+| `web/src/styles/` | tokens e layout claro/noturno do Pacote_Design |
+| `web/src/router.tsx` | TanStack Router em código; `createAppRouter({ history, apiClient, now })` |
 | `web/tests/` | testes de componente (Vitest + Testing Library) |
 
-Rotas: `/`, `/entrar`, `/convite/$token`, `/chefe`, `/contador`, `/enviar/$token`; o resto cai em
-`NotFound`. As telas ainda são provisórias (sem login, sem validar token, sem guarda de papel).
+Rotas: `/`, `/entrar`, `/convite/$token`, `/chefe`, `/contador`,
+`/contador/clientes/$clientId`, `/enviar/$token`; o resto cai em `NotFound`.
+A WEB-02 usa sessão da API na entrada, carteira, cliente e link mensal. Convite e envio real seguem
+suas próprias fichas; os componentes visuais de envio e revisão não chamam a API.
 
 ## Como rodar
 
@@ -26,8 +29,9 @@ docker compose run --rm --user $(id -u):$(id -g) dev sh -c 'cd web && pnpm insta
 ```
 
 Servidor de desenvolvimento: acrescente `-p 5173:5173` e troque o último comando por
-`pnpm exec vite --host`. Para falar com a API local, passe `-e VITE_API_URL=http://localhost:8000`
-(vazio = caminho relativo `/api/v1`).
+`pnpm exec vite --host`. Com `VITE_API_URL` vazio, as chamadas `/api/v1` usam a mesma origem;
+o Vite encaminha `/api` para `http://localhost:8000` por padrão. Defina
+`LASTRO_API_PROXY` se a API estiver em outro endereço acessível ao processo do Vite.
 
 ## Textos de tela
 

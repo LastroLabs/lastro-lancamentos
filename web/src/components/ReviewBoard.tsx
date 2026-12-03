@@ -1,0 +1,128 @@
+import { copy } from "../copy";
+import { formatMoney } from "../format/formatMoney";
+import { SourceBadge } from "./SourceBadge";
+
+export interface ReviewItemView {
+  transactionId: string;
+  postedOn: string;
+  amountCents: number;
+  description: string;
+  bankAccountNickname: string;
+  accountCode: string | null;
+  accountName: string | null;
+  source: string;
+  confidence: string;
+  state: string;
+}
+
+export interface ReviewGroups {
+  ready: ReviewItemView[];
+  client_confirmed: ReviewItemView[];
+  pending: ReviewItemView[];
+}
+
+export interface ReviewBoardProps {
+  statements: unknown[];
+  groups: ReviewGroups;
+  selectedIds: Set<string>;
+  onToggle: (id: string) => void;
+  sourceFilter: string;
+  onAccept: (ids: string[]) => void;
+  onChange: (id: string) => void;
+  onPending: (id: string) => void;
+  reviewedCount: number;
+  totalCount: number;
+  notices: string[];
+}
+
+export function ReviewBoard({
+  groups,
+  selectedIds,
+  onToggle,
+  sourceFilter,
+  onAccept,
+  onChange,
+  onPending,
+  reviewedCount,
+  totalCount,
+  notices,
+}: ReviewBoardProps) {
+  const sections = [
+    { key: "ready", title: copy.accountant.ready, items: groups.ready },
+    { key: "client_confirmed", title: copy.accountant.clientConfirmed, items: groups.client_confirmed },
+    { key: "pending", title: copy.accountant.pending, items: groups.pending },
+  ];
+  const visibleReady = groups.ready.filter((item) => sourceFilter === "todas" || item.source === sourceFilter);
+  const selectedVisible = visibleReady
+    .filter((item) => selectedIds.has(item.transactionId))
+    .map((item) => item.transactionId);
+
+  return (
+    <section className="card">
+      <div className="page-head">
+        <div>
+          <h2>{copy.accountant.reviewBoard}</h2>
+          <p className="muted">{`${copy.accountant.reviewed} ${reviewedCount} ${copy.accountant.of} ${totalCount}`}</p>
+        </div>
+        <button
+          className="button button-primary"
+          type="button"
+          disabled={!selectedVisible.length}
+          onClick={() => onAccept(selectedVisible)}
+        >
+          {copy.accountant.acceptSelected}
+        </button>
+      </div>
+      {notices.map((notice) => (
+        <p className="alert notice" key={notice}>
+          {notice}
+        </p>
+      ))}
+      {sections.map((section) => {
+        const items = section.key === "ready" ? visibleReady : section.items;
+        return (
+          <section className="review-group" key={section.key}>
+            <h3>{`${section.title} (${section.items.length})`}</h3>
+            <ul className="review-list">
+              {items.map((item) => (
+                <li className="review-row" key={item.transactionId}>
+                  <input
+                    type="checkbox"
+                    aria-label={`${copy.accountant.selectTransaction} ${item.description}`}
+                    checked={selectedIds.has(item.transactionId)}
+                    onChange={() => onToggle(item.transactionId)}
+                  />
+                  <div>
+                    <div className="review-description">{item.description}</div>
+                    <div className="review-meta">{`${item.postedOn} · ${item.bankAccountNickname}`}</div>
+                    <SourceBadge source={item.source} confidence={item.confidence} />
+                    {item.accountCode && (
+                      <div className="review-meta">{`${item.accountCode} ${item.accountName ?? ""}`}</div>
+                    )}
+                    <div className="inline-actions">
+                      <button
+                        className="button button-small"
+                        type="button"
+                        onClick={() => onChange(item.transactionId)}
+                      >
+                        {copy.accountant.changeAccount}
+                      </button>
+                      <button
+                        className="button button-small"
+                        type="button"
+                        onClick={() => onPending(item.transactionId)}
+                      >
+                        {copy.accountant.leavePending}
+                      </button>
+                    </div>
+                  </div>
+                  <span className="money">{formatMoney(item.amountCents)}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+    </section>
+  );
+}
