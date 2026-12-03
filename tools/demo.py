@@ -19,9 +19,11 @@ import os
 import re
 import subprocess
 import sys
+import time
 import unicodedata
 import urllib.error
 import urllib.request
+import uuid
 from collections import defaultdict, deque
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from pathlib import Path
@@ -40,6 +42,13 @@ SAIDA_USO = 2
 MSG_SEM_SENHA = "Defina a senha da demo na variável LASTRO_DEMO_SENHA."
 MSG_PRONTO = "O ambiente já está pronto. Nada foi alterado."
 MSG_FALHA = "Não consegui {passo} (erro {status}). Nada mais foi feito."
+MSG_PDF_RECUSADO = (
+    "Ainda não lemos PDF. Envie o extrato em OFX, que o banco oferece no internet banking."
+)
+CLIENTE_DA_DEMO = "EMP-1"
+COMPETENCIA_DA_DEMO = "10/2026"
+CONTAS_DAS_REGRAS = (("tarifa_bancaria", "4101"), ("imposto", "2102"))  # EMP-1 (D-E)
+ESPERA_DA_CLASSIFICACAO = 30.0
 MSG_PELA_METADE = (
     "O ambiente está pela metade: {chefe} entra, mas faltam clientes. Zere o banco "
     "(docker compose down -v e docker compose up -d --wait) e rode hx demo setup de novo."
@@ -50,6 +59,9 @@ CriarEscritorio = Callable[
     [str, str, str, str], None
 ]  # (escritório, usuário, nome, senha)
 Anonimizar = Callable[[list[str]], list[str]]
+GravarContaDaRegra = Callable[
+    [str, str, str, str], None
+]  # (firm_id, client_id, tipo, conta)
 
 _COOKIE = re.compile(rf"(?:^|[\s,;]){COOKIE_DE_SESSAO}=([^;,\s]+)")
 _ORIGENS = (("regra", "Regra"), ("historico", "Histórico"), ("ia", "IA"))
@@ -82,6 +94,8 @@ class Api(Protocol):
         *,
         json: object | None = None,
         cookie: str | None = None,
+        corpo: bytes | None = None,
+        tipo_conteudo: str | None = None,
     ) -> Resposta: ...
 
 
@@ -103,9 +117,13 @@ class UrllibApi:
         *,
         json: object | None = None,
         cookie: str | None = None,
+        corpo: bytes | None = None,
+        tipo_conteudo: str | None = None,
     ) -> Resposta:
         headers = {"Accept": "application/json"}
-        data = None
+        data = corpo
+        if corpo is not None and tipo_conteudo:
+            headers["Content-Type"] = tipo_conteudo
         if json is not None:
             data = _json_dumps(json)
             headers["Content-Type"] = "application/json"
@@ -197,6 +215,27 @@ def criar_escritorio_no_docker(
         raise DemoErro("\n".join([mensagem, *detalhe[-1:]]))
 
 
+def gravar_conta_da_regra_no_docker(
+    firm_id: str, client_id: str, tipo: str, conta: str
+) -> None:
+    """Run the rule-account command in the `api` container (no route exists yet, CAD-09)."""
+    comando = [
+        "docker", "compose", "exec", "-T", "api",
+        "python", "-m", "lastro.registry.rule_accounts",
+        "--escritorio-id", firm_id, "--cliente-id", client_id,
+        "--tipo", tipo, "--conta", conta,
+    ]  # fmt: skip
+    resultado = subprocess.run(
+        comando, capture_output=True, text=True, timeout=120, check=False
+    )
+    if resultado.returncode != 0:
+        detalhe = (resultado.stderr or resultado.stdout).strip().splitlines()
+        mensagem = MSG_FALHA.format(
+            passo=f"gravar a conta da regra {tipo}", status=resultado.returncode
+        )
+        raise DemoErro("\n".join([mensagem, *detalhe[-1:]]))
+
+
 class _Montagem:
     """Calls of one `setup` run: each step checks its status or stops everything."""
 
@@ -215,10 +254,15 @@ class _Montagem:
         *,
         corpo: object | None = None,
         como: str | None = None,
+        bruto: bytes | None = None,
+        tipo_conteudo: str | None = None,
     ) -> object | None:
         cookie = self.sessao(como) if como else None
+        extras = {}  # only a raw body adds keywords, so simpler `Api`s keep working
+        if bruto is not None:
+            extras = {"corpo": bruto, "tipo_conteudo": tipo_conteudo}
         status, _, resposta = self.api.request(
-            metodo, API_PREFIX + caminho, json=corpo, cookie=cookie
+            metodo, API_PREFIX + caminho, json=corpo, cookie=cookie, **extras
         )
         if status != esperado:
             raise DemoErro(MSG_FALHA.format(passo=passo, status=status))
@@ -351,18 +395,129 @@ def _montar_escritorio(
     )
 
 
+def multipart(nome_do_arquivo: str, conteudo: bytes, campos: Mapping[str, str] | None = None) -> tuple[bytes, str]:
+    """Body and Content-Type of a multipart form with one `file` part, built by hand."""
+    fronteira = "lastro" + uuid.uuid4().hex
+    partes: list[bytes] = []
+    for nome, valor in (campos or {}).items():
+        partes.append(
+            f'--{fronteira}\r\nContent-Disposition: form-data; name="{nome}"\r\n\r\n'.encode()
+            + valor.encode("utf-8")
+            + b"\r\n"
+        )
+    partes.append(
+        (
+            f'--{fronteira}\r\nContent-Disposition: form-data; name="file"; '
+            f'filename="{nome_do_arquivo}"\r\nContent-Type: application/octet-stream\r\n\r\n'
+        ).encode()
+        + conteudo
+        + b"\r\n"
+    )
+    partes.append(f"--{fronteira}--\r\n".encode())
+    return b"".join(partes), f"multipart/form-data; boundary={fronteira}"
+
+
+def _ids_dos_clientes(montagem: _Montagem, chefe: str) -> dict[str, str]:
+    lista = montagem.chamar(
+        f"listar os clientes de {chefe}", "GET", "/clients", 200, como=chefe
+    )
+    return {item["name"]: item["id"] for item in lista or []}
+
+
+def _completar(
+    montagem: _Montagem,
+    cadastro: Mapping,
+    gravar_conta_da_regra: GravarContaDaRegra | None,
+    pasta_fixtures: Path,
+    forcar_contas: bool,
+) -> list[str]:
+    """Load the chart of every client that has none and write the rule accounts of EMP-1.
+
+    No route reads the rule accounts yet (CAD-09), so "ready" is judged by the charts alone.
+    That is why the rule accounts are written while at least one chart is still missing: the
+    EMP-1 chart goes first and the accounts right after it (or before any chart, when the EMP-1
+    one is already there). If writing them fails, a chart is still missing, so the next run is
+    not "ready" and writes them again (the command is idempotent).
+
+    Returns the lines of what changed; empty when the charts were all there and
+    `forcar_contas` is false (nothing was written).
+    """
+    faltando: list[tuple[str, str, Mapping, str]] = []  # (chefe, client_id, cliente, caminho)
+    for escritorio in cadastro["escritorios"]:
+        chefe = _chefe(escritorio)
+        ids = _ids_dos_clientes(montagem, chefe)
+        for cliente in escritorio["clientes"]:
+            client_id = ids[cliente["nome"]]
+            caminho = f"/clients/{client_id}/chart-of-accounts"
+            plano = montagem.chamar(
+                f"conferir o plano de contas do {cliente['id']}",
+                "GET",
+                caminho,
+                200,
+                como=cliente["responsavel"],
+            )
+            if not plano:
+                faltando.append((chefe, client_id, cliente, caminho))
+    faltando.sort(key=lambda item: item[2]["id"] != CLIENTE_DA_DEMO)  # EMP-1 first
+
+    linhas: list[str] = []
+    escrever = gravar_conta_da_regra is not None and (bool(faltando) or forcar_contas)
+
+    def gravar_contas() -> None:
+        assert gravar_conta_da_regra is not None
+        for escritorio in cadastro["escritorios"]:
+            cliente = next(
+                (c for c in escritorio["clientes"] if c["id"] == CLIENTE_DA_DEMO), None
+            )
+            if cliente is None:
+                continue
+            chefe = _chefe(escritorio)
+            firm_id = montagem.chamar(
+                f"ler o escritório de {chefe}", "GET", "/session", 200, como=chefe
+            )["firm_id"]
+            client_id = _ids_dos_clientes(montagem, chefe)[cliente["nome"]]
+            for tipo_da_regra, conta in CONTAS_DAS_REGRAS:
+                gravar_conta_da_regra(firm_id, client_id, tipo_da_regra, conta)
+            linhas.append(f"Contas das regras do {CLIENTE_DA_DEMO} gravadas.")
+
+    if escrever and not any(c["id"] == CLIENTE_DA_DEMO for _, _, c, _ in faltando):
+        gravar_contas()
+    for _, _, cliente, caminho in faltando:
+        arquivo = pasta_fixtures / cliente["plano_txt"]
+        corpo, tipo = multipart(arquivo.name, arquivo.read_bytes())
+        montagem.chamar(
+            f"carregar o plano de contas do {cliente['id']}",
+            "POST",
+            caminho,
+            201,
+            como=cliente["responsavel"],
+            bruto=corpo,
+            tipo_conteudo=tipo,
+        )
+        if escrever and cliente["id"] == CLIENTE_DA_DEMO:
+            gravar_contas()
+    if faltando:
+        linhas.insert(0, f"Plano de contas carregado em {len(faltando)} cliente(s).")
+    return linhas
+
+
 def setup(
     api: Api,
     cadastro: Mapping,
     cnpjs: Mapping[str, str],
     senha: str,
     criar_escritorio: CriarEscritorio,
+    *,
+    gravar_conta_da_regra: GravarContaDaRegra | None = None,
+    pasta_fixtures: Path | None = None,
 ) -> list[str]:
     """Build the registry of `cadastro.json` through the API, or say it is already there.
 
     Order per firm: firm and manager (ADM-01 command) → accountants (register, invitation,
     accept) → clients → assignments → bank accounts and partners, as the responsible (the
-    partner route accepts only them). The first unexpected status stops everything.
+    partner route accepts only them). With `pasta_fixtures`, each client then gets its chart
+    of accounts (only if it has none) and the EMP-1 its rule accounts (`gravar_conta_da_regra`).
+    The first unexpected status stops everything.
 
     Raises:
         DemoErro: a step answered with an unexpected status, or the environment is half built.
@@ -370,11 +525,19 @@ def setup(
     """
     montagem = _Montagem(api, senha)
     escritorios = cadastro["escritorios"]
-    if _ja_pronto(montagem, escritorios[0]):
+    pronto = _ja_pronto(montagem, escritorios[0])
+    linhas: list[str] = []
+    if not pronto:
+        linhas = [
+            _montar_escritorio(montagem, e, cnpjs, criar_escritorio)
+            for e in escritorios
+        ]
+    if pasta_fixtures is not None:
+        linhas += _completar(
+            montagem, cadastro, gravar_conta_da_regra, pasta_fixtures, not pronto
+        )
+    if not linhas:
         return [MSG_PRONTO]
-    linhas = [
-        _montar_escritorio(montagem, e, cnpjs, criar_escritorio) for e in escritorios
-    ]
     linhas.append("Pronto. Cada pessoa entra com o próprio usuário e a senha da demo.")
     return linhas
 
@@ -387,6 +550,9 @@ def comando_setup(
     criar_escritorio: CriarEscritorio,
     saida: TextIO | None = None,
     erro: TextIO | None = None,
+    *,
+    gravar_conta_da_regra: GravarContaDaRegra | None = None,
+    pasta_fixtures: Path | None = None,
 ) -> int:
     """`hx demo setup`: password from the environment, lines to `saida`, error to `erro`."""
     saida = saida or sys.stdout
@@ -396,13 +562,187 @@ def comando_setup(
         print(MSG_SEM_SENHA, file=erro)
         return SAIDA_USO
     try:
-        linhas = setup(api, cadastro, cnpjs, senha, criar_escritorio)
+        linhas = setup(
+            api,
+            cadastro,
+            cnpjs,
+            senha,
+            criar_escritorio,
+            gravar_conta_da_regra=gravar_conta_da_regra,
+            pasta_fixtures=pasta_fixtures,
+        )
     except DemoErro as falha:
         print(falha.mensagem, file=erro)
         return falha.codigo
     for linha in linhas:
         print(linha, file=saida)
     return 0
+
+
+# ---------------------------------------------------------------------------
+# Smoke of the demo flow (`hx demo smoke`)
+# ---------------------------------------------------------------------------
+
+
+class _Parou(Exception):
+    """A smoke step failed: `texto` is what comes after "FALHOU no passo N: "."""
+
+    def __init__(self, texto: str) -> None:
+        super().__init__(texto)
+        self.texto = texto
+
+
+def _estado(status: int, esperado: tuple[int, ...], nome: str) -> None:
+    if status not in esperado:
+        raise _Parou(f"{nome} (erro {status})")
+
+
+def smoke(
+    api: Api,
+    cadastro: Mapping,
+    cnpjs: Mapping[str, str],
+    senha: str,
+    criar_escritorio: CriarEscritorio,
+    *,
+    gravar_conta_da_regra: GravarContaDaRegra | None = None,
+    pasta_fixtures: Path,
+    espera: float = ESPERA_DA_CLASSIFICACAO,
+) -> tuple[list[str], int]:
+    """Walk the demo flow and say where it stopped: `(lines, exit_code)`.
+
+    Steps: 1 API up · 2 environment ready · 3 link · 4 PDF refused · 5 statement received ·
+    6 classification done · 7 review board (OK or PULADO). Stops at the first FALHOU. The
+    lines never carry the link code, the password, a CNPJ or a description.
+    """
+    linhas: list[str] = []
+    passo = 0
+    nome_do_passo = ""
+    montagem = _Montagem(api, senha)
+    try:
+        passo, nome_do_passo = 1, "API no ar"
+        try:
+            status, _, _ = api.request("GET", f"{API_PREFIX}/health")
+        except ApiIndisponivel as falha:
+            raise _Parou("API no ar (a API não respondeu)") from falha
+        _estado(status, (200,), nome_do_passo)
+        linhas.append("1. API no ar: OK")
+
+        passo, nome_do_passo = 2, "ambiente pronto"
+        try:
+            setup(
+                api,
+                cadastro,
+                cnpjs,
+                senha,
+                criar_escritorio,
+                gravar_conta_da_regra=gravar_conta_da_regra,
+                pasta_fixtures=pasta_fixtures,
+            )
+        except DemoErro as falha:
+            raise _Parou(f"{nome_do_passo} ({falha.mensagem})") from falha
+        linhas.append("2. Ambiente pronto: OK")
+
+        responsavel, nome_do_cliente = next(
+            (c["responsavel"], c["nome"])
+            for e in cadastro["escritorios"]
+            for c in e["clientes"]
+            if c["id"] == CLIENTE_DA_DEMO
+        )
+        chefe = next(_chefe(e) for e in cadastro["escritorios"] if any(
+            c["id"] == CLIENTE_DA_DEMO for c in e["clientes"]
+        ))
+        client_id = _ids_dos_clientes(montagem, chefe)[nome_do_cliente]
+        cookie = montagem.sessao(responsavel)
+        caminho_cliente = f"{API_PREFIX}/clients/{client_id}"
+
+        passo, nome_do_passo = 3, "geração do link"
+        status, _, corpo = api.request(
+            "POST",
+            f"{caminho_cliente}/links",
+            json={"period": COMPETENCIA_DA_DEMO},
+            cookie=cookie,
+        )
+        _estado(status, (201,), nome_do_passo)
+        codigo = corpo["code"]
+        linhas.append("3. Link gerado: OK")
+
+        contas = montagem.chamar(
+            "listar as contas bancárias", "GET", f"/clients/{client_id}/bank-accounts",
+            200, como=responsavel,
+        )
+        conta_id = contas[0]["id"]
+        publico = f"{API_PREFIX}/publico/{codigo}/statements"
+
+        passo, nome_do_passo = 4, "envio do PDF"
+        pdf = (pasta_fixtures / "demo" / f"{CLIENTE_DA_DEMO}-01.pdf").read_bytes()
+        corpo_pdf, tipo = multipart(
+            f"{CLIENTE_DA_DEMO}-01.pdf", pdf, {"bank_account_id": conta_id}
+        )
+        status, _, resposta = api.request(
+            "POST", publico, corpo=corpo_pdf, tipo_conteudo=tipo
+        )
+        _estado(status, (422,), nome_do_passo)
+        detalhe = resposta.get("detail") if isinstance(resposta, dict) else None
+        if detalhe != MSG_PDF_RECUSADO:
+            raise _Parou("recusa do PDF (a mensagem não é a esperada)")
+        linhas.append("4. PDF recusado com a mensagem certa: OK")
+
+        passo, nome_do_passo = 5, "envio do extrato"
+        ofx = (pasta_fixtures / "ofx" / f"{CLIENTE_DA_DEMO}-01.ofx").read_bytes()
+        corpo_ofx, tipo = multipart(
+            f"{CLIENTE_DA_DEMO}-01.ofx", ofx, {"bank_account_id": conta_id}
+        )
+        status, _, resposta = api.request(
+            "POST", publico, corpo=corpo_ofx, tipo_conteudo=tipo
+        )
+        _estado(status, (201, 409), nome_do_passo)
+        if status == 201:
+            total = resposta["transaction_count"]
+            linhas.append(f"5. Extrato recebido: {total} movimentações: OK")
+        else:
+            linhas.append("5. Extrato recebido: OK (já recebido antes)")
+
+        passo, nome_do_passo = 6, "classificação"
+        limite = time.monotonic() + espera
+        while True:
+            status, _, lista = api.request(
+                "GET",
+                f"{caminho_cliente}/statements?period={COMPETENCIA_DA_DEMO}",
+                cookie=cookie,
+            )
+            _estado(status, (200,), nome_do_passo)
+            situacao = lista[0]["classification"] if lista else "aguardando"
+            if situacao == "concluida":
+                break
+            if situacao == "falhou":
+                raise _Parou("classificação (o servidor marcou falha)")
+            if time.monotonic() >= limite:
+                raise _Parou(f"classificação (não concluiu em {espera:.0f} s)")
+            time.sleep(1)
+        linhas.append("6. Classificação concluída: OK")
+
+        passo, nome_do_passo = 7, "quadro da revisão"
+        status, _, _ = api.request(
+            "GET",
+            f"{caminho_cliente}/review?period={COMPETENCIA_DA_DEMO}",
+            cookie=cookie,
+        )
+        if status in (404, 405):
+            linhas.append("7. Quadro da revisão: PULADO (a revisão ainda não está na API)")
+        else:
+            _estado(status, (200,), nome_do_passo)
+            linhas.append("7. Quadro da revisão: OK")
+    except _Parou as falha:
+        linhas.append(f"FALHOU no passo {passo}: {falha.texto}")
+        return linhas, SAIDA_FALHA
+    except DemoErro as falha:
+        linhas.append(f"FALHOU no passo {passo}: {nome_do_passo} ({falha.mensagem})")
+        return linhas, SAIDA_FALHA
+    except ApiIndisponivel:
+        linhas.append(f"FALHOU no passo {passo}: {nome_do_passo} (a API não respondeu)")
+        return linhas, SAIDA_FALHA
+    linhas.append("Tudo certo: o fluxo da demo passou.")
+    return linhas, 0
 
 
 # ---------------------------------------------------------------------------
