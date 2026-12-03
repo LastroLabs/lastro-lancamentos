@@ -12,7 +12,6 @@ from sqlalchemy import text
 from lastro.core.db import Database, use_firm
 from lastro.registry.contracts import RuleKind
 
-
 NOW = datetime(2026, 12, 2, tzinfo=UTC)
 GROUP_MESSAGE = "A conta 21 é um grupo. Escolha uma conta analítica do plano do cliente."
 
