@@ -17,3 +17,15 @@ O que ficou de fora e por quê.
 | 03/12/2026 | 1 | O contador que abre `/chefe` com a carteira vazia lê "Cadastre um cliente para começar." sem ter o botão. | Achado do revisor, não bloqueia. Rever na onda 4. |
 | 03/12/2026 | 1 | Depois de 404 ou 409, o diálogo de atribuir mantém o cliente como estava ao abrir: repetir o botão repete o pedido recusado até fechar e reabrir. | Cumpre o plano. |
 | 03/12/2026 | 1 | Tab, Esc, foco que volta e leitor de tela não foram conferidos no navegador (o jsdom não tem `showModal`). | Conferir na onda 4. |
+| 03/12/2026 | 2 | Editar nome ou usuário, excluir ou inativar contador | Fora de todas as ondas; um usuário digitado errado fica na lista (dá para cancelar o convite) |
+| 03/12/2026 | 2 | Recuperar ou trocar senha | Fora de todas as ondas |
+| 03/12/2026 | 2 | `POST /invitations/accept` não tem limite de tentativas (o `PublicLinkLimiter` só cobre as rotas `publico`) | Pendência do back. O código de 256 bits segura a adivinhação, mas não há 429 nem freio de volume |
+| 03/12/2026 | 2 | `DELETE .../invitation` responde 204 mesmo se a pessoa já criou a senha | Pendência do back. A tela diz que o link não vale mais (verdade) e a lista nova mostra "Ativo"; o acesso da pessoa não é retirado |
+| 03/12/2026 | 2 | O código vai no caminho da página; o log do servidor que entregar o front pode gravá-lo | Hospedagem `[definir]` |
+| 03/12/2026 | 2 | Botão que copia mensagem pronta (link e usuário) para mandar ao contador; envio por e-mail | Não há texto nem envio definidos |
+| 03/12/2026 | 2 | Quantidade de clientes por pessoa e "Reativar" ou "Redefinir senha" do protótipo | A API não oferece |
+| 03/12/2026 | 2 | Painel não se atualiza quando o convite vence com a tela aberta | Raro; gerar novo convite resolve |
+| 03/12/2026 | 2 | Se o código na URL do convite mudar por navegação interna depois de um 404, a tela continua sem formulário. | Hoje não há como chegar lá: digitar o endereço recarrega a página. |
+| 03/12/2026 | 2 | Usar "voltar" do navegador com o cadastro ou o novo convite em andamento perde o link. | Gerar outro resolve. |
+| 03/12/2026 | 2 | O aviso de "Senha criada" em `/entrar` reaparece ao recarregar a página (visto por leitura, não testado). | Não bloqueia. |
+| 03/12/2026 | 2 | Teclado, contraste medido, leitor de tela, área de transferência real e ponta a ponta com a API real não conferidos. | Sem ferramenta ou tempo; teclado volta na onda 4. |

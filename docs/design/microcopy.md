@@ -12,7 +12,7 @@ em português simples).
 | `portfolio` | Clientes do escritório |
 | `portfolioDescription` | Cadastre os clientes e escolha o responsável por cada um. |
 | `emptyPortfolio` | Nenhum cliente cadastrado ainda. Cadastre um cliente para começar. |
-| `tabsLabel` | Listas de clientes |
+| `tabsLabel` | Áreas do escritório |
 | `officeTab` | Clientes do escritório |
 | `ownTab` | Seus clientes |
 | `ownEmpty` | Nenhum cliente atribuído a você ainda. Os clientes que você atribuir a si mesmo aparecem aqui. |
@@ -52,6 +52,40 @@ em português simples).
 | `backStep` | Voltar |
 | `assignedNotice` | Responsável atribuído. |
 | `changedNotice` | Responsável trocado. |
+| `teamTab` | Equipe |
+| `teamDescription` | Convide os contadores e veja quem já criou a senha. |
+| `team` | Equipe do escritório |
+| `loadingTeam` | Carregando a equipe… |
+| `noAccountants` | Nenhum contador ainda. Cadastre um contador para dividir os clientes. |
+| `columnName` | Nome |
+| `columnUsername` | Usuário |
+| `columnRole` | Papel |
+| `columnStatus` | Situação |
+| `roleManager` | Chefe |
+| `roleAccountant` | Contador |
+| `statusActive` | Ativo |
+| `statusPending` | Convite pendente |
+| `statusExpired` | Convite vencido |
+| `statusNoInvite` | Sem convite |
+| `newAccountant` | Cadastrar contador |
+| `accountantName` | Nome do contador |
+| `accountantUsername` | Usuário de entrada |
+| `accountantUsernameHint` | É com ele que a pessoa entra. Fica em letras minúsculas. |
+| `saveAccountant` | Salvar e gerar convite |
+| `renewInvite` | Gerar novo convite |
+| `cancelInvite` | Cancelar convite |
+| `inviteFor` | Convite de |
+| `inviteOnce` | Copie o link agora. Ele não aparece de novo. |
+| `inviteSend` | Mande para a pessoa o link e o usuário de entrada. |
+| `inviteReplaced` | Um link anterior desta pessoa não vale mais. |
+| `inviteLink` | Link do convite |
+| `atTime` | às |
+| `hideInvite` | Ocultar link |
+| `cancelInviteEffect` | O link enviado para esta pessoa deixa de valer. |
+| `cancelInviteNext` | Para convidar de novo, gere um novo convite. |
+| `keepInvite` | Manter convite |
+| `confirmCancelInvite` | Sim, cancelar o convite |
+| `inviteCancelled` | Convite cancelado. O link não vale mais. |
 
 ## Contador
 
@@ -193,3 +227,10 @@ em português simples).
 | `tagEnergy` | Energia elétrica |
 | `tagTaxes` | Impostos e contribuições |
 | `routeDone` | Planilha pronta para o Domínio |
+| `invitationIntro` | Use o convite que o chefe do escritório mandou para você. |
+| `invitationUsernameHint` | Use o usuário que o chefe do escritório passou a você. |
+| `passwordHint` | Pelo menos 8 caracteres. |
+| `repeatPassword` | Repita a senha |
+| `passwordMismatch` | As duas senhas não são iguais. Digite de novo. |
+| `createPassword` | Criar senha |
+| `invitationRetry` | Se você digitou o usuário errado, abra o link do convite de novo. |

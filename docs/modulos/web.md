@@ -15,16 +15,27 @@ Tudo roda no contêiner `dev`; não é preciso instalar Node na máquina.
 | `web/src/router.tsx` | TanStack Router em código; `createAppRouter({ history, apiClient, now })` |
 | `web/tests/` | testes de componente (Vitest + Testing Library) |
 
-Rotas: `/`, `/entrar`, `/convite/$token`, `/chefe`, `/contador`,
+Rotas: `/`, `/entrar`, `/convite/$token`, `/chefe`, `/chefe/equipe`, `/contador`,
 `/contador/clientes/$clientId`, `/enviar/$token`; o resto cai em `NotFound`.
-A WEB-02 usa sessão da API na entrada, carteira, cliente e link mensal. Convite e envio real seguem
-suas próprias fichas; os componentes visuais de envio e revisão não chamam a API.
+A WEB-02 usa sessão da API na entrada, carteira, cliente e link mensal. O envio real segue sua
+própria ficha; os componentes visuais de envio e revisão não chamam a API.
 
-**Chefe com clientes próprios.** O chefe tem duas abas: "Clientes do escritório" (`/chefe`) e
-"Seus clientes" (`/contador`). A API devolve ao chefe todos os clientes do escritório, então em
+**Chefe com clientes próprios.** O chefe tem três abas: "Clientes do escritório" (`/chefe`),
+"Seus clientes" (`/contador`) e "Equipe" (`/chefe/equipe`). A API devolve ao chefe todos os
+clientes do escritório, então em
 `/contador` o front filtra pelo responsável igual ao usuário de `GET /session`. Isso é só exibição:
 quem decide o acesso é o servidor. "Voltar à carteira" volta à lista de origem (estado `voltar` do
 histórico) ou, com a página aberta pelo endereço, à área do papel.
+
+**Equipe e convite de contador (ORQ-TELAS, onda 2).** `/chefe/equipe` (`pages/manager/Team.tsx`)
+lista `GET /api/v1/accountants`, cadastra contador, gera novo convite e cancela convite (com
+confirmação). O endereço do convite só vem na resposta da criação: ele vive apenas no estado da
+página (`components/InvitationPanel.tsx`) e some ao ocultar ou sair da aba. Não grave o código em
+storage, estado do histórico, URL, log ou cache.
+
+`/convite/$token` (`pages/Invitation.tsx`) não usa sessão e não chama nada ao abrir; só
+`POST /api/v1/invitations/accept`. No sucesso, vai a `/entrar` com a mensagem da API no estado
+`aviso`. O 404 esconde o formulário (é o mesmo para convite que não vale e usuário errado).
 
 **Tela do cliente pelo link (WEB-04).** `/enviar/$token` (`pages/client/ClientUpload.tsx`) não usa
 sessão e só chama rotas `/api/v1/publico/{code}`. O fluxo é sequencial:

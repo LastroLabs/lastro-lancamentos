@@ -38,3 +38,35 @@
 | 03/12/2026 | 1 a 4 | Autorizado pelo usuário: nas ondas 1 a 3, a verificação é lint, testes do front, build, `pytest tests/web` e `hx check-clean`. O `hx verify` completo roda só no fechamento (onda 4). Muda a seção 6 dos guardrails. | O `hx verify` demora e o tempo é curto; o back não muda nestas ondas. Risco: uma falha que só o `hx verify` pega aparece mais tarde. |
 | 03/12/2026 | 1 | "(você)" vale para qualquer pessoa conectada, não só para o chefe (o contador que abre `/chefe` vê "Contador Teste A (você)"). | É o que o `tech-spec.md` seção 4 pede; a regra de comparar o `username` é a mesma para os dois papéis. |
 | 03/12/2026 | 2 | O planejador da onda 2 começa já na passagem de estilo da onda 1, um passo antes do combinado com o usuário. | Só escreve documentos; poupa tempo, que foi o motivo do pedido. |
+| 03/12/2026 | 2 | D1: A aba é a rota `/chefe/equipe`, com o mesmo `h1` "Área do chefe" | É o exemplo dos guardrails; as três abas ficam na mesma área |
+| 03/12/2026 | 2 | D2: `tabsLabel` passa a "Áreas do escritório" | "Listas de clientes" deixa de descrever a navegação |
+| 03/12/2026 | 2 | D3: O link do convite aparece num painel da página, não num diálogo | Diálogo fecha com Esc ou clique fora, e o link se perderia |
+| 03/12/2026 | 2 | D4: O painel fica até "Ocultar link", outro convite, o cancelamento do dele ou a saída da aba; abrir um diálogo não o apaga | Evita perder o link sem querer |
+| 03/12/2026 | 2 | D5: O código só vive no estado do componente; nada em storage, log ou estado do histórico | É segredo |
+| 03/12/2026 | 2 | D6: O painel mostra o usuário de entrada | O aceite exige o usuário igual; errar dá a mesma recusa do convite morto |
+| 03/12/2026 | 2 | D7: Validade com data e hora de Brasília | O convite vale 48 h por padrão; só a data engana |
+| 03/12/2026 | 2 | D8: "Copiar" usa `navigator.clipboard` dentro de `try`; sem ele, mostra `copyFailed` e o campo fica selecionável | Mesmo padrão do link do mês; vale para jsdom e http fora de `localhost` |
+| 03/12/2026 | 2 | D9: "Gerar novo convite" não pede confirmação; o painel avisa que o link anterior morreu | Os guardrails só pedem confirmação no cancelamento; o link novo aparece na hora |
+| 03/12/2026 | 2 | D10: "Gerar novo convite" para toda pessoa não ativa; "Cancelar convite" só para convite pendente | Convite vencido já não vale; cancelar não muda nada de útil |
+| 03/12/2026 | 2 | D11: Os botões da confirmação são "Manter convite" e "Sim, cancelar o convite" | "Cancelar" ao lado de "Cancelar convite" confunde |
+| 03/12/2026 | 2 | D12: Enquanto um convite é gerado, os botões de convite e "Cadastrar contador" ficam desabilitados | Dois pedidos juntos poderiam mostrar um link já revogado |
+| 03/12/2026 | 2 | D13: Nenhuma validação no front no cadastro; a tela não passa o usuário para minúsculas | O back faz as duas coisas; mesma regra da onda 1 |
+| 03/12/2026 | 2 | D14: A tela do convite pede "Repita a senha" e compara no front | Está no protótipo; não há recuperação de senha nem novo convite para quem já criou a senha, então um erro de digitação trancaria a pessoa |
+| 03/12/2026 | 2 | D15: O tamanho mínimo da senha só é conferido pelo back | Regra num lugar só |
+| 03/12/2026 | 2 | D16: Sem botão de mostrar senha na tela do convite | "Repita a senha" já cobre o erro de digitação |
+| 03/12/2026 | 2 | D17: O 404 esconde o formulário e acrescenta a dica de abrir o link de novo, mais "Ir para a entrada" | O 404 também sai com usuário errado, sem gastar o convite; sem a dica a pessoa pediria outro à toa |
+| 03/12/2026 | 2 | D18: Sucesso do aceite: ir a `/entrar` com `replace`, mensagem da API no estado `aviso`, mostrada como `status` verde | Mostra e leva, num passo; o `motivo` de hoje é vermelho (erro); o código sai do histórico |
+| 03/12/2026 | 2 | D19: Botão "Cadastrar contador" só com `GET /session` dizendo `manager`; contador na rota vê o 403 da API, sem redirecionar | Mesma regra da onda 1 (D14 e D15) |
+| 03/12/2026 | 2 | D20: O aviso "Cadastre um contador antes de trocar o responsável." não muda | A aba "Equipe" é o caminho; mexer no diálogo da onda 1 não é preciso |
+| 03/12/2026 | 2 | D21: Nenhuma biblioteca nova | Tudo se faz com o que já existe |
+| 03/12/2026 | 2 | G1: O painel é um cartão com borda `--bds`, sem borda azul, faixa lateral ou sombra | DESIGN.md: azul é ação ou seleção; sem faixa; sombra só no que flutua. O foco e o aviso já chamam atenção |
+| 03/12/2026 | 2 | G2: "Copie o link agora" usa atenção (`.warn`, `--peb` e `--pe`) | É urgente sem ser erro; o azul-petróleo de informação passaria batido |
+| 03/12/2026 | 2 | G3: Campo com fundo `--surf2`, "Copiar" ao lado (abaixo até 760 px) e seleção de tudo ao focar ou tocar | Mostra que é só leitura e facilita a cópia manual |
+| 03/12/2026 | 2 | G4: Ações da linha empilham até 980 px | Dois botões lado a lado esmagariam as colunas que quebram |
+| 03/12/2026 | 2 | G5: "Cancelar convite" e a confirmação em `.button-danger`; "Manter convite" discreto | DESIGN.md: perigo para invalidar |
+| 03/12/2026 | 2 | G6: "Só o chefe": a frase abaixo da tabela, sem ilustração nem segundo botão | Há uma linha na tabela, então não é tela vazia; o botão do cartão é o próximo passo |
+| 03/12/2026 | 2 | G7: Destino do foco da seção 9, inclusive nos casos que o `plan.md` não cita | Evita o foco cair no `body` |
+| 03/12/2026 | 2 | G8: Tela do convite sem "Voltar ao início" | O brief não pede; quem chega tem uma tarefa só |
+| 03/12/2026 | 2 | G9: "Ir para a entrada" é um link com aparência de botão secundário | Alvo de 40 px no celular sem classe nova; continua link |
+| 03/12/2026 | 2 | G10: Entre as abas, 16 px até 760 px | Com 24 px a terceira aba quebra mais cedo |
+| 03/12/2026 | 2 | G11: Sem ícone, skeleton ou toast | Mesmo padrão da onda 1 (G2 e G3) |

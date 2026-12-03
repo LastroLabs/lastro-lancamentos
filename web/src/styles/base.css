@@ -792,6 +792,90 @@ html[data-theme="dark"] .sun-core {
     box-shadow: 0 -12px 32px color-mix(in srgb, var(--navy) 28%, transparent);
   }
 }
+/* Equipe: situação, ações da linha e nota abaixo da tabela */
+.state-chip[data-state="ativo"]::before {
+  background: var(--ok);
+}
+.state-chip[data-state="convite_pendente"]::before {
+  background: var(--cl);
+}
+.state-chip[data-state="convite_vencido"]::before {
+  background: var(--pe);
+}
+.state-chip[data-state="sem_convite"]::before {
+  background: var(--ink2);
+}
+.row-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.table-note {
+  margin: 16px 0 0;
+}
+/* Aviso de atenção */
+.warn {
+  background: var(--peb);
+  color: var(--pe);
+}
+/* Painel do convite */
+.invite-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin-bottom: 24px;
+  border-color: var(--bds);
+  overflow-wrap: anywhere;
+}
+.invite-panel > * {
+  margin: 0;
+}
+.invite-panel .field {
+  grid-template-columns: minmax(0, 1fr);
+}
+.invite-panel > .button {
+  justify-self: start;
+}
+.invite-link-row {
+  display: flex;
+  gap: 10px;
+  max-width: 640px;
+}
+.invite-link-row input {
+  flex: 1;
+  min-width: 0;
+  background: var(--surf2);
+}
+.invite-link-row .button {
+  flex: none;
+}
+/* Tela pública do convite: só o alternador de tema no topo do painel */
+.sign-in-content .sign-in-toggle-only {
+  justify-content: flex-end;
+}
+@media (max-width: 980px) {
+  .row-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+@media (max-width: 760px) {
+  .tabs {
+    column-gap: 16px;
+  }
+  .data-table td.cell-action:empty {
+    display: none;
+  }
+  .invite-link-row {
+    flex-direction: column;
+  }
+  .invite-link-row input {
+    flex: none;
+  }
+  .sign-in-content .sign-in-toggle-only {
+    display: none;
+  }
+}
 .sign-in-layout {
   min-height: 100vh;
   display: grid;

@@ -9,3 +9,8 @@ Uma linha por passo do ciclo: quem, o quê, resultado.
 - 03/12/2026 · desenvolvedor · onda 1: telas em `/chefe` prontas. No contêiner `dev`: lint com 3 avisos antigos, 63 testes passando, build ok; `pytest tests/web` 20 passed. Criou por engano uma pasta `C:/…/Temp/smoke` na raiz (caminho convertido pelo Git Bash) e removeu só ela.
 - 03/12/2026 · designer (2ª) · onda 1: nada a mudar. Conferiu no Edge headless com API falsa (28 capturas, claro e escuro, 1280 e 390 px), sem rolagem lateral. Não conferiu Tab, Esc, foco nem leitor de tela. Lint com 3 avisos antigos, 63 testes, build ok.
 - 03/12/2026 · revisor · onda 1: APROVADA na primeira volta. 35 testes novos em `web/tests/orq_onda1.test.tsx`; 98 testes passando; `pytest tests/web` 20 passed; `hx check-clean` 0 achados (verificação de nomes pulada). `hx verify` adiado para a onda 4.
+- 03/12/2026 · orquestrador · onda 1 fechada no commit `984d030`.
+- 03/12/2026 · planejador e designer (1ª) · onda 2: `plan.md` (c1 a c6), `design-brief.md`, `tech-spec.md` e `design.md`, escritos em paralelo com a onda 1. Sem testes nem navegador.
+- 03/12/2026 · desenvolvedor · onda 2: `/chefe/equipe`, convite e tela pública `/convite/$token`. Lint com 3 avisos antigos (1ª execução falhou por formato em `Team.tsx`, corrigido), 98 testes passando, build ok.
+- 03/12/2026 · designer (2ª) · onda 2: nada a mudar. 49 capturas no Edge headless (claro e escuro, 1280 e 390 px). Não conferiu teclado, contraste nem leitor de tela; não rodou lint nem testes.
+- 03/12/2026 · revisor · onda 2: APROVADA na primeira volta. 42 testes novos; 140 testes passando em 10 arquivos; `pytest tests/web` 20 passed; `hx check-clean` 0 achados (nomes pulados). `hx verify` adiado para a onda 4.
