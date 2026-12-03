@@ -11,7 +11,7 @@
   "prioridade": "must",
   "onda": 3,
   "essencial": false,
-  "estado": "in_progress",
+  "estado": "passing",
   "responsavel": "RaissaOliveira19",
   "depende_de": [
     "WEB-01"
@@ -82,5 +82,35 @@
       "comando": "pytest tests/web/test_web05_tela_da_revisao.py::test_web05_erros_em_portugues -q"
     }
   ],
-  "evidencia": null
+  "evidencia": {
+    "verificado_em": "2026-12-03T11:47:24Z",
+    "commit": "6df81f1dc1b0",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/web/test_web05_tela_da_revisao.py::test_web05_quadro_com_grupos_progresso_e_avisos -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/web/test_web05_tela_da_revisao.py::test_web05_aceitar_selecionadas_em_lote -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/web/test_web05_tela_da_revisao.py::test_web05_trocar_so_analiticas_e_pendente -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/web/test_web05_tela_da_revisao.py::test_web05_classificar_de_novo -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c5",
+        "comando": "pytest tests/web/test_web05_tela_da_revisao.py::test_web05_erros_em_portugues -q",
+        "resultado": "ok"
+      }
+    ]
+  }
 }

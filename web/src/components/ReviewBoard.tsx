@@ -1,10 +1,26 @@
-import type { ReviewGroups } from "../api/review";
 import { copy } from "../copy";
 import { formatDay } from "../format/formatDate";
 import { formatMoney } from "../format/formatMoney";
 import { SourceBadge } from "./SourceBadge";
 
-export type { ReviewGroups, ReviewItemView } from "../api/review";
+export interface ReviewItemView {
+  transactionId: string;
+  postedOn: string;
+  amountCents: number;
+  description: string;
+  bankAccountNickname: string;
+  accountCode: string | null;
+  accountName: string | null;
+  source: string;
+  confidence: string;
+  state: string;
+}
+
+export interface ReviewGroups {
+  ready: ReviewItemView[];
+  client_confirmed: ReviewItemView[];
+  pending: ReviewItemView[];
+}
 
 export interface ReviewBoardProps {
   statements: unknown[];
