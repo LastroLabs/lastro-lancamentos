@@ -18,3 +18,39 @@ Contratos em versão 0. O quadro e as ações vêm da REV-01; a função abaixo 
 - **Modelo:** `models.py` carrega `uploads.models`, porque `revisao` aponta para `movimentacao` (exceção F4 do `DECISIONS.md`, ampliada pela costura).
 
 Mudar o que é "revisada" muda as duas fichas: abra issue `contrato:` antes.
+
+## Quadro e ações (REV-01)
+
+Contratos em `contracts.py`: `ReviewAction`, `ReviewState`, `ReviewGroup`, `ReviewItem`, `ReviewBoard`, `ReviewRefusedError` (422, `.message`) e `TransactionNotFoundError` (404). Serviço: `get_board`, `review_transaction` e `accept_many`. Repositório: `add_review` e `latest_reviews`, ao lado da função da costura.
+
+**Rotas** (`api/review_routes.py`, todas com `AuthorizedClient`: 401, 404 e 403 antes do corpo):
+
+| Rota | Corpo | Resposta |
+|---|---|---|
+| `GET /clients/{client_id}/review?period=MM/AAAA` | — | `{period, statements, groups: {ready, client_confirmed, pending}, accounts, reviewed_count, total_count, notices}`; cada grupo é `{count, items}` |
+| `POST /clients/{client_id}/transactions/{transaction_id}/review` | `{action, account_code?}` | o item, no formato do quadro |
+| `POST /clients/{client_id}/review/accept` | `{transaction_ids}` | `{accepted: n}` |
+
+**Regras do quadro**
+- **Situação** de uma linha: a **última** revisão, por `(revisada_em DESC, id)`. Sem revisão: `a_revisar`; depois `aceita`, `trocada` ou `pendente`.
+- **Conta efetiva:** o `conta_para` da última revisão `aceitar` ou `trocar`, mesmo que depois venha um `pendente`; sem ela, a conta da sugestão atual; senão, nenhuma.
+- **Grupo**, cada linha em exatamente um: `pending` se a última revisão é `pendente` ou se não há conta efetiva; `ready` nos demais casos; `client_confirmed` fica vazio até as perguntas ao cliente (RF-PER).
+- **Origem e confiança** vêm da sugestão atual, mesmo depois de trocar. Linha sem sugestão gravada sai com `nenhuma` e `baixa`. O `account_name` é nulo quando o código saiu do plano atual (P-11).
+- **Ordem:** extratos na ordem do `list_uploads` e, dentro de cada um, a ordem do arquivo.
+- **`accounts`:** só as analíticas do plano atual (`code` é a classificação), para o seletor da troca.
+- **`notices`, nesta ordem:** contas das regras que faltam (imposto, tarifa bancária, IOF, aplicação, contadas pelo `missing_rule_kind` das sugestões do mês); IA desligada; classificação em andamento (`aguardando`); classificação que não terminou (`falhou`). Cada aviso de extrato sai uma vez.
+- Nada de "saldo confere" (D-G): o `closing_balance_cents` é só o saldo final segundo o banco.
+
+**Ações**
+- `aceitar` exige conta efetiva e grava `revisao(aceitar, efetiva, efetiva)`; ensina com origem `aceite`.
+- `trocar` exige conta analítica do plano atual e grava `revisao(trocar, efetiva ou NULL, nova)`; ensina com origem `correcao`.
+- `pendente` grava `revisao(pendente, efetiva ou NULL, NULL)` e não ensina.
+- **Transação única:** `lock_client`, depois a revisão, depois o `learn` (que não faz commit), e só então o commit. Em qualquer erro há rollback e nada é gravado.
+- **Ordem das checagens:** acesso ao cliente (P-09) → movimentação do cliente (404, mesmo corpo do cliente não encontrado, P-01) → corpo (422).
+- **Aceitar várias** é tudo ou nada. Ids repetidos contam uma vez; qualquer id malformado, desconhecido ou de outro cliente → 404; depois, a primeira linha sem conta efetiva, na ordem do pedido → 422 com a data e o valor (`format_brl`). Lista vazia ou ausente → 422.
+- **Mensagens 422:** "Escolha aceitar, trocar ou pendente."; "Escolha a conta para a troca."; "A conta 41 é um grupo. Escolha uma conta analítica do plano do cliente."; "A conta 7777 não está no plano do cliente."; "Esta movimentação não tem conta sugerida. Escolha uma conta ou deixe pendente."; "Escolha ao menos uma movimentação para aceitar."; competência inválida: "Informe a competência no formato MM/AAAA.".
+- **Log:** nenhuma descrição de movimentação vai para log (R9).
+
+**Limitação conhecida (plan REV-01, D1):** não há coluna de sequência em `revisao`. Duas revisões da mesma linha com o mesmo `revisada_em` ficam com ordem arbitrária. O `lock_client` serializa as revisões de um cliente, e o relógio real avança entre elas; nos testes, com relógio fixo, a segunda ação na mesma linha avança o relógio.
+
+**Dependências:** `uploads` (`list_transactions`, `list_uploads`), `classification` (`current_suggestions`, `learn`), `registry` (`list_ledger_accounts`, `lock_client`, `find_client_bank_account`) e `core.money.format_brl`. Não lê `sugestao`, `movimentacao` nem `conta_contabil` direto (I-7).
