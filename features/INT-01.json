@@ -2,13 +2,23 @@
   "id": "INT-01",
   "titulo": "Classificar o extrato logo depois do envio, completar o ambiente da demo e provar o fluxo de ponta a ponta",
   "modulo": "api",
-  "requisitos": ["RF-CLA-05", "RF-SEG-03", "RF-REV-01", "BD-07"],
+  "requisitos": [
+    "RF-CLA-05",
+    "RF-SEG-03",
+    "RF-REV-01",
+    "BD-07"
+  ],
   "prioridade": "must",
   "onda": 3,
   "essencial": false,
-  "estado": "not_started",
-  "responsavel": "caio-nascime",
-  "depende_de": ["DB-05", "IA-05", "HAR-06", "CAD-05"],
+  "estado": "in_progress",
+  "responsavel": "jvsauma",
+  "depende_de": [
+    "DB-05",
+    "IA-05",
+    "HAR-06",
+    "CAD-05"
+  ],
   "bloqueada_por": null,
   "tipo_verificacao": "comando",
   "criterios": [
@@ -86,15 +96,42 @@
     }
   ],
   "verificacao": [
-    { "criterio": "c1", "comando": "pytest tests/api/test_api_demo_flow.py::test_int01_extrato_recebido_ja_sai_classificado -q" },
-    { "criterio": "c2", "comando": "pytest tests/api/test_api_demo_flow.py::test_int01_recusado_nao_classifica_nem_chama_ia -q" },
-    { "criterio": "c3", "comando": "pytest tests/api/test_api_demo_flow.py::test_int01_sem_ia_fluxo_segue -q" },
-    { "criterio": "c4", "comando": "pytest tests/api/test_api_demo_flow.py::test_int01_falha_da_ia_nao_afeta_envio -q" },
-    { "criterio": "c5", "comando": "pytest tests/api/test_api_demo_flow.py::test_int01_classificar_de_novo_preserva_revisado -q" },
-    { "criterio": "c6", "comando": "pytest tests/api/test_api_demo_flow.py::test_int01_rotas_do_extrato_seguem_p09 -q" },
-    { "criterio": "c7", "comando": "pytest tests/api/test_api_demo_flow.py::test_int01_pedido_a_ia_anonimizado_ponta_a_ponta -q" },
-    { "criterio": "c8", "comando": "pytest tests/harness/test_demo_smoke.py::test_har07_setup_completa_plano_e_contas_das_regras -q" },
-    { "criterio": "c9", "comando": "pytest tests/harness/test_demo_smoke.py::test_int01_smoke_percorre_fluxo_e_diz_onde_parou -q" }
+    {
+      "criterio": "c1",
+      "comando": "pytest tests/api/test_api_demo_flow.py::test_int01_extrato_recebido_ja_sai_classificado -q"
+    },
+    {
+      "criterio": "c2",
+      "comando": "pytest tests/api/test_api_demo_flow.py::test_int01_recusado_nao_classifica_nem_chama_ia -q"
+    },
+    {
+      "criterio": "c3",
+      "comando": "pytest tests/api/test_api_demo_flow.py::test_int01_sem_ia_fluxo_segue -q"
+    },
+    {
+      "criterio": "c4",
+      "comando": "pytest tests/api/test_api_demo_flow.py::test_int01_falha_da_ia_nao_afeta_envio -q"
+    },
+    {
+      "criterio": "c5",
+      "comando": "pytest tests/api/test_api_demo_flow.py::test_int01_classificar_de_novo_preserva_revisado -q"
+    },
+    {
+      "criterio": "c6",
+      "comando": "pytest tests/api/test_api_demo_flow.py::test_int01_rotas_do_extrato_seguem_p09 -q"
+    },
+    {
+      "criterio": "c7",
+      "comando": "pytest tests/api/test_api_demo_flow.py::test_int01_pedido_a_ia_anonimizado_ponta_a_ponta -q"
+    },
+    {
+      "criterio": "c8",
+      "comando": "pytest tests/harness/test_demo_smoke.py::test_har07_setup_completa_plano_e_contas_das_regras -q"
+    },
+    {
+      "criterio": "c9",
+      "comando": "pytest tests/harness/test_demo_smoke.py::test_int01_smoke_percorre_fluxo_e_diz_onde_parou -q"
+    }
   ],
   "evidencia": null
 }
