@@ -1,8 +1,8 @@
 # WEB-05 · Tarefas
 
-- [ ] T1. Criar testes c1–c5 com API falsa e commit só de testes; registrar falha inicial.
-- [ ] T2. Criar a rota e a navegação a partir da ficha do cliente; carregar e mostrar o quadro, extratos e avisos.
-- [ ] T3. Implementar filtro, seleção visível, aceite em lote, troca de conta e pendência com recarga do quadro.
-- [ ] T4. Implementar “Classificar de novo”, mensagens de sucesso e erros da API e de rede.
-- [ ] T5. Atualizar `copy/accountant.json` e `docs/design/microcopy.md`; validar front, harness e fluxo real.
+- [x] T1. Criar testes c1–c5 com API falsa e commit só de testes; registrar falha inicial.
+- [x] T2. Criar a rota e a navegação a partir da ficha do cliente; carregar e mostrar o quadro, extratos e avisos.
+- [x] T3. Implementar filtro, seleção visível, aceite em lote, troca de conta e pendência com recarga do quadro.
+- [x] T4. Implementar “Classificar de novo”, mensagens de sucesso e erros da API e de rede.
+- [x] T5. Atualizar `copy/accountant.json` e `docs/design/microcopy.md`; validar front, harness e fluxo real.
 - [ ] T6. Atualizar `progress/WEB-05.md`, alinhar a base após o PR #142, publicar PR da WEB-05.
