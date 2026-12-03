@@ -241,6 +241,15 @@ def test_seam_many_ids_in_one_call(demo_world):
     assert _ask_as_responsible(demo_world, "EMP-1", [*noise, *ids]) == reviewed
 
 
+def test_seam_more_ids_than_the_postgres_parameter_limit(demo_world):
+    """PostgreSQL takes at most 65535 parameters per query: one per id would break here."""
+    ids = _seed_transactions(demo_world, "EMP-1", 2)
+    _review(demo_world, "EMP-1", ids[1], "aceitar")
+    noise = [str(uuid4()) for _ in range(70_000)]
+
+    assert _ask_as_responsible(demo_world, "EMP-1", [*noise, *ids]) == {ids[1]}
+
+
 # ---------------------------------------------------------------------------
 # Isolation: client, firm and the session's firm
 # ---------------------------------------------------------------------------
