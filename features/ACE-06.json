@@ -8,7 +8,7 @@
   "prioridade": "must",
   "onda": 3,
   "essencial": false,
-  "estado": "in_progress",
+  "estado": "passing",
   "responsavel": "camposs04",
   "depende_de": [
     "ACE-01"
@@ -67,5 +67,30 @@
       "comando": "pytest tests/access/test_sessao_concorrente.py::test_pedidos_simultaneos_renovam_a_expiracao -q"
     }
   ],
-  "evidencia": null
+  "evidencia": {
+    "verificado_em": "2026-12-03T06:07:37Z",
+    "commit": "3fba8ad0afa4",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/access/test_sessao_concorrente.py::test_pedidos_simultaneos_da_mesma_sessao_sao_aceitos -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/access/test_sessao_concorrente.py::test_sessao_vencida_recusada_e_cookie_apagado -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/access/test_sessao_concorrente.py::test_sessao_encerrada_recusada_com_pedidos_simultaneos -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/access/test_sessao_concorrente.py::test_pedidos_simultaneos_renovam_a_expiracao -q",
+        "resultado": "ok"
+      }
+    ]
+  }
 }
