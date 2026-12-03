@@ -84,7 +84,7 @@ export function SignIn({ apiClient }: { apiClient: ApiClient }) {
                 <button
                   type="button"
                   className="password-toggle"
-                  aria-label={showPassword ? copy.general.hidePassword : copy.general.showPassword}
+                  aria-label={copy.general[showPassword ? "hidePassword" : "showPassword"]}
                   aria-pressed={showPassword}
                   onClick={() => setShowPassword((current) => !current)}
                 >

@@ -28,5 +28,5 @@
 
 - [x] Critérios c1–c9; regressão WEB-01; lint, testes e build do front.
 - [x] Inspeção visual desktop/celular, claro/noturno.
-- [ ] `hx verify`, `hx feature verify WEB-02`, `hx check-clean`, diff e progress.
+- [x] `hx verify`, `hx feature verify WEB-02`, `hx check-clean`, diff e progress (varredura por nomes pulada por variável local ausente).
 - [ ] Commit, push e PR para `developer` com critério → teste.

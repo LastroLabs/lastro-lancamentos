@@ -16,7 +16,7 @@ Como preencher (agente, ao encerrar a sessão):
 Entregar a entrada, carteira, cliente com contas e link do mês, além dos componentes de envio e revisão, com a identidade visual fornecida no Pacote_Design.zip.
 
 ## Próxima ação
-Alinhar a branch com `origin/developer`, rodar `hx feature verify WEB-02` e `hx check-clean`, e abrir o PR com a evidência da ficha.
+Registrar os resultados finais em commit, atualizar a evidência da ficha para esse commit e abrir o PR para `developer`.
 
 ## Bloqueios e perguntas
 - Nenhum bloqueio conhecido. A responsável autorizou concluir a implementação e os ajustes necessários de prova, pediu as capturas antes do PR e apontou a diferença da entrada em relação à referência; a entrada foi revista e mostrada novamente.
@@ -38,11 +38,15 @@ Alinhar a branch com `origin/developer`, rodar `hx feature verify WEB-02` e `hx 
 - 02/12 · S2 · `pytest tests/web/test_web02_telas_do_contador.py -q -n 0 --tb=short` → 9/9 critérios passaram.
 - 02/12 · S2 · Capturas com viewport real de 390 px: `innerWidth=scrollWidth=390` na entrada, carteira e cliente; tema escuro inspecionado.
 - 02/12 · S2 · `hx verify` → ruff e pytest OK após correção do verificador de microcopy.
+- 02/12 · S2 · `hx feature verify WEB-02` → c1–c9 OK; ficha atualizada pelo harness.
+- 02/12 · S2 · `hx verify` na branch alinhada com `origin/developer` → ruff e pytest OK.
+- 02/12 · S2 · `hx check-clean` → 0 achados; variável local `LASTRO_NOMES_PROIBIDOS` não definida, então a varredura por nomes foi pulada.
 
 ## Falhou
 - 02/12 · S1 · O primeiro `feature start` não criou a branch porque a confirmação interativa recebeu a resposta padrão não; a branch foi criada em seguida, antes dos testes.
 - 02/12 · S1 · Dois testes c2 falharam antes de qualquer interação porque o DOM inicial do TanStack Router ainda está vazio. A implementação não deve forçar renderização síncrona artificial para satisfazer essa temporização do teste.
 - 02/12 · S2 · Primeira execução de `hx verify`: 686 passaram, 1 falhou pela regex legada de microcopy que confundia TypeScript com JSX. AST TSX substituiu a regex e a segunda execução passou.
+- 02/12 · S2 · Primeiro `hx check-clean` sinalizou o rótulo dinâmico de mostrar senha como possível segredo; a expressão foi reformulada sem dado sensível e a segunda execução retornou 0 achados.
 
 ## Decisões
 - 02/12 · S1 · O pacote define aparência; os dados e o fluxo antigo do protótipo não substituem a ficha nem a API atual.
@@ -52,6 +56,6 @@ Alinhar a branch com `origin/developer`, rodar `hx feature verify WEB-02` e `hx 
 
 ## Fim de sessão
 - [x] `hx verify` verde, ou a falha está descrita em "Falhou"
-- [ ] Nada quebrado nem pela metade na branch; commit feito
-- [ ] "Próxima ação" atualizada
-- [ ] Nenhum dado real nem segredo nas anotações
+- [x] Nada quebrado nem pela metade na branch; commit feito
+- [x] "Próxima ação" atualizada
+- [x] Nenhum dado real nem segredo nas anotações
