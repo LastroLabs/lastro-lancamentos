@@ -132,7 +132,7 @@ Regras que a estrutura precisa garantir. As de negócio e de dados (centavos, sa
 | core → qualquer módulo e `api/` (`DB-05`) | `format_brl(cents: int) -> str` (`lastro.core.money`): centavos inteiros em `R$ 10.213,92`; recusa `float` e `bool` com `TypeError`. Issue `contrato:` #127 |
 | api (`DB-05`) | `problem(status_code, title, detail) -> JSONResponse` e `Problem` (`lastro.api.problems`): o corpo de erro RFC 9457 que `routes.py` já usava, agora num arquivo próprio. Issue `contrato:` #127 |
 | ai → classification (`IA-02`) | `ClientDescription`, `CandidateAccount` (`lastro.ai.contracts`), `suggest_accounts` (`lastro.ai.service`). Sem consumidor ainda; avisar o dono da `classification` por issue `contrato:` quando a ficha existir. Detalhes em `docs/modulos/ai.md` |
-| ai → api (`IA-05`) | `build_llm_client` (`lastro.ai.service`) devolve `OpenAICompatibleClient` (`lastro.ai.provider`, implementa `LLMClient`) ou `None` sem chave; `create_app` guarda em `app.state.llm_client`. Consumidor: INT-01. Detalhes em `docs/modulos/ai.md` |
+| ai → api (`IA-05`) | `build_llm_client` (`lastro.ai.service`) devolve `OpenAICompatibleClient` (`lastro.ai.provider`, implementa `LLMClient`) ou `None` sem chave; `create_app` guarda em `app.state.llm_client`. Consumidor: INT-01. Issue `contrato:` #132. Detalhes em `docs/modulos/ai.md` |
 
 **`registry` (`CnpjValidationResult` / `validate_cnpj`, versão 0):**
 - **Assinatura:** `validate_cnpj(cnpj: str) -> CnpjValidationResult` (`src/lastro/registry/service.py`).
