@@ -164,7 +164,8 @@ sem SDK de provedor (D-A). Decisões em `planos/IA-05/plan.md` (D1 a D11).
 | `LASTRO_LLM_CACHE_DIR` | pasta do cache de respostas | vazio (sem cache); no compose, `/app/.cache/llm` |
 
 - **Sem chave, desligada.** Sem chave, endereço ou modelo (ou com o valor em branco),
-  `build_llm_client(settings)` devolve `None` e registra `ia: desligada, sem chave configurada`.
+  `build_llm_client(settings)` devolve `None` e registra `ia: desligada, falta configurar ...`,
+  com o nome das variáveis vazias (por exemplo `LASTRO_LLM_MODEL`), nunca o valor.
   A API sobe e `app.state.llm_client` fica `None`: quem classifica responde "não sei".
 - O compose repassa as 5 variáveis ao serviço `api`. O serviço `dev` não as recebe, para os
   testes nunca verem a chave.

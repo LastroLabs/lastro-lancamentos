@@ -175,8 +175,18 @@ def build_llm_client(settings: Settings) -> LLMClient | None:
     key = settings.llm_api_key
     base_url = _filled(settings.llm_base_url)
     model = _filled(settings.llm_model)
-    if key is None or not key.get_secret_value().strip() or not base_url or not model:
-        logger.info("ia: desligada, sem chave configurada")
+    missing = [
+        name
+        for name, filled in (
+            ("LASTRO_LLM_API_KEY", key is not None and bool(key.get_secret_value().strip())),
+            ("LASTRO_LLM_BASE_URL", bool(base_url)),
+            ("LASTRO_LLM_MODEL", bool(model)),
+        )
+        if not filled
+    ]
+    if missing:
+        # Only the variable names: never the values (the key is a secret).
+        logger.info("ia: desligada, falta configurar %s", ", ".join(missing))
         return None
     cache_dir = _filled(settings.llm_cache_dir)
     return OpenAICompatibleClient(

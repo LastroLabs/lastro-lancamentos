@@ -1,6 +1,6 @@
 {
   "id": "IA-05",
-  "titulo": "Chamar o provedor de IA gratuito pela porta LLMClient, com prompt v1, nova tentativa, cache e medição",
+  "titulo": "Chamar o provedor de IA gratuito pela porta LLMClient, com prompt v2, nova tentativa, cache e medição",
   "modulo": "ai",
   "requisitos": [
     "RF-CLA-05",
