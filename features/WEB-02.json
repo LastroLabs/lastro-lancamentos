@@ -2,13 +2,24 @@
   "id": "WEB-02",
   "titulo": "Telas do contador: entrar, carteira, cliente com contas, gerar e invalidar o link do mês, e os componentes do envio e da revisão",
   "modulo": "web",
-  "requisitos": ["RF-AUT-01", "RF-AUT-02", "RF-AVI-02", "RF-ENV-01", "RF-SEG-01"],
+  "requisitos": [
+    "RF-AUT-01",
+    "RF-AUT-02",
+    "RF-AVI-02",
+    "RF-ENV-01",
+    "RF-SEG-01"
+  ],
   "prioridade": "must",
   "onda": 3,
   "essencial": false,
-  "estado": "not_started",
-  "responsavel": "jvsauma",
-  "depende_de": ["WEB-01", "ACE-01", "CAD-03", "CAD-04"],
+  "estado": "passing",
+  "responsavel": "RaissaOliveira19",
+  "depende_de": [
+    "WEB-01",
+    "ACE-01",
+    "CAD-03",
+    "CAD-04"
+  ],
   "bloqueada_por": null,
   "tipo_verificacao": "comando",
   "criterios": [
@@ -86,15 +97,92 @@
     }
   ],
   "verificacao": [
-    { "criterio": "c1", "comando": "pytest tests/web/test_web02_telas_do_contador.py::test_web02_mesma_origem_pelo_proxy -q" },
-    { "criterio": "c2", "comando": "pytest tests/web/test_web02_telas_do_contador.py::test_web02_entrar_leva_a_carteira -q" },
-    { "criterio": "c3", "comando": "pytest tests/web/test_web02_telas_do_contador.py::test_web02_sair_e_sessao_vencida -q" },
-    { "criterio": "c4", "comando": "pytest tests/web/test_web02_telas_do_contador.py::test_web02_pagina_do_cliente_mostra_contas -q" },
-    { "criterio": "c5", "comando": "pytest tests/web/test_web02_telas_do_contador.py::test_web02_componentes_com_dados_de_exemplo -q" },
-    { "criterio": "c6", "comando": "pytest tests/web/test_web02_telas_do_contador.py::test_web03_competencia_padrao_e_conferida -q" },
-    { "criterio": "c7", "comando": "pytest tests/web/test_web02_telas_do_contador.py::test_web03_gerar_mostra_endereco_validade_e_copia -q" },
-    { "criterio": "c8", "comando": "pytest tests/web/test_web02_telas_do_contador.py::test_web03_invalidar_link -q" },
-    { "criterio": "c9", "comando": "pytest tests/web/test_web02_telas_do_contador.py::test_web03_erros_em_portugues -q" }
+    {
+      "criterio": "c1",
+      "comando": "pytest tests/web/test_web02_telas_do_contador.py::test_web02_mesma_origem_pelo_proxy -q"
+    },
+    {
+      "criterio": "c2",
+      "comando": "pytest tests/web/test_web02_telas_do_contador.py::test_web02_entrar_leva_a_carteira -q"
+    },
+    {
+      "criterio": "c3",
+      "comando": "pytest tests/web/test_web02_telas_do_contador.py::test_web02_sair_e_sessao_vencida -q"
+    },
+    {
+      "criterio": "c4",
+      "comando": "pytest tests/web/test_web02_telas_do_contador.py::test_web02_pagina_do_cliente_mostra_contas -q"
+    },
+    {
+      "criterio": "c5",
+      "comando": "pytest tests/web/test_web02_telas_do_contador.py::test_web02_componentes_com_dados_de_exemplo -q"
+    },
+    {
+      "criterio": "c6",
+      "comando": "pytest tests/web/test_web02_telas_do_contador.py::test_web03_competencia_padrao_e_conferida -q"
+    },
+    {
+      "criterio": "c7",
+      "comando": "pytest tests/web/test_web02_telas_do_contador.py::test_web03_gerar_mostra_endereco_validade_e_copia -q"
+    },
+    {
+      "criterio": "c8",
+      "comando": "pytest tests/web/test_web02_telas_do_contador.py::test_web03_invalidar_link -q"
+    },
+    {
+      "criterio": "c9",
+      "comando": "pytest tests/web/test_web02_telas_do_contador.py::test_web03_erros_em_portugues -q"
+    }
   ],
-  "evidencia": null
+  "evidencia": {
+    "verificado_em": "2026-12-03T05:36:48Z",
+    "commit": "c3fbe65b8960",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/web/test_web02_telas_do_contador.py::test_web02_mesma_origem_pelo_proxy -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/web/test_web02_telas_do_contador.py::test_web02_entrar_leva_a_carteira -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/web/test_web02_telas_do_contador.py::test_web02_sair_e_sessao_vencida -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/web/test_web02_telas_do_contador.py::test_web02_pagina_do_cliente_mostra_contas -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c5",
+        "comando": "pytest tests/web/test_web02_telas_do_contador.py::test_web02_componentes_com_dados_de_exemplo -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c6",
+        "comando": "pytest tests/web/test_web02_telas_do_contador.py::test_web03_competencia_padrao_e_conferida -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c7",
+        "comando": "pytest tests/web/test_web02_telas_do_contador.py::test_web03_gerar_mostra_endereco_validade_e_copia -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c8",
+        "comando": "pytest tests/web/test_web02_telas_do_contador.py::test_web03_invalidar_link -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c9",
+        "comando": "pytest tests/web/test_web02_telas_do_contador.py::test_web03_erros_em_portugues -q",
+        "resultado": "ok"
+      }
+    ]
+  }
 }

@@ -1,6 +1,7 @@
 import { createRootRoute, createRoute, createRouter, Outlet, type RouterHistory } from "@tanstack/react-router";
 import { type ApiClient, createApiClient } from "./api/client";
 import { AccountantHome } from "./pages/accountant/AccountantHome";
+import { ClientDetails } from "./pages/accountant/ClientDetails";
 import { ClientUpload } from "./pages/client/ClientUpload";
 import { Home } from "./pages/Home";
 import { Invitation } from "./pages/Invitation";
@@ -11,20 +12,27 @@ import { SignIn } from "./pages/SignIn";
 export interface AppRouterOptions {
   history?: RouterHistory;
   apiClient?: ApiClient;
+  now?: Date;
 }
 
-export function createAppRouter({ history, apiClient }: AppRouterOptions = {}) {
+export function createAppRouter({ history, apiClient, now = new Date() }: AppRouterOptions = {}) {
   const client = apiClient ?? createApiClient();
   const rootRoute = createRootRoute({ component: Outlet, notFoundComponent: NotFound });
   const route = (path: string, component: () => React.JSX.Element) =>
     createRoute({ getParentRoute: () => rootRoute, path, component });
 
+  const clientRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/contador/clientes/$clientId",
+    component: () => <ClientDetails apiClient={client} clientId={clientRoute.useParams().clientId} now={now} />,
+  });
   const routeTree = rootRoute.addChildren([
     route("/", () => <Home apiClient={client} />),
-    route("/entrar", SignIn),
+    route("/entrar", () => <SignIn apiClient={client} />),
     route("/convite/$token", Invitation),
-    route("/chefe", ManagerHome),
-    route("/contador", AccountantHome),
+    route("/chefe", () => <ManagerHome apiClient={client} />),
+    route("/contador", () => <AccountantHome apiClient={client} />),
+    clientRoute,
     route("/enviar/$token", ClientUpload),
   ]);
   return createRouter({ routeTree, ...(history ? { history } : {}) });
