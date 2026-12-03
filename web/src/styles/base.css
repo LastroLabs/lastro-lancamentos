@@ -632,6 +632,10 @@ html[data-theme="dark"] .sun-core {
   color: var(--ink);
   box-shadow: 0 12px 32px color-mix(in srgb, var(--navy) 20%, transparent);
 }
+/* O anel do próprio diálogo fica por dentro: fora, cairia sobre o fundo escurecido. */
+.dialog:focus-visible {
+  outline-offset: -2px;
+}
 .dialog::backdrop {
   background: color-mix(in srgb, var(--navy) 55%, transparent);
 }

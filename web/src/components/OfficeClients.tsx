@@ -102,7 +102,8 @@ export function OfficeClients({ apiClient, clients, loadFailed, identity, onRelo
               <path className="empty-art-line" d="M28 24h30M28 36h40M28 48h24" />
               <path className="empty-art-seal" d="M60 52h14v6h6v10H60z" />
             </svg>
-            <p>{copy.manager.emptyPortfolio}</p>
+            {/* Until the role is known, the text that is true for everyone: no invitation to register. */}
+            <p>{isManager ? copy.manager.emptyPortfolio : copy.manager.emptyOffice}</p>
           </div>
         )}
         {clients && clients.length > 0 && (

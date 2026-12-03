@@ -40,3 +40,6 @@ O que ficou de fora e por quê.
 | 03/12/2026 | 4 | Teclado em 390 px, teclado no tema escuro e leitor de tela não conferidos. | Sem tempo ou ferramenta. |
 | 03/12/2026 | 3 | Ao saltar pelo histórico de um cliente para outro, o título, as contas bancárias e o link gerado do cliente anterior continuam na tela. | Já era assim antes desta sessão. |
 | 03/12/2026 | 3 | O nome do arquivo no multipart não se prova pelo corpo do pedido no ambiente de teste; o teste confere os argumentos de `FormData.append`. | Limite do jsdom. |
+| 03/12/2026 | 4 | O foco depois do 422 no convite e o anel de foco do diálogo não foram conferidos no navegador depois da correção. | O jsdom não reproduz a perda de foco; sem tempo para outra passada. |
+| 03/12/2026 | 4 | Nenhum teste cobre o texto `emptyOffice` do contador. | A onda 4 não passou pelo revisor. |
+| 03/12/2026 | 4 | CNPJ sem máscara na página do cliente (item 3 do `onda-4/plan.md` não atendido). | Evitar conflito com a WEB-05. |

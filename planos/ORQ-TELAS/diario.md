@@ -21,3 +21,4 @@ Uma linha por passo do ciclo: quem, o quê, resultado.
 - 03/12/2026 · levantamento · onda 4: teclado no Edge headless (claro, 1280 px) passou em Tab, Esc, foco que volta e Enter; achou 2 defeitos pequenos. Contraste do texto novo passa AA (mínimo 5,65:1).
 - 03/12/2026 · revisor · onda 3: DEVOLVIDA (volta 1): 2 falhas de comportamento; 173 testes passando e 2 falhando. Devolvida ao desenvolvedor.
 - 03/12/2026 · revisor · onda 3: APROVADA na volta 2. 175 testes passando em 11 arquivos (35 novos), `pytest tests/web` 20 passed, `hx check-clean` 0 achados (nomes pulados).
+- 03/12/2026 · desenvolvedor · onda 4: foco depois do erro no convite, anel de foco do diálogo, texto do contador sem clientes e `web.md`. 175 testes passando, build ok.

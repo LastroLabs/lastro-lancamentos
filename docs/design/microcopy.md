@@ -12,6 +12,7 @@ em português simples).
 | `portfolio` | Clientes do escritório |
 | `portfolioDescription` | Cadastre os clientes e escolha o responsável por cada um. |
 | `emptyPortfolio` | Nenhum cliente cadastrado ainda. Cadastre um cliente para começar. |
+| `emptyOffice` | Nenhum cliente cadastrado ainda. |
 | `tabsLabel` | Áreas do escritório |
 | `officeTab` | Clientes do escritório |
 | `ownTab` | Seus clientes |

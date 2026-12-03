@@ -1,4 +1,4 @@
-# Módulo `web`: front-end SPA (WEB-01 e WEB-02)
+# Módulo `web`: front-end SPA (WEB-01, WEB-02, WEB-04 e ORQ-TELAS)
 
 React 19 + TypeScript strict + Vite, em `web/`. Gerenciador de pacotes: pnpm (lockfile versionado).
 Tudo roda no contêiner `dev`; não é preciso instalar Node na máquina.
@@ -7,18 +7,21 @@ Tudo roda no contêiner `dev`; não é preciso instalar Node na máquina.
 
 | Pasta | Conteúdo |
 |---|---|
-| `web/src/api/` | `client.ts` (cliente `openapi-fetch`) e `schema.d.ts` (gerado; não edite) |
+| `web/src/api/` | `client.ts` (cliente `openapi-fetch`), `session.ts` (quem entrou), `problem.ts` (mensagem de recusa) e `schema.d.ts` (gerado; não edite) |
 | `web/src/copy/` | todo texto de tela, em JSON: `general`, `manager`, `accountant`, `client`, `chart`; `index.ts` os reúne |
-| `web/src/pages/` | `SignIn`, `Invitation`, `NotFound`, `Home`; por papel: `manager/`, `accountant/`, `client/` |
-| `web/src/components/` | navegação, tema e componentes de envio e revisão com props |
+| `web/src/pages/` | `SignIn`, `Invitation`, `NotFound`, `Home`, `PortfolioPage` (carteira do chefe e do contador); por papel: `manager/`, `accountant/`, `client/` |
+| `web/src/components/` | navegação, tema, diálogos, clientes e equipe do chefe, plano de contas, envio e revisão |
+| `web/src/format/` | CNPJ, datas, dinheiro e nome de pessoa |
 | `web/src/styles/` | tokens e layout claro/noturno do Pacote_Design |
 | `web/src/router.tsx` | TanStack Router em código; `createAppRouter({ history, apiClient, now })` |
 | `web/tests/` | testes de componente (Vitest + Testing Library) |
 
 Rotas: `/`, `/entrar`, `/convite/$token`, `/chefe`, `/chefe/equipe`, `/contador`,
 `/contador/clientes/$clientId`, `/enviar/$token`; o resto cai em `NotFound`.
-A WEB-02 usa sessão da API na entrada, carteira, cliente e link mensal. O envio real segue sua
-própria ficha; os componentes visuais de envio e revisão não chamam a API.
+Entrada, áreas do chefe e do contador e página do cliente usam a sessão da API;
+`/convite/$token` e `/enviar/$token` não usam. `UploadForm`, `UploadResult` e `ReviewBoard` só
+recebem props e não chamam a API: o envio é feito pela tela do link (abaixo), e o quadro de
+revisão ainda não aparece em nenhuma rota.
 
 **Chefe com clientes próprios.** O chefe tem três abas: "Clientes do escritório" (`/chefe`),
 "Seus clientes" (`/contador`) e "Equipe" (`/chefe/equipe`). A API devolve ao chefe todos os
@@ -26,6 +29,19 @@ clientes do escritório, então em
 `/contador` o front filtra pelo responsável igual ao usuário de `GET /session`. Isso é só exibição:
 quem decide o acesso é o servidor. "Voltar à carteira" volta à lista de origem (estado `voltar` do
 histórico) ou, com a página aberta pelo endereço, à área do papel.
+
+**Clientes do escritório (ORQ-TELAS, onda 1).** `/chefe` (`components/OfficeClients.tsx`) mostra
+cliente, CNPJ e responsável (ou "Sem responsável") a partir de `GET /api/v1/clients`. Só para o
+chefe aparecem "Cadastrar cliente" (`NewClientDialog.tsx`, `POST /api/v1/clients`) e "Atribuir" ou
+"Trocar responsável" (`AssignDialog.tsx`). Cadastrar não atribui: o aviso de sucesso oferece
+"Atribuir agora". `GET /api/v1/accountants` só é chamado ao abrir o diálogo de atribuição; atribuir
+usa `POST` e trocar usa `PUT .../clients/{client_id}/assignment`, a troca com um segundo passo de
+confirmação. Com a carteira vazia, o convite a cadastrar (`emptyPortfolio`) é só do chefe; para os
+demais, e enquanto o papel não é conhecido, vale `emptyOffice`. Esconder ações por papel é só
+conveniência: a recusa da API continua tratada.
+
+**Diálogos.** Todos usam `components/Dialog.tsx` (`<dialog>` nativo): foco no primeiro campo (ou no
+próprio diálogo), Esc e clique fora fecham, menos durante o envio, e o foco volta a quem abriu.
 
 **Equipe e convite de contador (ORQ-TELAS, onda 2).** `/chefe/equipe` (`pages/manager/Team.tsx`)
 lista `GET /api/v1/accountants`, cadastra contador, gera novo convite e cancela convite (com
@@ -99,6 +115,9 @@ o Vite encaminha `/api` para `http://localhost:8000` por padrão. Defina
 
 ## Armadilhas
 
+- **Foco e botão desabilitado:** um botão `disabled` durante o envio perde o foco, que vai para o
+  `body`. A tela precisa devolvê-lo quando o envio termina (ver `Dialog.tsx` e `Invitation.tsx`).
+  O jsdom não reproduz isso: confira no navegador.
 - **Arquivos do root:** rodar `docker compose run` sem `--user` cria `web/dist/`, `.ruff_cache/` etc.
   como root, e o `hx verify` (que roda com o seu usuário) passa a falhar com "Permission denied".
   Conserto: `docker compose run --rm dev rm -rf web/dist .ruff_cache .pytest_cache`.

@@ -23,6 +23,7 @@ export function Invitation({ apiClient, code }: InvitationProps) {
   const [deadMessage, setDeadMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const deadRef = useRef<HTMLDivElement>(null);
+  const submitRef = useRef<HTMLButtonElement>(null);
   const usernameId = useId();
   const usernameHintId = useId();
   const passwordId = useId();
@@ -32,6 +33,11 @@ export function Invitation({ apiClient, code }: InvitationProps) {
   useEffect(() => {
     if (deadMessage) deadRef.current?.focus();
   }, [deadMessage]);
+
+  // A disabled button loses the focus; give it back when sending ends in an error.
+  useEffect(() => {
+    if (!busy && error && document.activeElement === document.body) submitRef.current?.focus();
+  }, [busy, error]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -145,7 +151,7 @@ export function Invitation({ apiClient, code }: InvitationProps) {
                     onChange={(event) => setRepeat(event.target.value)}
                   />
                 </div>
-                <button className="button button-primary" type="submit" disabled={busy}>
+                <button ref={submitRef} className="button button-primary" type="submit" disabled={busy}>
                   {copy.general.createPassword}
                 </button>
               </form>
