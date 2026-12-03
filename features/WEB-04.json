@@ -2,13 +2,20 @@
   "id": "WEB-04",
   "titulo": "Tela do cliente no celular: abrir o link, escolher a conta, enviar o extrato e ver o resultado",
   "modulo": "web",
-  "requisitos": ["RF-ENV-02", "RF-AVI-01", "RF-AVI-02", "RF-SEG-01"],
+  "requisitos": [
+    "RF-ENV-02",
+    "RF-AVI-01",
+    "RF-AVI-02",
+    "RF-SEG-01"
+  ],
   "prioridade": "must",
   "onda": 3,
   "essencial": false,
-  "estado": "not_started",
-  "responsavel": "RaissaOliveira19",
-  "depende_de": ["ENV-01"],
+  "estado": "in_progress",
+  "responsavel": "camposs04",
+  "depende_de": [
+    "ENV-01"
+  ],
   "bloqueada_por": null,
   "tipo_verificacao": "comando",
   "criterios": [
@@ -54,11 +61,26 @@
     }
   ],
   "verificacao": [
-    { "criterio": "c1", "comando": "pytest tests/web/test_web04_tela_do_cliente.py::test_web04_link_mostra_cliente_competencia_e_contas -q" },
-    { "criterio": "c2", "comando": "pytest tests/web/test_web04_tela_do_cliente.py::test_web04_link_invalido_sem_formulario -q" },
-    { "criterio": "c3", "comando": "pytest tests/web/test_web04_tela_do_cliente.py::test_web04_envio_mostra_resultado_e_tenta_de_novo -q" },
-    { "criterio": "c4", "comando": "pytest tests/web/test_web04_tela_do_cliente.py::test_web04_exige_conta_e_arquivo_e_mostra_recusa -q" },
-    { "criterio": "c5", "comando": "pytest tests/web/test_web04_tela_do_cliente.py::test_web04_sem_sessao_so_rotas_do_link -q" }
+    {
+      "criterio": "c1",
+      "comando": "pytest tests/web/test_web04_tela_do_cliente.py::test_web04_link_mostra_cliente_competencia_e_contas -q"
+    },
+    {
+      "criterio": "c2",
+      "comando": "pytest tests/web/test_web04_tela_do_cliente.py::test_web04_link_invalido_sem_formulario -q"
+    },
+    {
+      "criterio": "c3",
+      "comando": "pytest tests/web/test_web04_tela_do_cliente.py::test_web04_envio_mostra_resultado_e_tenta_de_novo -q"
+    },
+    {
+      "criterio": "c4",
+      "comando": "pytest tests/web/test_web04_tela_do_cliente.py::test_web04_exige_conta_e_arquivo_e_mostra_recusa -q"
+    },
+    {
+      "criterio": "c5",
+      "comando": "pytest tests/web/test_web04_tela_do_cliente.py::test_web04_sem_sessao_so_rotas_do_link -q"
+    }
   ],
   "evidencia": null
 }
