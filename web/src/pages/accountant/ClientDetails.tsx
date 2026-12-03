@@ -37,7 +37,7 @@ export function ClientDetails({ apiClient, clientId, now }: ClientDetailsProps) 
     (problem: unknown, response: Response) => {
       const message = problemMessage(problem, response);
       if (response.status === 401) {
-        void navigate({ to: "/entrar", search: { motivo: message } });
+        void navigate({ to: "/entrar", state: { motivo: message } });
       } else {
         setError(message);
       }

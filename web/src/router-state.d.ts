@@ -1,0 +1,8 @@
+import "@tanstack/react-router";
+
+declare module "@tanstack/react-router" {
+  interface HistoryState {
+    /** Motivo mostrado na entrada após sessão expirada; vai no estado do histórico, nunca na URL. */
+    motivo?: string;
+  }
+}

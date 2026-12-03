@@ -8,8 +8,8 @@ import { copy } from "../copy";
 
 export function SignIn({ apiClient }: { apiClient: ApiClient }) {
   const navigate = useNavigate();
-  const search = useRouterState({ select: (state): Record<string, unknown> => state.location.search });
-  const reason = typeof search.motivo === "string" ? search.motivo : "";
+  const navState = useRouterState({ select: (state) => state.location.state });
+  const reason = typeof navState.motivo === "string" ? navState.motivo : "";
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -43,7 +43,12 @@ export function SignIn({ apiClient }: { apiClient: ApiClient }) {
   return (
     <main className="sign-in-layout">
       <section className="sign-in-intro">
-        <Brand />
+        <div className="sign-in-bar">
+          <Brand variant="dark" height={44} />
+          <span className="sign-in-bar-toggle">
+            <ThemeToggle />
+          </span>
+        </div>
         <h2>{copy.general.signInPromise}</h2>
       </section>
       <section className="sign-in-panel">
@@ -52,7 +57,9 @@ export function SignIn({ apiClient }: { apiClient: ApiClient }) {
             <Link className="sign-in-back" to="/">
               {copy.general.backToSite}
             </Link>
-            <ThemeToggle />
+            <span className="sign-in-panel-toggle">
+              <ThemeToggle />
+            </span>
           </div>
           <h1>{copy.general.signIn}</h1>
           <p className="muted">{copy.general.signInDescription}</p>

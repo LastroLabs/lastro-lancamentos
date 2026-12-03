@@ -28,7 +28,7 @@ export function PortfolioPage({ apiClient, audience }: PortfolioPageProps) {
       .then(({ data, error: problem, response }) => {
         if (!active) return;
         if (response.status === 401) {
-          void navigate({ to: "/entrar", search: { motivo: problemMessage(problem, response) } });
+          void navigate({ to: "/entrar", state: { motivo: problemMessage(problem, response) } });
         } else if (data) {
           setClients(data);
         } else {

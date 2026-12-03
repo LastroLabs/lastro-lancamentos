@@ -116,7 +116,9 @@ export function ReviewBoard({
                       </button>
                     </div>
                   </div>
-                  <span className="money">{formatMoney(item.amountCents)}</span>
+                  <span className={`money ${item.amountCents < 0 ? "neg" : "pos"}`}>
+                    {formatMoney(item.amountCents)}
+                  </span>
                 </li>
               ))}
             </ul>
