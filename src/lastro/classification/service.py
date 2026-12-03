@@ -26,7 +26,7 @@ from lastro.classification.contracts import (
 )
 from lastro.classification.rules import match_rule_kind, normalize_pattern
 from lastro.registry.contracts import LedgerAccountSummary, RuleKind
-from lastro.registry.repository import lock_client
+from lastro.registry.service import lock_client
 
 logger = logging.getLogger(__name__)
 
@@ -59,8 +59,11 @@ async def classify_transactions(
             code = rule_accounts.get(kind)
             if code is not None and code in candidates:
                 suggestions[index] = Suggestion(
-                    transaction.transaction_id, code, SuggestionSource.RULE,
-                    Confidence.HIGH, None,
+                    transaction.transaction_id,
+                    code,
+                    SuggestionSource.RULE,
+                    Confidence.HIGH,
+                    None,
                 )
                 continue
             missing_rules[index] = kind
@@ -74,8 +77,11 @@ async def classify_transactions(
             code = history.get(pattern)
             if code is not None and code in candidates:
                 suggestions[index] = Suggestion(
-                    transactions[index].transaction_id, code, SuggestionSource.HISTORY,
-                    Confidence.HIGH, missing_rules.get(index),
+                    transactions[index].transaction_id,
+                    code,
+                    SuggestionSource.HISTORY,
+                    Confidence.HIGH,
+                    missing_rules.get(index),
                 )
 
         # Similar-description matching belongs to CLA-02.
@@ -91,13 +97,17 @@ async def classify_transactions(
                         suggest_accounts,
                         [
                             ClientDescription(
-                                firm_id, client_id, transactions[index].description,
+                                firm_id,
+                                client_id,
+                                transactions[index].description,
                                 transactions[index].amount_cents,
                             )
                             for index in pending
                         ],
                         llm_client=llm_client,
-                        accounts_by_client={(firm_id, client_id): tuple(candidates.values())},
+                        accounts_by_client={
+                            (firm_id, client_id): tuple(candidates.values())
+                        },
                         partners_by_client={(firm_id, client_id): partners},
                         level=level,
                     )
@@ -119,7 +129,7 @@ async def classify_transactions(
 
         ordered = tuple(suggestions[index] for index in range(len(transactions)))
         if ordered:
-            await lock_client(db, firm, client)
+            await lock_client(db, firm_id, client_id)
             await repository.replace_suggestions(db, firm, client, ordered, now)
             await db.commit()
     except BaseException:
@@ -143,7 +153,7 @@ async def learn(
     if not pattern:
         return
     firm, client = UUID(firm_id), UUID(client_id)
-    await lock_client(db, firm, client)
+    await lock_client(db, firm_id, client_id)
     await repository.replace_history(
         db, firm, client, pattern, account_code, UUID(member_id), origin, now
     )
@@ -152,7 +162,24 @@ async def learn(
 async def current_suggestions(
     db: AsyncSession, firm_id: str, client_id: str, transaction_ids: Sequence[str]
 ) -> dict[str, Suggestion]:
-    """Return only current suggestions within the client for the given transactions."""
-    return await repository.read_current(
-        db, UUID(firm_id), UUID(client_id), {UUID(tx_id) for tx_id in transaction_ids}
-    )
+    """Return only current suggestions within the client for the given transactions.
+
+    Malformed ids, and a malformed firm or client, are ignored: the answer is empty for them,
+    like the reads of `registry` for other modules.
+    """
+    firm, client = _uuid_or_none(firm_id), _uuid_or_none(client_id)
+    if firm is None or client is None:
+        return {}
+    wanted = {
+        parsed
+        for tx_id in transaction_ids
+        if (parsed := _uuid_or_none(tx_id)) is not None
+    }
+    return await repository.read_current(db, firm, client, wanted)
+
+
+def _uuid_or_none(value: str) -> UUID | None:
+    try:
+        return UUID(value)
+    except TypeError, ValueError, AttributeError:
+        return None

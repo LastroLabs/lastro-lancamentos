@@ -307,6 +307,11 @@ Mensagens 422: classificação ausente ou vazia → `Informe a classificação d
 `list_ledger_accounts` e `partner_names` leem o plano atual e os sócios ativos para
 chamadores que já autorizaram o cliente. A sessão mantém o escopo do escritório.
 
+`lock_client(db, firm_id, client_id)` trava a linha do cliente até o fim da transação de
+quem chama. A `classification` usa antes de gravar sugestões e aprendizado, para que dois
+escritores do mesmo cliente rodem um depois do outro. Ids malformados não travam nada.
+Outros módulos usam esta função, nunca `registry/repository.py` (I-7).
+
 `set_rule_account` grava um código de conta analítica por cliente e tipo de regra.
 `get_rule_accounts` retorna os códigos que continuam analíticos no plano atual. Um
 código ausente fica fora da resposta enquanto não estiver em um plano atual.

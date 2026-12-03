@@ -22,3 +22,8 @@ camadas anteriores. O log registra só a classe do erro.
 Cada reclassificação preserva a sugestão antiga e grava uma nova como atual.
 `current_suggestions` consulta as atuais por movimentação. `learn` normaliza a descrição e
 troca a regra ativa do cliente. A revisão controla o commit do aprendizado.
+`current_suggestions` ignora ids malformados, como as leituras do `registry`.
+
+`models.py` carrega `uploads.models`, porque `sugestao` aponta para `movimentacao`. Sem
+isso, usar o módulo sozinho falha com `NoReferencedTableError` (amplia a exceção F4 do
+`DECISIONS.md`). O travamento do cliente vem de `registry.service.lock_client`.

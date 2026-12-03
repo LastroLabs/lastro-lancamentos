@@ -71,6 +71,7 @@ __all__ = [
     "list_ledger_accounts",
     "list_partners",
     "load_chart_of_accounts",
+    "lock_client",
     "partner_names",
     "read_chart_of_accounts",
     "register_client",
@@ -726,6 +727,19 @@ async def set_transitory_account(
     return _transitory_summary(row)
 
 
+async def lock_client(db: AsyncSession, firm_id: str, client_id: str) -> None:
+    """Lock the client row until the end of the caller's transaction.
+
+    For modules that write per client and must not race another writer of the same client
+    (CLA-01: suggestions and learned rules). Malformed ids lock nothing.
+    """
+    try:
+        firm, client = UUID(firm_id), UUID(client_id)
+    except ValueError:
+        return
+    await repository.lock_client(db, firm, client)
+
+
 async def get_rule_accounts(
     db: AsyncSession, firm_id: str, client_id: str
 ) -> dict[RuleKind, str]:
@@ -762,16 +776,21 @@ async def set_rule_account(
             )
         accounts = await _current_ledger_summaries(db, firm, client)
         selected = next(
-            (account for account in accounts if account.classification == account_code), None
+            (account for account in accounts if account.classification == account_code),
+            None,
         )
         if selected is None:
-            raise InvalidRuleAccountError(f"A conta {account_code} não está no plano do cliente.")
+            raise InvalidRuleAccountError(
+                f"A conta {account_code} não está no plano do cliente."
+            )
         if selected.kind != "A":
             raise InvalidRuleAccountError(
                 f"A conta {account_code} é um grupo. Escolha uma conta analítica do plano do cliente."
             )
         updated_by = UUID(member_id) if member_id is not None else None
-        await repository.upsert_rule_account(db, firm, client, kind, account_code, updated_by, now)
+        await repository.upsert_rule_account(
+            db, firm, client, kind, account_code, updated_by, now
+        )
         await db.commit()
     except BaseException:
         await db.rollback()
