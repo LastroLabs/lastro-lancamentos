@@ -4,5 +4,7 @@ declare module "@tanstack/react-router" {
   interface HistoryState {
     /** Motivo mostrado na entrada após sessão expirada; vai no estado do histórico, nunca na URL. */
     motivo?: string;
+    /** Lista de onde a página do cliente foi aberta, para o "Voltar à carteira". */
+    voltar?: string;
   }
 }

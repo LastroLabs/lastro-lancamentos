@@ -11,6 +11,13 @@ export function formatDate(value: string): string {
   }).format(date);
 }
 
+/** Calendar date `AAAA-MM-DD` as `DD/MM/AAAA`, rewritten as text so no time zone moves the day. */
+export function formatDay(value: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) throw new RangeError("Invalid calendar date");
+  return `${match[3]}/${match[2]}/${match[1]}`;
+}
+
 export function previousPeriod(now: Date): string {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: BRAZIL_TIME_ZONE,

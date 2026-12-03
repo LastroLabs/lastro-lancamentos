@@ -1,4 +1,5 @@
 import { copy } from "../copy";
+import { formatDay } from "../format/formatDate";
 import { formatMoney } from "../format/formatMoney";
 import { SourceBadge } from "./SourceBadge";
 
@@ -34,6 +35,13 @@ export interface ReviewBoardProps {
   totalCount: number;
   notices: string[];
 }
+
+const STATE_NAMES: Record<string, string> = {
+  a_revisar: copy.accountant.stateToReview,
+  aceita: copy.accountant.stateAccepted,
+  trocada: copy.accountant.stateChanged,
+  pendente: copy.accountant.statePending,
+};
 
 export function ReviewBoard({
   groups,
@@ -94,8 +102,13 @@ export function ReviewBoard({
                   />
                   <div>
                     <div className="review-description">{item.description}</div>
-                    <div className="review-meta">{`${item.postedOn} · ${item.bankAccountNickname}`}</div>
-                    <SourceBadge source={item.source} confidence={item.confidence} />
+                    <div className="review-meta">{`${formatDay(item.postedOn)} · ${item.bankAccountNickname}`}</div>
+                    <div className="review-tags">
+                      <SourceBadge source={item.source} confidence={item.confidence} />
+                      <span className="state-chip" data-state={item.state}>
+                        {STATE_NAMES[item.state] ?? item.state}
+                      </span>
+                    </div>
                     {item.accountCode && (
                       <div className="review-meta">{`${item.accountCode} ${item.accountName ?? ""}`}</div>
                     )}

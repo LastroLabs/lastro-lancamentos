@@ -35,5 +35,9 @@
   "sourceNone": "Sem sugestão",
   "confidenceHigh": "alta",
   "confidenceMedium": "média",
-  "confidenceLow": "baixa"
+  "confidenceLow": "baixa",
+  "stateToReview": "A revisar",
+  "stateAccepted": "Aceita",
+  "stateChanged": "Trocada",
+  "statePending": "Pendente"
 }

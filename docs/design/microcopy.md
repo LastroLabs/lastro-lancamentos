@@ -12,6 +12,10 @@ em português simples).
 | `portfolio` | Clientes do escritório |
 | `portfolioDescription` | Abra um cliente para ver as contas e preparar o link do mês. |
 | `emptyPortfolio` | Nenhum cliente cadastrado ainda. Cadastre um cliente para começar. |
+| `tabsLabel` | Listas de clientes |
+| `officeTab` | Clientes do escritório |
+| `ownTab` | Seus clientes |
+| `ownEmpty` | Nenhum cliente atribuído a você ainda. Os clientes que você atribuir a si mesmo aparecem aqui. |
 
 ## Contador
 
@@ -54,6 +58,10 @@ em português simples).
 | `confidenceHigh` | alta |
 | `confidenceMedium` | média |
 | `confidenceLow` | baixa |
+| `stateToReview` | A revisar |
+| `stateAccepted` | Aceita |
+| `stateChanged` | Trocada |
+| `statePending` | Pendente |
 
 ## Cliente
 

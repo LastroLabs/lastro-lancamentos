@@ -20,6 +20,15 @@ Rotas: `/`, `/entrar`, `/convite/$token`, `/chefe`, `/contador`,
 A WEB-02 usa sessão da API na entrada, carteira, cliente e link mensal. Convite e envio real seguem
 suas próprias fichas; os componentes visuais de envio e revisão não chamam a API.
 
+**Chefe com clientes próprios.** O chefe tem duas abas: "Clientes do escritório" (`/chefe`) e
+"Seus clientes" (`/contador`). A API devolve ao chefe todos os clientes do escritório, então em
+`/contador` o front filtra pelo responsável igual ao usuário de `GET /session`. Isso é só exibição:
+quem decide o acesso é o servidor. "Voltar à carteira" volta à lista de origem (estado `voltar` do
+histórico) ou, com a página aberta pelo endereço, à área do papel.
+
+**Armadilha de datas.** Data de calendário da API (`AAAA-MM-DD`) se formata com `formatDay`, por
+texto. `new Date("2026-10-01")` é meia-noite UTC e, no fuso de Brasília, vira 30/09.
+
 ## Como rodar
 
 Na raiz do repositório, sempre com `--user` (o contêiner não pode criar arquivos do root na pasta):
