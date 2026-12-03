@@ -4,8 +4,13 @@ import type { ApiClient } from "../../api/client";
 import { problemMessage } from "../../api/problem";
 import { reviewAccountOptions, reviewGroupsView } from "../../api/review";
 import type { components } from "../../api/schema";
+import { useSessionIdentity } from "../../api/session";
 import { AccountPicker } from "../../components/AccountPicker";
 import { AppShell } from "../../components/AppShell";
+import { Banner } from "../../components/Banner";
+import { EmptyState } from "../../components/EmptyState";
+import { Icon } from "../../components/Icon";
+import { ListSkeleton } from "../../components/ListSkeleton";
 import { ReviewBoard } from "../../components/ReviewBoard";
 import { copy } from "../../copy";
 import { formatMoney } from "../../format/formatMoney";
@@ -36,6 +41,7 @@ function classificationStatus(status: string): string {
 /** The accountant's monthly review, backed by the REV-01 and INT-01 routes. */
 export function ReviewPage({ apiClient, clientId, period }: ReviewPageProps) {
   const navigate = useNavigate();
+  const identity = useSessionIdentity(apiClient);
   const [board, setBoard] = useState<Board | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -44,6 +50,7 @@ export function ReviewPage({ apiClient, clientId, period }: ReviewPageProps) {
   const [changeId, setChangeId] = useState<string | null>(null);
   const [accountCode, setAccountCode] = useState("");
   const [busy, setBusy] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const month = apiPeriod(period);
 
   const handleProblem = useCallback(
@@ -54,6 +61,19 @@ export function ReviewPage({ apiClient, clientId, period }: ReviewPageProps) {
     },
     [navigate],
   );
+
+  async function signOut() {
+    setSigningOut(true);
+    try {
+      const { error: problem, response } = await apiClient.DELETE("/api/v1/session");
+      if (response.status === 204 || response.status === 401) await navigate({ to: "/entrar" });
+      else handleProblem(problem, response);
+    } catch {
+      setError(copy.general.networkError);
+    } finally {
+      setSigningOut(false);
+    }
+  }
 
   const loadBoard = useCallback(async () => {
     if (!month) {
@@ -188,33 +208,41 @@ export function ReviewPage({ apiClient, clientId, period }: ReviewPageProps) {
   }
 
   return (
-    <AppShell>
-      <div className="page-head">
+    <AppShell onSignOut={signOut} signingOut={signingOut} identity={identity}>
+      <div className="ph">
         <div>
-          <Link to="/contador/clientes/$clientId" params={{ clientId }}>
+          <Link className="crumb" to="/contador/clientes/$clientId" params={{ clientId }}>
+            <Icon name="chevL" size={14} />
             {copy.accountant.backToClient}
           </Link>
           <h1>{copy.accountant.reviewBoard}</h1>
           {board && <p className="page-lede">{board.period}</p>}
         </div>
       </div>
-      {error && (
-        <p className="alert" role="alert">
-          {error}
-        </p>
-      )}
+      {error && <Banner role="alert">{error}</Banner>}
       {notice && (
-        <p className="alert success" role="status">
+        <Banner kind="success" role="status">
           {notice}
-        </p>
+        </Banner>
       )}
-      {!board && !error && <p role="status">{copy.accountant.loadingReview}</p>}
+      {!board && !error && (
+        <>
+          <p className="sr-only" role="status">
+            {copy.accountant.loadingReview}
+          </p>
+          <ListSkeleton rows={6} />
+        </>
+      )}
       {board && (
         <div className="stack">
-          {board.statements.length === 0 && <p className="muted">{copy.accountant.noStatements}</p>}
+          {board.statements.length === 0 && (
+            <div className="card">
+              <EmptyState>{copy.accountant.noStatements}</EmptyState>
+            </div>
+          )}
           {board.statements.map((statement) => (
             <section className="card" key={statement.statement_id}>
-              <div className="page-head">
+              <div className="section-head">
                 <div>
                   <h2>
                     {`${statement.bank_account_nickname}: ${statement.transaction_count} ${copy.accountant.transactions} · ${copy.accountant.bankClosingBalance} ${statement.closing_balance_cents === null ? copy.accountant.notReported : formatMoney(statement.closing_balance_cents)}`}
@@ -241,29 +269,31 @@ export function ReviewPage({ apiClient, clientId, period }: ReviewPageProps) {
               </div>
             </section>
           ))}
-          <div className="inline-actions">
-            <div className="field">
-              <label htmlFor="review-source">{copy.accountant.filterBySource}</label>
-              <select
-                id="review-source"
-                value={sourceFilter}
-                onChange={(event) => setSourceFilter(event.target.value)}
-                disabled={busy}
-              >
-                <option value="todas">{copy.accountant.allSources}</option>
-                <option value="regra">{copy.accountant.sourceRule}</option>
-                <option value="historico">{copy.accountant.sourceHistory}</option>
-                <option value="ia">{copy.accountant.sourceAi}</option>
-                <option value="nenhuma">{copy.accountant.sourceNone}</option>
-              </select>
+          {board.statements.length > 0 && (
+            <div className="inline-actions tools">
+              <div className="field">
+                <label htmlFor="review-source">{copy.accountant.filterBySource}</label>
+                <select
+                  id="review-source"
+                  value={sourceFilter}
+                  onChange={(event) => setSourceFilter(event.target.value)}
+                  disabled={busy}
+                >
+                  <option value="todas">{copy.accountant.allSources}</option>
+                  <option value="regra">{copy.accountant.sourceRule}</option>
+                  <option value="historico">{copy.accountant.sourceHistory}</option>
+                  <option value="ia">{copy.accountant.sourceAi}</option>
+                  <option value="nenhuma">{copy.accountant.sourceNone}</option>
+                </select>
+              </div>
+              <button className="button" type="button" onClick={selectVisible} disabled={busy}>
+                {copy.accountant.selectVisible}
+              </button>
+              <button className="button" type="button" onClick={() => setSelectedIds(new Set())} disabled={busy}>
+                {copy.accountant.clearSelection}
+              </button>
             </div>
-            <button className="button" type="button" onClick={selectVisible} disabled={busy}>
-              {copy.accountant.selectVisible}
-            </button>
-            <button className="button" type="button" onClick={() => setSelectedIds(new Set())} disabled={busy}>
-              {copy.accountant.clearSelection}
-            </button>
-          </div>
+          )}
           {changeId && (
             <section className="card stack" aria-label={copy.accountant.changeAccount}>
               <AccountPicker
@@ -286,26 +316,28 @@ export function ReviewPage({ apiClient, clientId, period }: ReviewPageProps) {
               </div>
             </section>
           )}
-          <ReviewBoard
-            statements={board.statements}
-            groups={reviewGroupsView(board.groups)}
-            groupCounts={{
-              ready: board.groups.ready.count,
-              client_confirmed: board.groups.client_confirmed.count,
-              pending: board.groups.pending.count,
-            }}
-            selectedIds={selectedIds}
-            onToggle={toggleSelected}
-            sourceFilter={sourceFilter}
-            onAccept={acceptSelected}
-            onAcceptOne={(id) => reviewOne(id, "aceitar")}
-            onChange={openChange}
-            onPending={(id) => reviewOne(id, "pendente")}
-            busy={busy}
-            reviewedCount={board.reviewed_count}
-            totalCount={board.total_count}
-            notices={board.notices}
-          />
+          {board.statements.length > 0 && (
+            <ReviewBoard
+              statements={board.statements}
+              groups={reviewGroupsView(board.groups)}
+              groupCounts={{
+                ready: board.groups.ready.count,
+                client_confirmed: board.groups.client_confirmed.count,
+                pending: board.groups.pending.count,
+              }}
+              selectedIds={selectedIds}
+              onToggle={toggleSelected}
+              sourceFilter={sourceFilter}
+              onAccept={acceptSelected}
+              onAcceptOne={(id) => reviewOne(id, "aceitar")}
+              onChange={openChange}
+              onPending={(id) => reviewOne(id, "pendente")}
+              busy={busy}
+              reviewedCount={board.reviewed_count}
+              totalCount={board.total_count}
+              notices={board.notices}
+            />
+          )}
         </div>
       )}
     </AppShell>

@@ -1,5 +1,10 @@
+import { EmptyState } from "../components/EmptyState";
 import { copy } from "../copy";
 
 export function NotFound() {
-  return <p>{copy.general.notFound}</p>;
+  return (
+    <main className="not-found">
+      <EmptyState>{copy.general.notFound}</EmptyState>
+    </main>
+  );
 }

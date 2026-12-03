@@ -1,5 +1,7 @@
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { copy } from "../copy";
+import { Banner } from "./Banner";
+import { Icon } from "./Icon";
 
 export interface UploadAccount {
   id: string;
@@ -18,6 +20,7 @@ export interface UploadFormProps {
 export function UploadForm({ accounts, onSubmit, busy, defaultAccountId = "" }: UploadFormProps) {
   const [accountId, setAccountId] = useState(defaultAccountId || (accounts.length === 1 ? accounts[0].id : ""));
   const [file, setFile] = useState<File | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   const [error, setError] = useState("");
   const [errorField, setErrorField] = useState<"account" | "file" | null>(null);
 
@@ -46,8 +49,13 @@ export function UploadForm({ accounts, onSubmit, busy, defaultAccountId = "" }: 
     onSubmit(accountId, file);
   }
 
+  function removeFile() {
+    setFile(null);
+    if (fileInput.current) fileInput.current.value = "";
+  }
+
   return (
-    <form className="card" onSubmit={handleSubmit}>
+    <form className="upload-form" onSubmit={handleSubmit}>
       <div className="field">
         <label htmlFor="upload-account">{copy.general.bankAccount}</label>
         <select
@@ -68,20 +76,47 @@ export function UploadForm({ accounts, onSubmit, busy, defaultAccountId = "" }: 
       <div className="field">
         <label htmlFor="upload-file">{copy.general.ofxFile}</label>
         <input
+          ref={fileInput}
           id="upload-file"
+          className="file-input"
           type="file"
           accept=".ofx"
           aria-invalid={errorField === "file" || undefined}
           aria-describedby={errorField === "file" ? "upload-file-error" : undefined}
           onChange={(event) => setFile(event.target.files?.[0] ?? null)}
         />
+        {file ? (
+          <div className="file-row">
+            <Icon name="file" size={20} />
+            <div className="grow">
+              <b>{file.name}</b>
+              <span className="hint">
+                {copy.general.fileSize.replace("{n}", String(Math.max(1, Math.round(file.size / 1024))))}
+              </span>
+            </div>
+            <button
+              className="button button-small"
+              type="button"
+              onClick={removeFile}
+              aria-label={copy.general.removeFile}
+            >
+              <Icon name="x" size={16} />
+            </button>
+          </div>
+        ) : (
+          <label className="button button-large file-pick" htmlFor="upload-file" aria-hidden="true">
+            <Icon name="upload" />
+            {copy.general.chooseFile}
+          </label>
+        )}
       </div>
       {error && (
-        <p className="alert" role="alert" id={errorField ? `upload-${errorField}-error` : undefined}>
+        <Banner role="alert" id={errorField ? `upload-${errorField}-error` : undefined}>
           {error}
-        </p>
+        </Banner>
       )}
-      <button className="button button-primary" type="submit" disabled={busy}>
+      <button className="button button-primary button-large" type="submit" disabled={busy}>
+        <Icon name="send" />
         {copy.general.sendStatement}
       </button>
     </form>

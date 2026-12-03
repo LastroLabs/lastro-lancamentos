@@ -61,5 +61,15 @@
   "clearSelection": "Limpar seleção",
   "acceptOne": "Aceitar",
   "confirmChange": "Confirmar troca",
-  "cancel": "Cancelar"
+  "cancel": "Cancelar",
+  "clientsCount": "clientes",
+  "searchClient": "Buscar cliente",
+  "searchPlaceholder": "Nome ou parte do nome",
+  "noSearchResult": "Nenhum cliente com esse nome.",
+  "linkAddress": "Link de envio",
+  "invalidateHint": "Quem abrir um link invalidado não vê nenhum dado.",
+  "colDate": "Data",
+  "colDescription": "Descrição",
+  "colValue": "Valor (R$)",
+  "colAccount": "Conta"
 }

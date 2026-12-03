@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import type { ApiClient } from "../../api/client";
 import { problemMessage } from "../../api/problem";
 import type { components, paths } from "../../api/schema";
-import { AppShell } from "../../components/AppShell";
+import { Banner } from "../../components/Banner";
+import { Icon } from "../../components/Icon";
+import { PhoneShell } from "../../components/PhoneShell";
 import { type UploadAccount, UploadForm } from "../../components/UploadForm";
 import { UploadResult } from "../../components/UploadResult";
 import { copy } from "../../copy";
@@ -98,43 +100,42 @@ export function ClientUpload({ apiClient, code }: ClientUploadProps) {
     setFormKey((key) => key + 1);
   }
 
+  const opened = link && !blocked ? link : null;
   return (
-    <AppShell>
-      <div className="page-head">
-        <div>
-          <h1>{copy.client.title}</h1>
-          {link && !blocked && (
-            <>
-              <p className="page-lede">{`${link.client_name} · ${copy.client.statementOf} ${link.period}`}</p>
-              <p className="muted">{`${copy.client.linkValidUntil} ${formatDate(link.expires_at)}`}</p>
-            </>
-          )}
-        </div>
+    <PhoneShell name={opened?.client_name} sub={opened ? `${copy.client.statementOf} ${opened.period}` : undefined}>
+      <div>
+        <h1>{copy.client.title}</h1>
+        {opened && (
+          <>
+            <p className="page-lede">{`${opened.client_name} · ${copy.client.statementOf} ${opened.period}`}</p>
+            <p className="muted sm">{`${copy.client.linkValidUntil} ${formatDate(opened.expires_at)}`}</p>
+          </>
+        )}
       </div>
       {blocked ? (
-        <p className="alert" role="alert">
-          {blocked}
-        </p>
+        <div className="phone-notice">
+          <span className="notice-icon" aria-hidden="true">
+            <Icon name="link" size={24} />
+          </span>
+          <Banner role="alert">{blocked}</Banner>
+        </div>
       ) : !link || !accounts ? (
-        <p className="muted" role="status">
+        <p className="muted loading-line" role="status">
+          <Icon name="spin" />
           {copy.client.loading}
         </p>
       ) : received ? (
         <UploadResult kind="received" message={received} onSendAnother={sendAnother} />
       ) : accounts.length === 0 ? (
-        <p className="alert" role="status">
+        <Banner kind="warning" role="status">
           {copy.client.noAccounts}
-        </p>
+        </Banner>
       ) : (
-        <div className="stack">
-          {refusal && (
-            <p className="alert" role="alert">
-              {refusal}
-            </p>
-          )}
+        <>
+          {refusal && <Banner role="alert">{refusal}</Banner>}
           <UploadForm key={formKey} accounts={accounts} onSubmit={send} busy={busy} defaultAccountId={lastAccount} />
-        </div>
+        </>
       )}
-    </AppShell>
+    </PhoneShell>
   );
 }
