@@ -144,7 +144,17 @@ async def find_session(db: AsyncSession, token_hash: str) -> SessionRow | None:
     The function (plan NUC-03, D4) gives firm, member and the two dates; the firm is then
     named in the session and the rest is read under row level security. The row is found
     again by member and dates, never by the hash, which is searched only by the function.
+
+    ACE-06: the dates of the function and of that second read must be the same, but another
+    request of the same session may renew `expira_em` in between (READ COMMITTED: each
+    statement sees the latest commits), and the session would look ended. A transaction
+    lock keyed on the token hash makes the validations of one session take turns until
+    their commit; other sessions do not wait.
     """
+    await db.execute(
+        text("SELECT pg_advisory_xact_lock(hashtextextended(:token_hash, 0))"),
+        {"token_hash": token_hash},
+    )
     found = (
         await db.execute(
             text("SELECT * FROM public.buscar_sessao_por_hash(:token_hash)"),
