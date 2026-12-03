@@ -263,6 +263,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/clients/{client_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Review Board
+         * @description The month of the client in three groups, with statements, accounts and notices
+         *     (REV-01, c1, c8).
+         */
+        get: operations["get_review_board_api_v1_clients__client_id__review_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clients/{client_id}/review/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept Many
+         * @description Accept several transactions at once, all or nothing (REV-01, c5, c7).
+         */
+        post: operations["accept_many_api_v1_clients__client_id__review_accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clients/{client_id}/statements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Statements */
+        get: operations["list_statements_api_v1_clients__client_id__statements_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clients/{client_id}/statements/{statement_id}/classify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Classify */
+        post: operations["classify_api_v1_clients__client_id__statements__statement_id__classify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clients/{client_id}/transactions/{transaction_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Review Transaction
+         * @description Accept, change or leave one transaction pending; accept and change teach the history
+         *     (REV-01, c2, c3, c4, c6).
+         */
+        post: operations["review_transaction_api_v1_clients__client_id__transactions__transaction_id__review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/clients/{client_id}/transitory-account": {
         parameters: {
             query?: never;
@@ -351,6 +447,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/publico/{code}/bank-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Bank Accounts */
+        get: operations["list_bank_accounts_api_v1_publico__code__bank_accounts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/publico/{code}/statements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Receive Statement */
+        post: operations["receive_statement_api_v1_publico__code__statements_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/session": {
         parameters: {
             query?: never;
@@ -394,6 +524,32 @@ export interface components {
             password: string;
             /** Username */
             username: string;
+        };
+        /**
+         * AcceptManyRequest
+         * @description Transactions to accept at once; checked by the service.
+         */
+        AcceptManyRequest: {
+            /** Transaction Ids */
+            transaction_ids?: string[] | null;
+        };
+        /**
+         * AcceptManyResponse
+         * @description How many transactions were accepted.
+         */
+        AcceptManyResponse: {
+            /** Accepted */
+            accepted: number;
+        };
+        /**
+         * AccountOptionResponse
+         * @description Analytic account of the current chart, for the change.
+         */
+        AccountOptionResponse: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
         };
         /**
          * AccountantRequest
@@ -482,6 +638,17 @@ export interface components {
             previous_count: number;
             /** Warnings */
             warnings: string[];
+        };
+        /** ClassifyResponse */
+        ClassifyResponse: {
+            /** Historico */
+            historico: number;
+            /** Ia */
+            ia: number;
+            /** Nenhuma */
+            nenhuma: number;
+            /** Regra */
+            regra: number;
         };
         /**
          * ClientDetailResponse
@@ -713,6 +880,17 @@ export interface components {
             /** Type */
             type: string;
         };
+        /** PublicBankAccountResponse */
+        PublicBankAccountResponse: {
+            /** Bank Account Id */
+            bank_account_id: string;
+            /** Bank Code */
+            bank_code: string;
+            /** Bank Name */
+            bank_name: string;
+            /** Nickname */
+            nickname: string;
+        };
         /**
          * ResponsibleResponse
          * @description Active responsible of a client: id of the member, name and login.
@@ -724,6 +902,109 @@ export interface components {
             name: string;
             /** Username */
             username: string;
+        };
+        /**
+         * ReviewActionRequest
+         * @description `aceitar`, `trocar` (with `account_code`) or `pendente`; checked by the service.
+         */
+        ReviewActionRequest: {
+            /** Account Code */
+            account_code?: string | null;
+            /** Action */
+            action?: string | null;
+        };
+        /**
+         * ReviewBoardResponse
+         * @description The month of the client for the accountant's review.
+         */
+        ReviewBoardResponse: {
+            /** Accounts */
+            accounts: components["schemas"]["AccountOptionResponse"][];
+            groups: components["schemas"]["ReviewGroupsResponse"];
+            /** Notices */
+            notices: string[];
+            /** Period */
+            period: string;
+            /** Reviewed Count */
+            reviewed_count: number;
+            /** Statements */
+            statements: components["schemas"]["ReviewStatementResponse"][];
+            /** Total Count */
+            total_count: number;
+        };
+        /**
+         * ReviewGroupResponse
+         * @description One group of the board.
+         */
+        ReviewGroupResponse: {
+            /** Count */
+            count: number;
+            /** Items */
+            items: components["schemas"]["ReviewItemResponse"][];
+        };
+        /**
+         * ReviewGroupsResponse
+         * @description The three groups; each transaction is in exactly one.
+         */
+        ReviewGroupsResponse: {
+            client_confirmed: components["schemas"]["ReviewGroupResponse"];
+            pending: components["schemas"]["ReviewGroupResponse"];
+            ready: components["schemas"]["ReviewGroupResponse"];
+        };
+        /**
+         * ReviewItemResponse
+         * @description One transaction on the board.
+         */
+        ReviewItemResponse: {
+            /** Account Code */
+            account_code: string | null;
+            /** Account Name */
+            account_name: string | null;
+            /** Amount Cents */
+            amount_cents: number;
+            /** Bank Account Nickname */
+            bank_account_nickname: string;
+            /** Confidence */
+            confidence: string;
+            /** Description */
+            description: string;
+            /**
+             * Posted On
+             * Format: date
+             */
+            posted_on: string;
+            /** Source */
+            source: string;
+            /** State */
+            state: string;
+            /** Transaction Id */
+            transaction_id: string;
+        };
+        /**
+         * ReviewStatementResponse
+         * @description A statement received in the month. The closing balance is only what the bank says
+         *     (D-G): there is no "balance matches" here.
+         */
+        ReviewStatementResponse: {
+            /** Ai Enabled */
+            ai_enabled: boolean | null;
+            /** Bank Account Nickname */
+            bank_account_nickname: string;
+            /** Classification */
+            classification: string;
+            /** Closing Balance Cents */
+            closing_balance_cents: number | null;
+            /** Origin */
+            origin: string;
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+            /** Statement Id */
+            statement_id: string;
+            /** Transaction Count */
+            transaction_count: number;
         };
         /**
          * SessionIdentity
@@ -753,6 +1034,38 @@ export interface components {
             password: string;
             /** Username */
             username: string;
+        };
+        /** StatementItem */
+        StatementItem: {
+            /** Ai Enabled */
+            ai_enabled: boolean | null;
+            /** Bank Account Id */
+            bank_account_id: string;
+            /** Classification */
+            classification: string;
+            /** Closing Balance Cents */
+            closing_balance_cents: number | null;
+            /** Nickname */
+            nickname: string;
+            /** Origin */
+            origin: string;
+            /** Received At */
+            received_at: string;
+            /** Statement Id */
+            statement_id: string;
+            /** Transaction Count */
+            transaction_count: number;
+            /** Upload Id */
+            upload_id: string;
+        };
+        /** StatementResponse */
+        StatementResponse: {
+            /** Message */
+            message: string;
+            /** Result */
+            result: string;
+            /** Transaction Count */
+            transaction_count: number;
         };
         /**
          * TransitoryAccountReadResponse
@@ -1925,6 +2238,319 @@ export interface operations {
             };
         };
     };
+    get_review_board_api_v1_clients__client_id__review_get: {
+        parameters: {
+            query?: {
+                period?: string | null;
+            };
+            header?: never;
+            path: {
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewBoardResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    accept_many_api_v1_clients__client_id__review_accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptManyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcceptManyResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_statements_api_v1_clients__client_id__statements_get: {
+        parameters: {
+            query?: {
+                period?: string | null;
+            };
+            header?: never;
+            path: {
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatementItem"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    classify_api_v1_clients__client_id__statements__statement_id__classify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                statement_id: string;
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClassifyResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    review_transaction_api_v1_clients__client_id__transactions__transaction_id__review_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transaction_id: string;
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewActionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewItemResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     get_transitory_account_api_v1_clients__client_id__transitory_account_get: {
         parameters: {
             query?: never;
@@ -2152,6 +2778,130 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_bank_accounts_api_v1_publico__code__bank_accounts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicBankAccountResponse"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    receive_statement_api_v1_publico__code__statements_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    bank_account_id: string;
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatementResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Content Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             /** @description Too Many Requests */

@@ -16,9 +16,10 @@ Como preencher (agente, ao encerrar a sessão):
 Entregar a entrada, carteira, cliente com contas e link do mês, além dos componentes de envio e revisão, com a identidade visual fornecida no Pacote_Design.zip.
 
 ## Próxima ação
-Acompanhar a CI e a revisão do PR #133. Confirmar a licença das fontes (Archivo, Public Sans) e obter autorização do líder para as edições de prova pós-commit `71e2b37`. Rodar `hx feature verify WEB-02` ao final para regravar a evidência.
+Pedir nova revisão do PR #133 e atualizar o corpo dele. Confirmar a licença das fontes e obter autorização do líder para as edições de prova pós-commit `71e2b37`. A landing page segue no PR por decisão de quem pediu a revisão: falta justificar no PR ou mover para ficha própria.
 
 ## Bloqueios e perguntas
+- As abas "Seus clientes" do chefe ampliam a ficha (nenhum critério c1–c9 as cobre). Decidir se entram como critério novo na ficha ou ficam registradas só no plan (adendo 4).
 - Nenhum bloqueio conhecido. A responsável autorizou concluir a implementação e os ajustes necessários de prova, pediu as capturas antes do PR e apontou a diferença da entrada em relação à referência; a entrada foi revista e mostrada novamente.
 
 ## Feito
@@ -32,6 +33,7 @@ Acompanhar a CI e a revisão do PR #133. Confirmar a licença das fontes (Archiv
 - 02/12 · S3 · Revisão do PR: motivo de sessão vencida passou da URL (`?motivo=`) para o estado do roteador (`web/src/router-state.d.ts`), evitando mensagem forjada em `/entrar`.
 - 02/12 · S3 · Plano ajustado com adendos (motivo fora da URL, registro do `@types/node`, nota das fontes) e aprovado pelo responsável da revisão.
 - 02/12 · S3 · Refino visual das telas (marca, tema, entrada, base.css, Home de exemplo) e textos espelhados em `docs/design/microcopy.md`; base visual (DESIGN.md, MIV, protótipos) adicionada em `docs/design/base-visual/`.
+- 03/12 · S4 · Revisão do PR: "Voltar à carteira" volta à lista de origem ou à área do papel; chefe ganhou as abas "Clientes do escritório" e "Seus clientes" (filtro pelo responsável em `/contador`); linha do quadro de revisão mostra a data em DD/MM/AAAA e a situação. Página inicial não alterada.
 
 ## Rodei
 - 02/12 · S1 · `python tools/harness.py feature start WEB-02` → ficha in_progress e progress criado; a confirmação interativa recusou a branch sugerida.
@@ -49,12 +51,17 @@ Acompanhar a CI e a revisão do PR #133. Confirmar a licença das fontes (Archiv
 - 02/12 · S2 · `git push -u origin feat/WEB-02-telas-do-contador` e `gh pr create --base developer` → PR #133.
 - 02/12 · S3 · `tsc --noEmit` → sem erros; Vitest completo → 5 arquivos, 30 testes passaram; `check-copy` → sem achados.
 - 02/12 · S3 · Biome `src` → 3 avisos de especificidade de CSS (sem erro).
+- 03/12 · S4 · Vitest de `web02_manager_clients.test.tsx` antes do código → 5 falharam (os defeitos), 3 passaram (caminhos do contador já corretos).
+- 03/12 · S4 · No contêiner `dev`: `pnpm run test` → 6 arquivos, 38 testes passaram; `pnpm run lint` → os mesmos 3 avisos de especificidade de CSS de antes; `pnpm run build` → passou.
+- 03/12 · S4 · `hx verify` → 1ª rodada: 699 passaram, 1 falhou; 2ª rodada: ruff e pytest OK.
+- 03/12 · S4 · Commits `b1be4fc` (só testes) e `cc69b61` (código e docs); `hx feature verify WEB-02` → c1–c9 OK; `hx check-clean` → 0 achados, varredura por nomes pulada (variável não definida).
 
 ## Falhou
 - 02/12 · S1 · O primeiro `feature start` não criou a branch porque a confirmação interativa recebeu a resposta padrão não; a branch foi criada em seguida, antes dos testes.
 - 02/12 · S1 · Dois testes c2 falharam antes de qualquer interação porque o DOM inicial do TanStack Router ainda está vazio. A implementação não deve forçar renderização síncrona artificial para satisfazer essa temporização do teste.
 - 02/12 · S2 · Primeira execução de `hx verify`: 686 passaram, 1 falhou pela regex legada de microcopy que confundia TypeScript com JSX. AST TSX substituiu a regex e a segunda execução passou.
 - 02/12 · S2 · Primeiro `hx check-clean` sinalizou o rótulo dinâmico de mostrar senha como possível segredo; a expressão foi reformulada sem dado sensível e a segunda execução retornou 0 achados.
+- 03/12 · S4 · Na 1ª rodada do `hx verify`, `test_web01_front_instala_lint_testes_e_build_no_conteiner` falhou; passou sozinho e na 2ª rodada. Causa não identificada (saída não guardada).
 
 ## Decisões
 - 02/12 · S1 · O pacote define aparência; os dados e o fluxo antigo do protótipo não substituem a ficha nem a API atual.
@@ -63,6 +70,8 @@ Acompanhar a CI e a revisão do PR #133. Confirmar a licença das fontes (Archiv
 - 02/12 · S2 · A verificação de texto visível lê a AST TSX com o TypeScript já instalado, preservando a regra de centralizar microcopy sem falsos positivos de sintaxe.
 - 02/12 · S3 · Estado do histórico do roteador, não query string, carrega o motivo do 401 até a entrada.
 - 02/12 · S3 · `@types/node` registrado no plan (MIT, só tipos). Licença das fontes fica a confirmar.
+- 03/12 · S4 · A lista "Seus clientes" do chefe é filtrada no front, pelo `responsible.username` igual ao usuário de `GET /session`; o back-end não muda. A falha do `GET /session` é silenciosa: a chamada principal da página já mostra o erro e trata o 401.
+- 03/12 · S4 · A origem da página do cliente vai no estado do histórico (`voltar`), aceito só se for `/chefe` ou `/contador`.
 
 ## Fim de sessão
 - [x] `hx verify` verde, ou a falha está descrita em "Falhou"

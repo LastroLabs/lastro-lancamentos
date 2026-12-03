@@ -2,13 +2,24 @@
   "id": "REV-01",
   "titulo": "Revisar as movimentações do mês: quadro em grupos, aceitar, trocar a conta, deixar pendente e aceitar várias, ensinando o histórico",
   "modulo": "review",
-  "requisitos": ["RF-REV-01", "RF-REV-02", "RF-APR-01", "RF-APR-02", "RF-APR-03", "RF-CLA-06", "RF-CLA-10"],
+  "requisitos": [
+    "RF-REV-01",
+    "RF-REV-02",
+    "RF-APR-01",
+    "RF-APR-02",
+    "RF-APR-03",
+    "RF-CLA-06",
+    "RF-CLA-10"
+  ],
   "prioridade": "must",
   "onda": 3,
   "essencial": false,
-  "estado": "not_started",
+  "estado": "passing",
   "responsavel": "caio-nascime",
-  "depende_de": ["DB-05", "HAR-06"],
+  "depende_de": [
+    "DB-05",
+    "HAR-06"
+  ],
   "bloqueada_por": null,
   "tipo_verificacao": "comando",
   "criterios": [
@@ -78,14 +89,83 @@
     }
   ],
   "verificacao": [
-    { "criterio": "c1", "comando": "pytest tests/review/test_review_transactions.py::test_rev01_quadro_em_grupos_com_origem_e_extrato -q" },
-    { "criterio": "c2", "comando": "pytest tests/review/test_review_transactions.py::test_rev01_aceitar_registra_e_ensina -q" },
-    { "criterio": "c3", "comando": "pytest tests/review/test_review_transactions.py::test_rev01_trocar_registra_de_para_e_ensina -q" },
-    { "criterio": "c4", "comando": "pytest tests/review/test_review_transactions.py::test_rev01_pendente_nao_ensina -q" },
-    { "criterio": "c5", "comando": "pytest tests/review/test_review_transactions.py::test_rev01_aceitar_varias_tudo_ou_nada -q" },
-    { "criterio": "c6", "comando": "pytest tests/review/test_review_transactions.py::test_rev01_so_conta_analitica_do_plano -q" },
-    { "criterio": "c7", "comando": "pytest tests/review/test_review_transactions.py::test_rev01_acesso_p09_inclusive_no_lote -q" },
-    { "criterio": "c8", "comando": "pytest tests/review/test_review_transactions.py::test_rev01_avisos_de_configuracao_e_ia -q" }
+    {
+      "criterio": "c1",
+      "comando": "pytest tests/review/test_review_transactions.py::test_rev01_quadro_em_grupos_com_origem_e_extrato -q"
+    },
+    {
+      "criterio": "c2",
+      "comando": "pytest tests/review/test_review_transactions.py::test_rev01_aceitar_registra_e_ensina -q"
+    },
+    {
+      "criterio": "c3",
+      "comando": "pytest tests/review/test_review_transactions.py::test_rev01_trocar_registra_de_para_e_ensina -q"
+    },
+    {
+      "criterio": "c4",
+      "comando": "pytest tests/review/test_review_transactions.py::test_rev01_pendente_nao_ensina -q"
+    },
+    {
+      "criterio": "c5",
+      "comando": "pytest tests/review/test_review_transactions.py::test_rev01_aceitar_varias_tudo_ou_nada -q"
+    },
+    {
+      "criterio": "c6",
+      "comando": "pytest tests/review/test_review_transactions.py::test_rev01_so_conta_analitica_do_plano -q"
+    },
+    {
+      "criterio": "c7",
+      "comando": "pytest tests/review/test_review_transactions.py::test_rev01_acesso_p09_inclusive_no_lote -q"
+    },
+    {
+      "criterio": "c8",
+      "comando": "pytest tests/review/test_review_transactions.py::test_rev01_avisos_de_configuracao_e_ia -q"
+    }
   ],
-  "evidencia": null
+  "evidencia": {
+    "verificado_em": "2026-12-03T05:41:51Z",
+    "commit": "7938704d0cd3",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/review/test_review_transactions.py::test_rev01_quadro_em_grupos_com_origem_e_extrato -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/review/test_review_transactions.py::test_rev01_aceitar_registra_e_ensina -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/review/test_review_transactions.py::test_rev01_trocar_registra_de_para_e_ensina -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/review/test_review_transactions.py::test_rev01_pendente_nao_ensina -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c5",
+        "comando": "pytest tests/review/test_review_transactions.py::test_rev01_aceitar_varias_tudo_ou_nada -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c6",
+        "comando": "pytest tests/review/test_review_transactions.py::test_rev01_so_conta_analitica_do_plano -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c7",
+        "comando": "pytest tests/review/test_review_transactions.py::test_rev01_acesso_p09_inclusive_no_lote -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c8",
+        "comando": "pytest tests/review/test_review_transactions.py::test_rev01_avisos_de_configuracao_e_ia -q",
+        "resultado": "ok"
+      }
+    ]
+  }
 }

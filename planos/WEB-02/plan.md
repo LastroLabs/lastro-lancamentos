@@ -33,6 +33,11 @@ WEB-04 liga o envio à API; WEB-05 liga a revisão à API. A WEB-02 entrega os c
 1. **Motivo de sessão vencida fora da URL.** O 401 leva à entrada com o texto no estado do histórico do roteador (`navigate({ to: "/entrar", state: { motivo } })`), não em `?motivo=`. Assim, um link externo `/entrar?motivo=...` não exibe mensagem forjada. O tipo do estado fica em `web/src/router-state.d.ts`. O comportamento visível do c3 não muda.
 2. **Dependência `@types/node` (regra 12).** Adicionada em `web/package.json` (devDependency) para tipar `node:fs`/`node:path` nos scripts e testes de `web/`. Licença MIT; só tipos, não entra no bundle. Alternativa descartada: declarar tipos à mão (mais frágil). Motivo da escolha: já é o padrão do ecossistema TypeScript. A frase "Não introduzir biblioteca nova" em Limites vale para código de runtime.
 3. **Fontes em `web/public/fonts/`.** Archivo (700/800) e Public Sans (500/600/700) vieram do `Pacote_Design`. Licença esperada: SIL Open Font License 1.1, **a confirmar pela responsável** antes do MVP; a licença não está registrada no pacote.
+4. **Revisão do PR, 03/12 (pedido na revisão; testes em `web/tests/web02_manager_clients.test.tsx`, escritos e vistos falhar antes do código).**
+   - **Voltar à carteira:** volta à lista de onde o cliente foi aberto (estado `voltar` do histórico, aceito só `/chefe` ou `/contador`). Aberto pelo endereço, segue o papel de `GET /session`: chefe → `/chefe`, contador → `/contador`.
+   - **Seus clientes do chefe:** abas "Clientes do escritório" (`/chefe`) e "Seus clientes" (`/contador`). Em `/contador`, se a sessão é de chefe, a lista mostra só os clientes cujo responsável é ele (`responsible.username` = usuário da sessão), porque a API dá ao chefe todos os clientes. O contador não vê as abas e continua com a lista da API. Sem mudança no back-end. **Amplia a ficha**: nenhum critério c1–c9 cobre as abas.
+   - **Linha do quadro de revisão:** data `AAAA-MM-DD` reescrita como `DD/MM/AAAA` por texto, sem `Date`, para o fuso não mudar o dia; situação (`state`) com ponto e texto (A revisar, Aceita, Trocada, Pendente), conforme `docs/contexto/WEB-02.md`.
+   - A página inicial não foi alterada.
 
 ## Aprovação (só um humano marca)
 

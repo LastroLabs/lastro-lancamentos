@@ -12,6 +12,10 @@ em português simples).
 | `portfolio` | Clientes do escritório |
 | `portfolioDescription` | Abra um cliente para ver as contas e preparar o link do mês. |
 | `emptyPortfolio` | Nenhum cliente cadastrado ainda. Cadastre um cliente para começar. |
+| `tabsLabel` | Listas de clientes |
+| `officeTab` | Clientes do escritório |
+| `ownTab` | Seus clientes |
+| `ownEmpty` | Nenhum cliente atribuído a você ainda. Os clientes que você atribuir a si mesmo aparecem aqui. |
 
 ## Contador
 
@@ -54,12 +58,43 @@ em português simples).
 | `confidenceHigh` | alta |
 | `confidenceMedium` | média |
 | `confidenceLow` | baixa |
+| `stateToReview` | A revisar |
+| `stateAccepted` | Aceita |
+| `stateChanged` | Trocada |
+| `statePending` | Pendente |
+| `reviewMonth` | Revisar o mês |
+| `backToClient` | Voltar ao cliente |
+| `loadingReview` | Abrindo a revisão do mês… |
+| `noStatements` | Ainda não há extrato para este mês. |
+| `transactions` | movimentações |
+| `bankClosingBalance` | saldo final segundo o banco |
+| `notReported` | não informado |
+| `aiEnabled` | IA ligada |
+| `aiDisabled` | IA desligada |
+| `aiNotReported` | IA não informada |
+| `classificationWaiting` | Classificação em andamento |
+| `classificationComplete` | Classificação concluída |
+| `classificationFailed` | Classificação não concluída |
+| `classifyAgain` | Classificar de novo |
+| `classificationDone` | Classificação refeita: {ia} pela IA, {none} sem sugestão. |
+| `filterBySource` | Filtrar por origem |
+| `allSources` | Todas as origens |
+| `selectVisible` | Selecionar visíveis |
+| `clearSelection` | Limpar seleção |
+| `acceptOne` | Aceitar |
+| `confirmChange` | Confirmar troca |
+| `cancel` | Cancelar |
 
 ## Cliente
 
 | Chave | Texto |
 |---|---|
 | `title` | Envio do extrato |
+| `loading` | Abrindo o link… |
+| `statementOf` | Extrato de |
+| `linkValidUntil` | Este link vale até |
+| `noAccounts` | Ainda não há conta bancária cadastrada para este envio. Peça ao seu contador para cadastrar a conta. |
+| `invalidLink` | Este link não vale mais. Peça um novo ao seu contador. |
 
 ## Geral
 

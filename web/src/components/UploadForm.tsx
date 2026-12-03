@@ -19,6 +19,7 @@ export function UploadForm({ accounts, onSubmit, busy, defaultAccountId = "" }: 
   const [accountId, setAccountId] = useState(defaultAccountId || (accounts.length === 1 ? accounts[0].id : ""));
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState("");
+  const [errorField, setErrorField] = useState<"account" | "file" | null>(null);
 
   useEffect(() => {
     setAccountId((current) => {
@@ -32,13 +33,16 @@ export function UploadForm({ accounts, onSubmit, busy, defaultAccountId = "" }: 
     event.preventDefault();
     if (!accountId) {
       setError(copy.general.chooseBankAccount);
+      setErrorField("account");
       return;
     }
     if (!file) {
       setError(copy.general.chooseOfxFile);
+      setErrorField("file");
       return;
     }
     setError("");
+    setErrorField(null);
     onSubmit(accountId, file);
   }
 
@@ -46,11 +50,17 @@ export function UploadForm({ accounts, onSubmit, busy, defaultAccountId = "" }: 
     <form className="card" onSubmit={handleSubmit}>
       <div className="field">
         <label htmlFor="upload-account">{copy.general.bankAccount}</label>
-        <select id="upload-account" value={accountId} onChange={(event) => setAccountId(event.target.value)}>
+        <select
+          id="upload-account"
+          value={accountId}
+          onChange={(event) => setAccountId(event.target.value)}
+          aria-invalid={errorField === "account" || undefined}
+          aria-describedby={errorField === "account" ? "upload-account-error" : undefined}
+        >
           <option value="">{copy.general.chooseAccountOption}</option>
           {accounts.map((account) => (
             <option key={account.id} value={account.id}>
-              {`${account.nickname} · ${account.bankCode} ${account.bankName}`}
+              {`${account.nickname} · ${account.bankName}`}
             </option>
           ))}
         </select>
@@ -61,11 +71,13 @@ export function UploadForm({ accounts, onSubmit, busy, defaultAccountId = "" }: 
           id="upload-file"
           type="file"
           accept=".ofx"
+          aria-invalid={errorField === "file" || undefined}
+          aria-describedby={errorField === "file" ? "upload-file-error" : undefined}
           onChange={(event) => setFile(event.target.files?.[0] ?? null)}
         />
       </div>
       {error && (
-        <p className="alert" role="alert">
+        <p className="alert" role="alert" id={errorField ? `upload-${errorField}-error` : undefined}>
           {error}
         </p>
       )}

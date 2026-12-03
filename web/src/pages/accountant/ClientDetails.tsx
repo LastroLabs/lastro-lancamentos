@@ -1,8 +1,9 @@
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import type { ApiClient } from "../../api/client";
 import { problemMessage } from "../../api/problem";
 import type { components } from "../../api/schema";
+import { useSessionIdentity } from "../../api/session";
 import { AppShell } from "../../components/AppShell";
 import { copy } from "../../copy";
 import { formatDate, previousPeriod } from "../../format/formatDate";
@@ -17,6 +18,13 @@ export interface ClientDetailsProps {
   now: Date;
 }
 
+const PORTFOLIOS = ["/chefe", "/contador"] as const;
+type Portfolio = (typeof PORTFOLIOS)[number];
+
+function isPortfolio(value: unknown): value is Portfolio {
+  return PORTFOLIOS.some((path) => path === value);
+}
+
 function validPeriod(value: string): boolean {
   const match = /^(0[1-9]|1[0-2])\/(\d{4})$/.exec(value);
   return Boolean(match && Number(match[2]) > 0);
@@ -24,6 +32,10 @@ function validPeriod(value: string): boolean {
 
 export function ClientDetails({ apiClient, clientId, now }: ClientDetailsProps) {
   const navigate = useNavigate();
+  // Back to the list the page was opened from; opened by address, to the area of the role.
+  const cameFrom = useRouterState({ select: (state) => state.location.state.voltar });
+  const identity = useSessionIdentity(apiClient, !isPortfolio(cameFrom));
+  const back: Portfolio = isPortfolio(cameFrom) ? cameFrom : identity?.role === "manager" ? "/chefe" : "/contador";
   const [client, setClient] = useState<Client | null>(null);
   const [accounts, setAccounts] = useState<Account[] | null>(null);
   const [period, setPeriod] = useState(() => previousPeriod(now));
@@ -141,9 +153,17 @@ export function ClientDetails({ apiClient, clientId, now }: ClientDetailsProps) 
     <AppShell onSignOut={signOut} signingOut={signingOut}>
       <div className="page-head">
         <div>
-          <Link to="/contador">{copy.accountant.backToPortfolio}</Link>
+          <Link to={back}>{copy.accountant.backToPortfolio}</Link>
           <h1>{client?.name ?? copy.accountant.clientDetails}</h1>
           {client && <p className="page-lede">{client.cnpj}</p>}
+          {client && validPeriod(period) && (
+            <Link
+              to="/contador/clientes/$clientId/revisao/$period"
+              params={{ clientId, period: `${period.slice(3)}-${period.slice(0, 2)}` }}
+            >
+              {copy.accountant.reviewMonth}
+            </Link>
+          )}
         </div>
       </div>
       {error && (

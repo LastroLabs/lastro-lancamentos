@@ -222,3 +222,14 @@ class InvalidClientLinkError(Exception):
 
     One error for all three, so the refusal never tells which one it was.
     """
+
+
+@dataclass(frozen=True, slots=True)
+class ClientLinkScope:
+    """Firm, client and period resolved solely from a live public link (ENV-01)."""
+
+    firm_id: str
+    client_id: str
+    period_id: str
+    month: date
+    link_id: str

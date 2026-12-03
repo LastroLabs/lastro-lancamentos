@@ -1,4 +1,4 @@
-# Módulo `web`: front-end SPA (WEB-01 e WEB-02)
+# Módulo `web`: front-end SPA
 
 React 19 + TypeScript strict + Vite, em `web/`. Gerenciador de pacotes: pnpm (lockfile versionado).
 Tudo roda no contêiner `dev`; não é preciso instalar Node na máquina.
@@ -16,9 +16,50 @@ Tudo roda no contêiner `dev`; não é preciso instalar Node na máquina.
 | `web/tests/` | testes de componente (Vitest + Testing Library) |
 
 Rotas: `/`, `/entrar`, `/convite/$token`, `/chefe`, `/contador`,
-`/contador/clientes/$clientId`, `/enviar/$token`; o resto cai em `NotFound`.
+`/contador/clientes/$clientId`, `/contador/clientes/$clientId/revisao/$period`,
+`/enviar/$token`; o resto cai em `NotFound`.
 A WEB-02 usa sessão da API na entrada, carteira, cliente e link mensal. Convite e envio real seguem
 suas próprias fichas; os componentes visuais de envio e revisão não chamam a API.
+
+**Chefe com clientes próprios.** O chefe tem duas abas: "Clientes do escritório" (`/chefe`) e
+"Seus clientes" (`/contador`). A API devolve ao chefe todos os clientes do escritório, então em
+`/contador` o front filtra pelo responsável igual ao usuário de `GET /session`. Isso é só exibição:
+quem decide o acesso é o servidor. "Voltar à carteira" volta à lista de origem (estado `voltar` do
+histórico) ou, com a página aberta pelo endereço, à área do papel.
+
+**Revisão mensal (WEB-05).** A ficha do cliente abre
+`/contador/clientes/$clientId/revisao/$period`, com competência `AAAA-MM` no caminho. A página
+converte para `MM/AAAA` ao pedir `GET /api/v1/clients/{id}/review` e mostra os três grupos,
+progresso, avisos e os extratos do mês. Cada saldo é identificado como informado pelo banco;
+a interface não afirma que o extrato foi conferido. Em Prontas, o filtro por origem limita os
+itens visíveis e o lote `POST /review/accept` envia somente os IDs selecionados que continuam
+visíveis. A caixa de seleção aparece apenas em Prontas; os títulos dos grupos usam o `count`
+enviado pela API. Por linha, `POST /transactions/{id}/review` aceita, troca para uma conta analítica
+oferecida pelo próprio quadro ou deixa pendente. Cada extrato oferece `POST /statements/{id}/classify`
+para classificar de novo. Toda ação recarrega o quadro. O tratamento das recusas da API usa o
+`detail` quando apropriado; a falha de conexão tem mensagem própria.
+
+**Tela do cliente pelo link (WEB-04).** `/enviar/$token` (`pages/client/ClientUpload.tsx`) não usa
+sessão e só chama rotas `/api/v1/publico/{code}`. O fluxo é sequencial:
+
+1. Abre o link: `GET /api/v1/publico/{code}` (cliente, competência e validade).
+2. Só se o link abriu, busca as contas: `GET /api/v1/publico/{code}/bank-accounts`.
+3. O cliente escolhe a conta e envia o OFX: `POST /api/v1/publico/{code}/statements` (multipart
+   com `bank_account_id` e `file`).
+4. Mostra a confirmação do servidor e oferece enviar outro extrato.
+
+Um 404 em qualquer passo mostra a mensagem de link inválido do servidor e esconde o formulário.
+Outras recusas no envio mostram a mensagem como veio e mantêm a conta escolhida.
+
+**Por que não em paralelo:** na API, todo 404 dessas rotas conta como tentativa recusada no
+limitador por IP (ver "Limite de tentativas" em `docs/modulos/access.md`; padrão de 20 em 15
+minutos). Abrir e listar em paralelo fazia um link inválido custar duas recusas, e atrás de um
+proxy o IP é de todos. Além disso, a tela só mostrava o 404 da abertura depois que a lista de
+contas respondia; se ela demorasse, ficava presa em "Abrindo o link…". Os testes de c2 em
+`web/tests/web04_cliente.test.tsx` travam as duas coisas.
+
+**Armadilha de datas.** Data de calendário da API (`AAAA-MM-DD`) se formata com `formatDay`, por
+texto. `new Date("2026-10-01")` é meia-noite UTC e, no fuso de Brasília, vira 30/09.
 
 ## Como rodar
 

@@ -1,4 +1,5 @@
 import { copy } from "../copy";
+import { formatDay } from "../format/formatDate";
 import { formatMoney } from "../format/formatMoney";
 import { SourceBadge } from "./SourceBadge";
 
@@ -24,30 +25,43 @@ export interface ReviewGroups {
 export interface ReviewBoardProps {
   statements: unknown[];
   groups: ReviewGroups;
+  groupCounts?: Record<keyof ReviewGroups, number>;
   selectedIds: Set<string>;
   onToggle: (id: string) => void;
   sourceFilter: string;
   onAccept: (ids: string[]) => void;
   onChange: (id: string) => void;
   onPending: (id: string) => void;
+  onAcceptOne?: (id: string) => void;
+  busy?: boolean;
   reviewedCount: number;
   totalCount: number;
   notices: string[];
 }
 
+const STATE_NAMES: Record<string, string> = {
+  a_revisar: copy.accountant.stateToReview,
+  aceita: copy.accountant.stateAccepted,
+  trocada: copy.accountant.stateChanged,
+  pendente: copy.accountant.statePending,
+};
+
 export function ReviewBoard({
   groups,
+  groupCounts,
   selectedIds,
   onToggle,
   sourceFilter,
   onAccept,
   onChange,
   onPending,
+  onAcceptOne,
+  busy = false,
   reviewedCount,
   totalCount,
   notices,
 }: ReviewBoardProps) {
-  const sections = [
+  const sections: { key: keyof ReviewGroups; title: string; items: ReviewItemView[] }[] = [
     { key: "ready", title: copy.accountant.ready, items: groups.ready },
     { key: "client_confirmed", title: copy.accountant.clientConfirmed, items: groups.client_confirmed },
     { key: "pending", title: copy.accountant.pending, items: groups.pending },
@@ -67,7 +81,7 @@ export function ReviewBoard({
         <button
           className="button button-primary"
           type="button"
-          disabled={!selectedVisible.length}
+          disabled={!selectedVisible.length || busy}
           onClick={() => onAccept(selectedVisible)}
         >
           {copy.accountant.acceptSelected}
@@ -82,27 +96,46 @@ export function ReviewBoard({
         const items = section.key === "ready" ? visibleReady : section.items;
         return (
           <section className="review-group" key={section.key}>
-            <h3>{`${section.title} (${section.items.length})`}</h3>
+            <h3>{`${section.title} (${groupCounts?.[section.key] ?? section.items.length})`}</h3>
             <ul className="review-list">
               {items.map((item) => (
                 <li className="review-row" key={item.transactionId}>
-                  <input
-                    type="checkbox"
-                    aria-label={`${copy.accountant.selectTransaction} ${item.description}`}
-                    checked={selectedIds.has(item.transactionId)}
-                    onChange={() => onToggle(item.transactionId)}
-                  />
+                  {section.key === "ready" && (
+                    <input
+                      type="checkbox"
+                      aria-label={`${copy.accountant.selectTransaction} ${item.description}`}
+                      checked={selectedIds.has(item.transactionId)}
+                      disabled={busy}
+                      onChange={() => onToggle(item.transactionId)}
+                    />
+                  )}
                   <div>
                     <div className="review-description">{item.description}</div>
-                    <div className="review-meta">{`${item.postedOn} · ${item.bankAccountNickname}`}</div>
-                    <SourceBadge source={item.source} confidence={item.confidence} />
+                    <div className="review-meta">{`${formatDay(item.postedOn)} · ${item.bankAccountNickname}`}</div>
+                    <div className="review-tags">
+                      <SourceBadge source={item.source} confidence={item.confidence} />
+                      <span className="state-chip" data-state={item.state}>
+                        {STATE_NAMES[item.state] ?? item.state}
+                      </span>
+                    </div>
                     {item.accountCode && (
                       <div className="review-meta">{`${item.accountCode} ${item.accountName ?? ""}`}</div>
                     )}
                     <div className="inline-actions">
+                      {onAcceptOne && (
+                        <button
+                          className="button button-small"
+                          type="button"
+                          disabled={busy}
+                          onClick={() => onAcceptOne(item.transactionId)}
+                        >
+                          {copy.accountant.acceptOne}
+                        </button>
+                      )}
                       <button
                         className="button button-small"
                         type="button"
+                        disabled={busy}
                         onClick={() => onChange(item.transactionId)}
                       >
                         {copy.accountant.changeAccount}
@@ -110,6 +143,7 @@ export function ReviewBoard({
                       <button
                         className="button button-small"
                         type="button"
+                        disabled={busy}
                         onClick={() => onPending(item.transactionId)}
                       >
                         {copy.accountant.leavePending}

@@ -10,15 +10,17 @@ from datetime import date, datetime
 from uuid import UUID, uuid7
 
 from sqlalchemy import func, insert, select, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from lastro.registry.contracts import ChartAccountEntry
+from lastro.registry.contracts import ChartAccountEntry, RuleKind
 from lastro.registry.models import (
     BankAccount,
     ChartOfAccounts,
     Client,
     LedgerAccount,
     Partner,
+    RuleAccount,
 )
 
 
@@ -575,4 +577,61 @@ async def update_bank_account_ledger(
             BankAccount.id == bank_account_id,
         )
         .values(conta_contabil_id=ledger_account_id)
+    )
+
+
+async def list_rule_accounts(
+    db: AsyncSession, firm_id: UUID, client_id: UUID
+) -> dict[RuleKind, str]:
+    """Read saved codes that are still analytic accounts in the current chart."""
+    rows = await db.execute(
+        select(RuleAccount.tipo, RuleAccount.conta_codigo)
+        .join(
+            Client,
+            (Client.escritorio_id == RuleAccount.escritorio_id)
+            & (Client.id == RuleAccount.cliente_id),
+        )
+        .join(
+            LedgerAccount,
+            (LedgerAccount.escritorio_id == RuleAccount.escritorio_id)
+            & (LedgerAccount.cliente_id == RuleAccount.cliente_id)
+            & (LedgerAccount.plano_id == Client.plano_atual_id)
+            & (LedgerAccount.codigo == RuleAccount.conta_codigo),
+        )
+        .where(
+            RuleAccount.escritorio_id == firm_id,
+            RuleAccount.cliente_id == client_id,
+            LedgerAccount.tipo == "A",
+        )
+    )
+    return {RuleKind(kind): code for kind, code in rows}
+
+
+async def upsert_rule_account(
+    db: AsyncSession,
+    firm_id: UUID,
+    client_id: UUID,
+    kind: RuleKind,
+    account_code: str,
+    member_id: UUID | None,
+    now: datetime,
+) -> None:
+    """Insert or replace the client's code for one rule kind without committing."""
+    statement = pg_insert(RuleAccount).values(
+        escritorio_id=firm_id,
+        cliente_id=client_id,
+        tipo=kind.value,
+        conta_codigo=account_code,
+        atualizada_por=member_id,
+        atualizada_em=now,
+    )
+    await db.execute(
+        statement.on_conflict_do_update(
+            constraint="uq_conta_regra_cliente_tipo",
+            set_={
+                "conta_codigo": statement.excluded.conta_codigo,
+                "atualizada_por": statement.excluded.atualizada_por,
+                "atualizada_em": statement.excluded.atualizada_em,
+            },
+        )
     )

@@ -463,6 +463,66 @@ html[data-theme="dark"] .sun-core {
 .source-badge[data-source="nenhuma"]::before {
   background: var(--pe);
 }
+.review-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+/* Situação: ponto de 8 px + texto por extenso, sem fundo (DESIGN.md, "Situação"). */
+.state-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.state-chip::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--rv);
+}
+.state-chip[data-state="aceita"]::before,
+.state-chip[data-state="trocada"]::before {
+  background: var(--ok);
+}
+.state-chip[data-state="pendente"]::before {
+  background: var(--pe);
+}
+/* Abas: texto 15 px; a atual em --ink com sublinhado de 2 px, sem fundo (DESIGN.md, "Abas"). */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin: 0 0 24px;
+  border-bottom: 1px solid var(--bd);
+}
+.tab {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  color: var(--ink2);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    color 120ms,
+    box-shadow 120ms;
+}
+.tab:hover,
+.tab[aria-current="page"] {
+  color: var(--ink);
+}
+.tab[aria-current="page"] {
+  box-shadow: inset 0 -2px 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tab {
+    transition: none;
+  }
+}
 .sign-in-layout {
   min-height: 100vh;
   display: grid;

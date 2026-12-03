@@ -129,10 +129,16 @@ async def _handle_demo_test_error(_request, _error):
 
 def test_nuc04_roteadores_novos_com_tratadores_sem_rota_nova(monkeypatch):
     from lastro.api import public_routes, review_routes, statement_routes
+    from lastro.review.contracts import ReviewRefusedError, TransactionNotFoundError
+    from lastro.uploads.contracts import StatementRefusedError
 
-    for module in (statement_routes, review_routes, public_routes):
-        assert isinstance(module.router, APIRouter), module.__name__
-        assert module.ERROR_HANDLERS == {}, module.__name__
+    assert isinstance(statement_routes.router, APIRouter)
+    assert statement_routes.ERROR_HANDLERS == {}
+    assert isinstance(review_routes.router, APIRouter)
+    assert ReviewRefusedError in review_routes.ERROR_HANDLERS
+    assert TransactionNotFoundError in review_routes.ERROR_HANDLERS
+    assert isinstance(public_routes.router, APIRouter)
+    assert StatementRefusedError in public_routes.ERROR_HANDLERS
 
     # The app reads `router` and `ERROR_HANDLERS` of each module when `create_app()` runs (plan D4).
     test_router = APIRouter()

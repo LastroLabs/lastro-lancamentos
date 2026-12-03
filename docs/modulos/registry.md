@@ -122,6 +122,12 @@ Banco vazio → apelido vazio → formato do banco (3 dígitos ASCII, `' 341 '` 
 | `GET /clients/{client_id}/bank-accounts` | 200, lista | 401, 403, 404 |
 | `PATCH /clients/{client_id}/bank-accounts/{account_id}` | 200, conta | 401, 403, 404, 422, 409 |
 
+Para o link público da ENV-01, `find_client_bank_account(db, firm_id, client_id, account_id)`
+devolve a conta do cliente ou `None`; ID malformado ou de outro cliente nunca é aceito.
+`list_client_bank_accounts(db, firm_id, client_id, month)` filtra contas em uso no mês
+pelos limites opcionais `cobertura_inicio` e `cobertura_fim`. A API expõe só ID da conta,
+apelido, código e nome do banco, em ordem alfabética de apelido para a escolha do cliente.
+
 ### Arquivos
 
 - `registry/banks.py` lê `registry/data/bancos.csv` (colunas `codigo,nome,fonte`; participantes do STR com número-código, dados abertos do BCB, ODbL, acessado em 27/11/2026) uma vez. O nome do banco vem sempre do arquivo.
@@ -301,3 +307,21 @@ Na indicação, `repository.lock_client` usa `FOR UPDATE` na linha do cliente, c
 Os corpos 404 são idênticos para inexistente, outra carteira e outro escritório. O chefe do mesmo escritório sem atribuição recebe 403 antes da validação da classificação (P-09). A rota `GET /clients/{client_id}` conserva o contrato da CAD-07; a tela pode chamar a rota específica para mostrar a transitória.
 
 Mensagens 422: classificação ausente ou vazia → `Informe a classificação da conta transitória.`; classificação `X` ausente ou sem plano → `A conta X não existe no plano de contas deste cliente.`; grupo `X` → `A conta X é um grupo. Escolha uma conta analítica.`
+
+## Contas das regras e leituras internas (CLA-01)
+
+`list_ledger_accounts` e `partner_names` leem o plano atual e os sócios ativos para
+chamadores que já autorizaram o cliente. A sessão mantém o escopo do escritório.
+
+`lock_client(db, firm_id, client_id)` trava a linha do cliente até o fim da transação de
+quem chama. A `classification` usa antes de gravar sugestões e aprendizado, para que dois
+escritores do mesmo cliente rodem um depois do outro. Ids malformados não travam nada.
+Outros módulos usam esta função, nunca `registry/repository.py` (I-7).
+
+`set_rule_account` grava um código de conta analítica por cliente e tipo de regra.
+`get_rule_accounts` retorna os códigos que continuam analíticos no plano atual. Um
+código ausente fica fora da resposta enquanto não estiver em um plano atual.
+
+Para configurar pelo terminal, use
+`python -m lastro.registry.rule_accounts --escritorio-id <id> --cliente-id <id> --tipo imposto --conta 2102`.
+O comando usa `DATABASE_URL`, define o escritório da sessão e valida o cliente nesse escopo.
