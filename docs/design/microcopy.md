@@ -27,6 +27,7 @@ em português simples).
 | `emptyBankAccounts` | Este cliente ainda não tem contas bancárias cadastradas. |
 | `linkPanel` | Link do mês |
 | `period` | Competência do link |
+| `periodPlaceholder` | MM/AAAA |
 | `generateLink` | Gerar link do mês |
 | `invalidPeriod` | Escolha um mês válido. |
 | `expiresAt` | Vale até |
@@ -69,8 +70,12 @@ em português simples).
 | `signOut` | Sair |
 | `username` | Usuário |
 | `password` | Senha |
-| `signInDescription` | Chefe e contadores entram por aqui para cuidar dos extratos. |
-| `signInPromise` | Do extrato à planilha, com cada linha conferida. |
+| `signInDescription` | Chefe e contadores entram por aqui. O cliente final não precisa de login. |
+| `signInPromise` | Do extrato à planilha do Domínio, com cada linha conferida. |
+| `backToSite` | Voltar ao início |
+| `showPassword` | Mostrar senha |
+| `hidePassword` | Ocultar senha |
+| `accessHelp` | Ainda não tem acesso? Peça um convite ao chefe do escritório. |
 | `invitation` | Criar sua senha |
 | `notFound` | Página não encontrada. Confira o endereço ou volte ao início. |
 | `goToSignIn` | Ir para a entrada |

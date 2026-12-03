@@ -1,4 +1,4 @@
-import { useNavigate, useRouterState } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import type { ApiClient } from "../api/client";
 import { problemMessage } from "../api/problem";
@@ -12,6 +12,7 @@ export function SignIn({ apiClient }: { apiClient: ApiClient }) {
   const reason = typeof search.motivo === "string" ? search.motivo : "";
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -48,6 +49,9 @@ export function SignIn({ apiClient }: { apiClient: ApiClient }) {
       <section className="sign-in-panel">
         <div className="sign-in-content">
           <div className="page-head">
+            <Link className="sign-in-back" to="/">
+              {copy.general.backToSite}
+            </Link>
             <ThemeToggle />
           </div>
           <h1>{copy.general.signIn}</h1>
@@ -69,18 +73,38 @@ export function SignIn({ apiClient }: { apiClient: ApiClient }) {
             </div>
             <div className="field">
               <label htmlFor="sign-in-password">{copy.general.password}</label>
-              <input
-                id="sign-in-password"
-                type="password"
-                autoComplete="current-password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-              />
+              <div className="password-control">
+                <input
+                  id="sign-in-password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                />
+                <button
+                  type="button"
+                  className="password-toggle"
+                  aria-label={showPassword ? copy.general.hidePassword : copy.general.showPassword}
+                  aria-pressed={showPassword}
+                  onClick={() => setShowPassword((current) => !current)}
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path
+                      d="M2.5 12s3.5-5 9.5-5 9.5 5 9.5 5-3.5 5-9.5 5-9.5-5-9.5-5Z"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.7"
+                    />
+                    <circle cx="12" cy="12" r="2.5" fill="none" stroke="currentColor" strokeWidth="1.7" />
+                  </svg>
+                </button>
+              </div>
             </div>
             <button className="button button-primary" type="submit" disabled={busy}>
               {copy.general.signIn}
             </button>
           </form>
+          <p className="sign-in-help">{copy.general.accessHelp}</p>
         </div>
       </section>
     </main>

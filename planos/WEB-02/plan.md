@@ -22,6 +22,8 @@ Escrever os nove testes Python com os nomes da ficha e testes de componentes em 
 
 Rodar os nove comandos da ficha, testes WEB-01, `pnpm run lint`, `pnpm run test`, `pnpm run build`, `hx verify`, `hx feature verify WEB-02`, `hx check-clean` e `git diff --check`. Inspecionar visualmente entrada, carteira, cliente/link e componentes em desktop e 390 px, em claro e noturno. Registrar resultados reais em `progress/WEB-02.md` antes do PR.
 
+**Ajustes após a prova inicial.** A responsável pediu que a implementação fosse concluída e mostrada antes do PR. Dois testes c2 escritos antes do código consultavam o DOM antes de o RouterProvider montar a rota; passaram a aguardar o campo. O verificador legado de microcopy da WEB-01 confundia sintaxe TypeScript com texto da tela: a leitura por regex foi substituída pela AST de TSX, com um caso positivo de autocontrole. Esses ajustes de prova ficam explícitos no diff e na descrição do PR; não mudam os resultados esperados dos critérios.
+
 ## Limites
 
 WEB-04 liga o envio à API; WEB-05 liga a revisão à API. A WEB-02 entrega os componentes visuais dessas telas com dados de exemplo, conforme c5. Não introduzir biblioteca nova nem alterar contrato do backend.

@@ -181,7 +181,7 @@ export function ClientDetails({ apiClient, clientId, now }: ClientDetailsProps) 
                 value={period}
                 onChange={(event) => setPeriod(event.target.value)}
                 inputMode="numeric"
-                placeholder="MM/AAAA"
+                placeholder={copy.accountant.periodPlaceholder}
               />
             </div>
             <button className="button button-primary" type="submit" disabled={busy}>

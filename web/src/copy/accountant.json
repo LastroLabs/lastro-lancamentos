@@ -9,6 +9,7 @@
   "emptyBankAccounts": "Este cliente ainda não tem contas bancárias cadastradas.",
   "linkPanel": "Link do mês",
   "period": "Competência do link",
+  "periodPlaceholder": "MM/AAAA",
   "generateLink": "Gerar link do mês",
   "invalidPeriod": "Escolha um mês válido.",
   "expiresAt": "Vale até",

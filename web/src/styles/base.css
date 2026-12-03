@@ -407,33 +407,94 @@ p {
   min-height: 100vh;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  background: var(--navy);
+  background: #172130;
   color: #fff;
 }
 .sign-in-intro {
+  position: relative;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  padding: 48px max(28px, calc((100vw - 1440px) / 2 + 28px));
-  background: #0a1120;
+  padding: 56px max(56px, calc((100vw - 1440px) / 2 + 56px));
+  background: #0b1220;
+}
+.sign-in-intro::before {
+  content: "";
+  position: absolute;
+  width: 360px;
+  height: 380px;
+  right: -30px;
+  bottom: 0;
+  background: #142c50;
+  clip-path: polygon(0 100%, 0 38%, 20% 20%, 72% 20%, 72% 73%, 100% 73%, 100% 100%);
+}
+.sign-in-intro .brand,
+.sign-in-intro h2 {
+  position: relative;
+  z-index: 1;
 }
 .sign-in-intro h2 {
-  max-width: 16ch;
-  font-size: clamp(26px, 3vw, 40px);
+  max-width: 14ch;
+  margin-top: clamp(128px, 20vh, 200px);
+  font-size: clamp(28px, 2.5vw, 36px);
   font-weight: 800;
 }
 .sign-in-panel {
-  display: grid;
-  place-items: center;
-  padding: 32px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 112px 32px 48px;
 }
 .sign-in-content {
   width: min(100%, 400px);
+}
+.sign-in-content .page-head {
+  align-items: center;
+  margin-bottom: 34px;
+}
+.sign-in-back {
+  color: #9db9ec;
+  font-size: 13px;
+  text-decoration: none;
+}
+.sign-in-back::before {
+  content: "‹";
+  display: inline-block;
+  margin-right: 8px;
+  font-size: 22px;
+  font-weight: 500;
+  vertical-align: -2px;
+}
+.sign-in-back:hover {
+  text-decoration: underline;
 }
 .sign-in-content .field input {
   background: transparent;
   color: #fff;
   border-color: #71839d;
+}
+.password-control {
+  position: relative;
+}
+.sign-in-content .password-control input {
+  padding-right: 48px;
+}
+.password-toggle {
+  position: absolute;
+  right: 2px;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 8px;
+  border: 0;
+  background: transparent;
+  color: #b7c9e1;
+}
+.password-toggle svg {
+  width: 20px;
+  height: 20px;
 }
 .sign-in-content .field input:focus {
   border-color: var(--light);
@@ -444,8 +505,21 @@ p {
 .sign-in-content .muted {
   color: #b7c9e1;
 }
+.sign-in-help {
+  margin: 24px 0 0;
+  padding-top: 18px;
+  border-top: 1px solid #344259;
+  font-size: 13px;
+  color: #b7c9e1;
+}
 .sign-in-content :focus-visible {
   outline-color: #fff;
+}
+html[data-theme="dark"] .sign-in-panel {
+  background: #101926;
+}
+html[data-theme="dark"] .sign-in-intro {
+  background: #080e19;
 }
 @media (max-width: 980px) {
   .client-grid {
@@ -468,15 +542,26 @@ p {
   }
   .sign-in-intro {
     padding: 24px 16px;
-    min-height: 160px;
+    min-height: 250px;
+  }
+  .sign-in-intro::before {
+    width: 200px;
+    height: 180px;
+    right: -20px;
+  }
+  .sign-in-intro .brand {
+    font-size: 22px;
   }
   .sign-in-intro h2 {
     font-size: 24px;
-    margin: 20px 0 0;
+    margin: 46px 0 0;
   }
   .sign-in-panel {
-    padding: 32px 16px;
-    place-items: start center;
+    padding: 32px 16px 48px;
+  }
+  .sign-in-content .page-head {
+    flex-direction: row;
+    margin-bottom: 28px;
   }
   .review-row {
     grid-template-columns: 24px minmax(0, 1fr);

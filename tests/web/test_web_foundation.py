@@ -48,18 +48,6 @@ ROUTE_PATHS = (
 HEALTH_CASES = ("200", "503", "network")
 MICROCOPY_SECTIONS = ("chefe", "contador", "cliente", "geral")
 
-# Literal text in JSX: between tags (`>text<`, `>text{`, `}text<`), `{"text"}` and attributes.
-JSX_TEXT = re.compile(r"[>}]([^<>{}]*[A-Za-zÀ-ÿ][^<>{}]*)(?=[<{])")
-JSX_STRING_EXPRESSION = re.compile(r">\s*\{\s*[\"'`][^\"'`]*[A-Za-zÀ-ÿ]")
-TEXT_ATTRIBUTE = re.compile(
-    r"\b(?:aria-label|aria-description|title|alt|placeholder)\s*=\s*"
-    r"(?:\"[^\"]*[A-Za-zÀ-ÿ][^\"]*\"|\{\s*[\"'`][^\"'`]*[A-Za-zÀ-ÿ])"
-)
-NOT_TEXT = re.compile(
-    r"[=;()]|&&|\|\||\b(?:const|let|var|return|function|import|export|if|else|for|type)\b"
-)
-
-
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
@@ -158,15 +146,6 @@ def _copy_texts():
     for file in files:
         texts.extend(_flatten(_read_json(file)))
     return texts
-
-
-def _literal_texts(source):
-    """Literal screen texts found in one JSX source (between tags, in expressions, attributes)."""
-    found = [m.group(1).strip() for m in JSX_TEXT.finditer(source)]
-    found = [text for text in found if text and not NOT_TEXT.search(text)]
-    found += [m.group(0).strip() for m in JSX_STRING_EXPRESSION.finditer(source)]
-    found += [m.group(0).strip() for m in TEXT_ATTRIBUTE.finditer(source)]
-    return found
 
 
 # ---------------------------------------------------------------------------
@@ -335,7 +314,7 @@ def test_web01_pagina_inicial_mostra_saude_da_api(tmp_path):
 # ---------------------------------------------------------------------------
 
 
-def test_web01_textos_de_tela_centralizados_no_microcopy():
+def test_web01_textos_de_tela_centralizados_no_microcopy(tmp_path):
     assert (COPY_DIR / "index.ts").is_file(), "web/src/copy/index.ts does not exist"
     texts = _copy_texts()
     assert texts, "web/src/copy/ has no text"
@@ -367,11 +346,23 @@ def test_web01_textos_de_tela_centralizados_no_microcopy():
         for path in sorted((SRC / folder).rglob("*.tsx"))
     ]
     assert any((SRC / "pages").rglob("*.tsx")), "web/src/pages/ has no page yet"
+    _install()
+    sample = tmp_path / "literal-check.tsx"
+    sample.write_text(
+        '<><span>Texto fixo</span><span>{copy.general.brand}</span>'
+        '<input aria-label="Rótulo fixo" /></>',
+        encoding="utf-8",
+    )
+    sample_result = _run(["node", "scripts/check-copy.mjs", str(sample)])
+    _require_ok(sample_result, "TSX copy check self-test")
+    assert json.loads(sample_result.stdout)[str(sample)] == [
+        "Texto fixo",
+        "Rótulo fixo",
+    ]
+    result = _run(["node", "scripts/check-copy.mjs", *(str(path) for path in sources)])
+    _require_ok(result, "TSX copy check")
     offenders = {
-        str(path.relative_to(REPO_ROOT)): _literal_texts(
-            path.read_text(encoding="utf-8")
-        )
-        for path in sources
+        str(Path(path).relative_to(REPO_ROOT)): found
+        for path, found in json.loads(result.stdout).items()
     }
-    offenders = {path: found for path, found in offenders.items() if found}
     assert not offenders, f"Literal text in JSX (use web/src/copy/): {offenders}"

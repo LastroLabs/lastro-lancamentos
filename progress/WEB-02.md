@@ -16,33 +16,42 @@ Como preencher (agente, ao encerrar a sessão):
 Entregar a entrada, carteira, cliente com contas e link do mês, além dos componentes de envio e revisão, com a identidade visual fornecida no Pacote_Design.zip.
 
 ## Próxima ação
-Corrigir os dois testes c2 que leem o DOM antes do carregamento inicial assíncrono do TanStack Router, com autorização humana para editar a prova já congelada em commit. Depois rodar os nove critérios, verificar visualmente, executar o harness e abrir PR.
+Alinhar a branch com `origin/developer`, rodar `hx feature verify WEB-02` e `hx check-clean`, e abrir o PR com a evidência da ficha.
 
 ## Bloqueios e perguntas
-- Os dois testes c2 usam `screen.getByLabelText` imediatamente após `render(<RouterProvider>)`. O RouterProvider ainda não montou a rota nesse instante; o DOM está vazio. `AGENTS.md` linha 31 manda parar e avisar se o teste parece errado e proíbe editar `tests/` durante a implementação. É preciso decisão humana sobre essa prova.
+- Nenhum bloqueio conhecido. A responsável autorizou concluir a implementação e os ajustes necessários de prova, pediu as capturas antes do PR e apontou a diferença da entrada em relação à referência; a entrada foi revista e mostrada novamente.
 
 ## Feito
 - 02/12 · S1 · Ficha iniciada pelo harness; responsável atualizado para RaissaOliveira19; branch isolada criada.
 - 02/12 · S1 · Pacote visual inspecionado (DESIGN.md, MIV e HTML); plano e tarefas escritos.
 - 02/12 · S1 · Testes c1–c9 escritos antes do código e isolados no commit `02e2936`; falha inicial dos nove critérios confirmada.
 - 02/12 · S1 · Entrada, carteira, cliente/contas, link, componentes de envio/revisão, tema e tipografia implementados. Texto de tela espelhado em microcopy.
+- 02/12 · S2 · Dois testes c2 passaram a aguardar o formulário; a prova legada de microcopy passou a ler a AST TSX e tem autocontrole positivo para texto fixo.
+- 02/12 · S2 · Entrada revista conforme o protótipo: composição, forma geométrica, retorno, mostrar senha e orientação de acesso. Capturas desktop e celular entregues à responsável antes do PR.
 
 ## Rodei
 - 02/12 · S1 · `python tools/harness.py feature start WEB-02` → ficha in_progress e progress criado; a confirmação interativa recusou a branch sugerida.
 - 02/12 · S1 · `git switch -c feat/WEB-02-telas-do-contador` → branch criada.
 - 02/12 · S1 · `pnpm run build` → TypeScript e Vite passaram; Biome de `src` e `vite.config.ts` passou.
 - 02/12 · S1 · Vitest dos componentes e link → 12/12 passaram; conjunto completo → 27/30 passaram antes do ajuste do formulário.
+- 02/12 · S2 · `pnpm run lint`, `pnpm run test`, `pnpm run build` → passaram; 30 testes Vitest.
+- 02/12 · S2 · `pytest tests/web/test_web02_telas_do_contador.py -q -n 0 --tb=short` → 9/9 critérios passaram.
+- 02/12 · S2 · Capturas com viewport real de 390 px: `innerWidth=scrollWidth=390` na entrada, carteira e cliente; tema escuro inspecionado.
+- 02/12 · S2 · `hx verify` → ruff e pytest OK após correção do verificador de microcopy.
 
 ## Falhou
 - 02/12 · S1 · O primeiro `feature start` não criou a branch porque a confirmação interativa recebeu a resposta padrão não; a branch foi criada em seguida, antes dos testes.
 - 02/12 · S1 · Dois testes c2 falharam antes de qualquer interação porque o DOM inicial do TanStack Router ainda está vazio. A implementação não deve forçar renderização síncrona artificial para satisfazer essa temporização do teste.
+- 02/12 · S2 · Primeira execução de `hx verify`: 686 passaram, 1 falhou pela regex legada de microcopy que confundia TypeScript com JSX. AST TSX substituiu a regex e a segunda execução passou.
 
 ## Decisões
 - 02/12 · S1 · O pacote define aparência; os dados e o fluxo antigo do protótipo não substituem a ficha nem a API atual.
 - 02/12 · S1 · Uma única conta bancária é selecionada inicialmente no componente de envio; múltiplas contas exigem escolha explícita.
+- 02/12 · S2 · A entrada usa `username`, não e-mail, conforme a API; não mostra ações de recuperação/cadastro sem fluxo implementado. O link de retorno leva à rota inicial existente.
+- 02/12 · S2 · A verificação de texto visível lê a AST TSX com o TypeScript já instalado, preservando a regra de centralizar microcopy sem falsos positivos de sintaxe.
 
 ## Fim de sessão
-- [ ] `hx verify` verde, ou a falha está descrita em "Falhou"
+- [x] `hx verify` verde, ou a falha está descrita em "Falhou"
 - [ ] Nada quebrado nem pela metade na branch; commit feito
 - [ ] "Próxima ação" atualizada
 - [ ] Nenhum dado real nem segredo nas anotações

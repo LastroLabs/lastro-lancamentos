@@ -71,7 +71,7 @@ describe("WEB-02 accountant flow", () => {
       if (path === "/api/v1/clients") return Response.json([CLIENT]);
       throw new Error(`Unexpected request: ${request.method} ${path}`);
     });
-    fireEvent.change(screen.getByLabelText("Usuário"), { target: { value: "contador_a" } });
+    fireEvent.change(await screen.findByLabelText("Usuário"), { target: { value: "contador_a" } });
     fireEvent.change(screen.getByLabelText("Senha"), { target: { value: "senha-sintetica" } });
     fireEvent.click(screen.getByRole("button", { name: "Entrar" }));
     expect(await screen.findByText(CLIENT.name)).toBeTruthy();
@@ -86,7 +86,7 @@ describe("WEB-02 accountant flow", () => {
 
   test("c2 rejected login stays on the form and shows the API detail", async () => {
     const router = open("/entrar", async () => problem(401, "Usuário ou senha incorretos."));
-    fireEvent.change(screen.getByLabelText("Usuário"), { target: { value: "contador_a" } });
+    fireEvent.change(await screen.findByLabelText("Usuário"), { target: { value: "contador_a" } });
     fireEvent.change(screen.getByLabelText("Senha"), { target: { value: "errada" } });
     fireEvent.click(screen.getByRole("button", { name: "Entrar" }));
     expect(await screen.findByRole("alert")).toHaveProperty("textContent", "Usuário ou senha incorretos.");
