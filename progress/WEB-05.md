@@ -7,7 +7,7 @@
 Entregar ao contador a revisão mensal pelo navegador, com quadro da REV-01 e reclassificação da INT-01.
 
 ## Próxima ação
-Rodar a verificação completa no clone comum, enviar os ajustes ao PR #146 e pedir a reavaliação dos pontos da rubrica.
+Aguardar a reavaliação do PR #146 pela Julia; os ajustes pedidos estão publicados e a verificação completa passou.
 
 ## Bloqueios e perguntas
 - Nenhum bloqueio de contrato; o PR #142 foi integrado à `developer`.
@@ -30,6 +30,7 @@ Rodar a verificação completa no clone comum, enviar os ajustes ao PR #146 e pe
 - 03/12 · S1 · `pnpm run gerar:api` → schema e OpenAPI estáveis; sem diff. `hx check-clean` → 0 achados, com verificação de nomes pulada por falta da variável privada.
 - 03/12 · S2 · Três execuções dos cinco critérios WEB-05 em paralelo pelo pytest-xdist → 5/5 em cada. O `tests/conftest.py` agrupa todos os testes web no mesmo processo, então não houve instalação concorrente nesse grupo.
 - 03/12 · S2 · Novo teste c1 de contagem/seleção falhou antes do ajuste da interface; depois, `pnpm run lint`, `pnpm run test` (72 testes) e `pnpm run build` → OK.
+- 03/12 · S2 · `hx feature verify WEB-05` → c1–c5 OK; `hx check-clean` → 0 achados (lista privada de nomes não definida); `hx verify` no clone Git comum após os ajustes → ruff e pytest OK.
 
 ## Falhou
 - 03/12 · S1 · `hx verify` no worktree: dois testes WEB-01 dependem de `git ls-files` dentro do contêiner; o `.git` do worktree aponta para um caminho Windows fora do volume. O mesmo comando passou no clone comum.
