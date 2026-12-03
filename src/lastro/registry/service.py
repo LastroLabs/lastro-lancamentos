@@ -48,9 +48,11 @@ from lastro.registry.contracts import (
     DuplicateNicknameError,
     InvalidBankAccountDataError,
     InvalidClientDataError,
+    InvalidTransitoryAccountError,
     LedgerAccountSummary,
     ManagerOnlyError,
     PartnerSummary,
+    TransitoryAccountSummary,
 )
 
 __all__ = [
@@ -59,6 +61,7 @@ __all__ = [
     "add_bank_account",
     "client_exists",
     "get_client",
+    "get_transitory_account",
     "list_bank_accounts",
     "list_chart_of_accounts",
     "list_clients",
@@ -67,6 +70,7 @@ __all__ = [
     "read_chart_of_accounts",
     "register_client",
     "register_partner",
+    "set_transitory_account",
     "update_bank_account",
     "validate_cnpj",
 ]
@@ -628,6 +632,65 @@ async def list_chart_of_accounts(
         )
         for row in rows
     ]
+
+
+def _transitory_summary(row: repository.LedgerAccountRow) -> TransitoryAccountSummary:
+    return TransitoryAccountSummary(
+        account_id=str(row.account_id), classification=row.classification, name=row.name
+    )
+
+
+async def get_transitory_account(
+    db: AsyncSession,
+    membership: Membership,
+    client_id: str,
+    find_responsibles: FindResponsibles,
+) -> TransitoryAccountSummary | None:
+    """Show the client's configured transitory account after checking portfolio access."""
+    firm_id, parsed_client = await _own_client(
+        db, membership, client_id, find_responsibles
+    )
+    row = await repository.find_transitory_account(db, firm_id, parsed_client)
+    return None if row is None else _transitory_summary(row)
+
+
+async def set_transitory_account(
+    db: AsyncSession,
+    membership: Membership,
+    client_id: str,
+    find_responsibles: FindResponsibles,
+    classification: str | None,
+) -> TransitoryAccountSummary:
+    """Choose an analytic account of the current chart; leave the previous one on refusal."""
+    firm_id, parsed_client = await _own_client(
+        db, membership, client_id, find_responsibles
+    )
+    if not classification:
+        raise InvalidTransitoryAccountError(
+            "Informe a classificação da conta transitória."
+        )
+    try:
+        await repository.lock_client(db, firm_id, parsed_client)
+        config = await repository.get_client_chart_config(db, firm_id, parsed_client)
+        row = await repository.find_chart_account_by_classification(
+            db, firm_id, parsed_client, config.current_chart_id, classification
+        )
+        if row is None:
+            raise InvalidTransitoryAccountError(
+                f"A conta {classification} não existe no plano de contas deste cliente."
+            )
+        if row.kind != "A":
+            raise InvalidTransitoryAccountError(
+                f"A conta {classification} é um grupo. Escolha uma conta analítica."
+            )
+        await repository.set_transitory_account_id(
+            db, firm_id, parsed_client, row.account_id
+        )
+        await db.commit()
+    except BaseException:
+        await db.rollback()
+        raise
+    return _transitory_summary(row)
 
 
 async def _persist_chart(

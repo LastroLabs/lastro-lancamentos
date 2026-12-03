@@ -38,6 +38,9 @@ htmlcov/
 *.egg-info/
 build/
 
+# Cache de respostas da IA (IA-05, LASTRO_LLM_CACHE_DIR)
+.cache/
+
 # Logs
 *.log
 npm-debug.log*

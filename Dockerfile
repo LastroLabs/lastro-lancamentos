@@ -67,6 +67,10 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 
 RUN useradd --system --no-create-home --uid 10001 lastro
 
+# Plan IA-05, D9: the AI answer cache. /app is not owned by `lastro`; this folder is, and the
+# `llm-cache` volume mounted on it copies its owner the first time.
+RUN mkdir -p /app/.cache/llm && chown lastro:lastro /app/.cache/llm
+
 COPY src/ ./src/
 COPY alembic.ini ./
 COPY migrations/ ./migrations/

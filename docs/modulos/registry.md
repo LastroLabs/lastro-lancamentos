@@ -280,3 +280,24 @@ Contratos (`lastro.registry.contracts`, versão 0, sem id do escritório):
 4. **Troca do plano atual e remapeamento no mesmo `UPDATE`.** `plano_atual_id` passa ao plano novo e cada conta de configuração (`conta_transitoria_id`, `conta_entrada_socio_id`, `conta_saida_socio_id`) é remapeada apenas para conta analítica (`tipo = 'A'`) com a mesma classificação no plano novo; se sumir ou virar grupo (`'S'`), fica `NULL` (pergunta 3, coerente com `CAD-06` c7). Em `UPDATE`s separados, a FK com `plano_atual_id` recusa.
 5. **Conta bancária.** `conta_bancaria.conta_contabil_id`, se preenchido, segue a mesma regra na mesma transação: remapeado apenas para conta analítica (`tipo = 'A'`) com a mesma classificação no plano novo, ou `NULL` caso contrário.
 6. **Resposta.** Contagem antes e agora, `errors` e `warnings`.
+
+## Conta transitória (CAD-06, versão 0)
+
+O responsável pelo cliente escolhe uma conta **analítica** (`tipo = 'A'`) pela classificação (`codigo`) no plano atual. O valor fica em `cliente.conta_transitoria_id`, que já é protegido pela FK composta da DB-02. Nova carga do plano preserva a escolha quando a classificação reaparece como analítica e a limpa quando desaparece ou vira grupo, conforme a CAD-05. Não há migração nem limpeza manual nesta ficha.
+
+### Serviço e repositório
+
+`get_transitory_account(db, membership, client_id, find_responsibles)` devolve `TransitoryAccountSummary(account_id, classification, name)` ou `None`. `set_transitory_account(db, membership, client_id, find_responsibles, classification)` devolve a mesma conta após gravá-la. Ambos verificam o acesso por `_own_client` antes de ler o plano ou validar a classificação. A API passa `access.service.responsible_member_ids`; o `registry` não importa `access` nem lê `atribuicao`.
+
+Na indicação, `repository.lock_client` usa `FOR UPDATE` na linha do cliente, como a carga da CAD-05. Só então o serviço lê `plano_atual_id` e busca `conta_contabil` pela tupla `(escritorio_id, cliente_id, plano_id, codigo)`. Grupo é recusado. A atualização muda somente `conta_transitoria_id` e faz commit. Qualquer recusa faz rollback, sem alterar a escolha anterior. A leitura junta `cliente` e `conta_contabil` pelo escritório, cliente, plano atual e conta configurada; uma conta de outro cliente ou versão nunca aparece.
+
+### Rotas (`/api/v1`)
+
+| Rota | Sucesso | Recusas |
+|---|---|---|
+| `GET /clients/{client_id}/transitory-account` | 200, `{"account": {"id", "classification", "name"} \| null}` | 401 sessão; 403 chefe sem atribuição; 404 cliente inexistente, id malformado, outra carteira ou escritório |
+| `PUT /clients/{client_id}/transitory-account`, corpo `{"classification": "9999"}` | 200, `{"id", "classification", "name"}` | 401, 403 e 404 como acima; 422 em RFC 9457 com a mensagem abaixo |
+
+Os corpos 404 são idênticos para inexistente, outra carteira e outro escritório. O chefe do mesmo escritório sem atribuição recebe 403 antes da validação da classificação (P-09). A rota `GET /clients/{client_id}` conserva o contrato da CAD-07; a tela pode chamar a rota específica para mostrar a transitória.
+
+Mensagens 422: classificação ausente ou vazia → `Informe a classificação da conta transitória.`; classificação `X` ausente ou sem plano → `A conta X não existe no plano de contas deste cliente.`; grupo `X` → `A conta X é um grupo. Escolha uma conta analítica.`
