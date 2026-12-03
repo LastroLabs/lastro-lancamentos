@@ -26,6 +26,25 @@ suas próprias fichas; os componentes visuais de envio e revisão não chamam a 
 quem decide o acesso é o servidor. "Voltar à carteira" volta à lista de origem (estado `voltar` do
 histórico) ou, com a página aberta pelo endereço, à área do papel.
 
+**Tela do cliente pelo link (WEB-04).** `/enviar/$token` (`pages/client/ClientUpload.tsx`) não usa
+sessão e só chama rotas `/api/v1/publico/{code}`. O fluxo é sequencial:
+
+1. Abre o link: `GET /api/v1/publico/{code}` (cliente, competência e validade).
+2. Só se o link abriu, busca as contas: `GET /api/v1/publico/{code}/bank-accounts`.
+3. O cliente escolhe a conta e envia o OFX: `POST /api/v1/publico/{code}/statements` (multipart
+   com `bank_account_id` e `file`).
+4. Mostra a confirmação do servidor e oferece enviar outro extrato.
+
+Um 404 em qualquer passo mostra a mensagem de link inválido do servidor e esconde o formulário.
+Outras recusas no envio mostram a mensagem como veio e mantêm a conta escolhida.
+
+**Por que não em paralelo:** na API, todo 404 dessas rotas conta como tentativa recusada no
+limitador por IP (ver "Limite de tentativas" em `docs/modulos/access.md`; padrão de 20 em 15
+minutos). Abrir e listar em paralelo fazia um link inválido custar duas recusas, e atrás de um
+proxy o IP é de todos. Além disso, a tela só mostrava o 404 da abertura depois que a lista de
+contas respondia; se ela demorasse, ficava presa em "Abrindo o link…". Os testes de c2 em
+`web/tests/web04_cliente.test.tsx` travam as duas coisas.
+
 **Armadilha de datas.** Data de calendário da API (`AAAA-MM-DD`) se formata com `formatDay`, por
 texto. `new Date("2026-10-01")` é meia-noite UTC e, no fuso de Brasília, vira 30/09.
 

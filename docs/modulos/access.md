@@ -109,10 +109,44 @@ Comente na #68 e avise jvsauma (ACE-02 e NUC-03).
   minúsculas (ACE-02); dois logins que só diferem na caixa travam os dois.
 - **Um vínculo ativo por usuário** no MVP (D10, `DECISIONS.md` seção 7). Quem trabalha em dois escritórios usa um usuário em cada; com dois vínculos, a entrada dá o 409 acima.
 - **Prazo da sessão (plan, D9):** cai depois de 2 h sem uso (`SESSION_IDLE_TIMEOUT`) e nunca passa de 12 h desde a entrada (`SESSION_MAX_DURATION`). O token não muda: cada pedido aceito só empurra `sessao.expira_em` no banco. Por isso `identify` grava e faz commit, e toda rota protegida custa um `UPDATE` em `sessao`. O cookie vale 12 h no navegador; quem decide se a sessão ainda vale é o servidor.
+- **Pedidos simultâneos da mesma sessão (ACE-06).** Ver "Serialização por token em `find_session`"
+  abaixo. Não tire a trava do começo de `find_session`.
 - **RLS (NUC-03).** A entrada procura o usuário antes de saber o escritório, por
   `buscar_usuario_por_login`. A aplicação não lê `usuario.credencial_hash` direto: um
   `SELECT *` em `usuario` falha para `lastro_app`. Leia só as colunas de que precisa.
 - **Sem log de credencial.** Nada deste módulo registra senha, hash ou token.
+
+## Serialização por token em `find_session` (ACE-06)
+
+Detalhes em `progress/ACE-06.md` (causa, medições e decisões).
+
+**Problema.** `repository.find_session` lê a sessão em dois passos: `buscar_sessao_por_hash`
+devolve escritório, membro, `expira_em` e `encerrada_em`; depois de `use_firm`, a linha é relida
+sob RLS por membro e por essas mesmas datas, porque a função não devolve o `id` da sessão. Como
+`identify` renova `expira_em` a cada pedido aceito e o banco roda em READ COMMITTED (cada comando
+vê os commits mais recentes), outro pedido da mesma sessão podia renovar e fazer commit entre os
+dois passos. A releitura não achava a linha, `find_session` devolvia `None` e a API respondia
+401 "Sua sessão terminou. Entre de novo." e apagava o cookie de uma sessão válida.
+
+**Solução.** A primeira coisa que `find_session` faz é
+`SELECT pg_advisory_xact_lock(hashtextextended(:token_hash, 0))`: uma trava consultiva de
+transação com chave no hash do token. As validações da mesma sessão esperam em fila até o
+commit da renovação (ou até o fim da transação, se o pedido for recusado). Sessões diferentes têm
+chaves diferentes e não esperam umas pelas outras. Sem migração; rotas, cookie, prazos e a busca
+pelo hash só pela função ficam iguais.
+
+**Alternativas rejeitadas:**
+- **Buscar a linha por `hash_token`:** um `WHERE hash_token` direto é reprovado pelo teste da
+  NUC-03 c7 (o hash só é procurado pela função).
+- **Renovar menos vezes:** só estreita a janela; a corrida volta sempre que a renovação acontece.
+- **`SELECT ... FOR UPDATE`:** a linha só fica visível depois que o escritório é conhecido, então a
+  trava tem de vir antes da primeira leitura, com chave no token.
+
+**Fora de escopo:** a versão sem trava seria `buscar_sessao_por_hash` devolver também o `id` da
+sessão, para a releitura ser pela chave. Isso exige migração nova e mudança no c6 da NUC-03, e
+ainda não tem ficha.
+
+**Testes:** `tests/access/test_sessao_concorrente.py` (c1–c4 da ACE-06).
 
 ## Tabelas da DB-03: competência e link do cliente
 
