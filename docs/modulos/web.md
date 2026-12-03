@@ -1,4 +1,4 @@
-# Módulo `web`: front-end SPA (WEB-01, WEB-02, WEB-04 e ORQ-TELAS)
+# Módulo `web`: front-end SPA
 
 React 19 + TypeScript strict + Vite, em `web/`. Gerenciador de pacotes: pnpm (lockfile versionado).
 Tudo roda no contêiner `dev`; não é preciso instalar Node na máquina.
@@ -7,7 +7,7 @@ Tudo roda no contêiner `dev`; não é preciso instalar Node na máquina.
 
 | Pasta | Conteúdo |
 |---|---|
-| `web/src/api/` | `client.ts` (cliente `openapi-fetch`), `session.ts` (quem entrou), `problem.ts` (mensagem de recusa) e `schema.d.ts` (gerado; não edite) |
+| `web/src/api/` | `client.ts` (cliente `openapi-fetch`), `session.ts` (quem entrou), `problem.ts` (mensagem de recusa), `review.ts` (quadro da revisão) e `schema.d.ts` (gerado; não edite) |
 | `web/src/copy/` | todo texto de tela, em JSON: `general`, `manager`, `accountant`, `client`, `chart`; `index.ts` os reúne |
 | `web/src/pages/` | `SignIn`, `Invitation`, `NotFound`, `Home`, `PortfolioPage` (carteira do chefe e do contador); por papel: `manager/`, `accountant/`, `client/` |
 | `web/src/components/` | navegação, tema, diálogos, clientes e equipe do chefe, plano de contas, envio e revisão |
@@ -17,11 +17,12 @@ Tudo roda no contêiner `dev`; não é preciso instalar Node na máquina.
 | `web/tests/` | testes de componente (Vitest + Testing Library) |
 
 Rotas: `/`, `/entrar`, `/convite/$token`, `/chefe`, `/chefe/equipe`, `/contador`,
-`/contador/clientes/$clientId`, `/enviar/$token`; o resto cai em `NotFound`.
-Entrada, áreas do chefe e do contador e página do cliente usam a sessão da API;
+`/contador/clientes/$clientId`, `/contador/clientes/$clientId/revisao/$period`,
+`/enviar/$token`; o resto cai em `NotFound`.
+Entrada, áreas do chefe e do contador, página do cliente e revisão mensal usam a sessão da API;
 `/convite/$token` e `/enviar/$token` não usam. `UploadForm`, `UploadResult` e `ReviewBoard` só
-recebem props e não chamam a API: o envio é feito pela tela do link (abaixo), e o quadro de
-revisão ainda não aparece em nenhuma rota.
+recebem props e não chamam a API: o envio é feito pela tela do link e a revisão pela página da
+revisão mensal (ver abaixo).
 
 **Chefe com clientes próprios.** O chefe tem três abas: "Clientes do escritório" (`/chefe`),
 "Seus clientes" (`/contador`) e "Equipe" (`/chefe/equipe`). A API devolve ao chefe todos os
@@ -61,6 +62,18 @@ se houver contas, `GET .../transitory-account`, nessa ordem. Envia o TXT (`POST`
 (`ChartTable.tsx`) calcula o recuo por `parent_classification`. A conta transitória (`PUT`) só
 oferece analíticas. Ocultar descarta o estado. Recusas aparecem como vieram da API; se a releitura
 depois de uma carga aceita falhar, o resultado da carga fica e a lista antiga sai.
+
+**Revisão mensal (WEB-05).** A ficha do cliente abre
+`/contador/clientes/$clientId/revisao/$period`, com competência `AAAA-MM` no caminho. A página
+converte para `MM/AAAA` ao pedir `GET /api/v1/clients/{id}/review` e mostra os três grupos,
+progresso, avisos e os extratos do mês. Cada saldo é identificado como informado pelo banco;
+a interface não afirma que o extrato foi conferido. Em Prontas, o filtro por origem limita os
+itens visíveis e o lote `POST /review/accept` envia somente os IDs selecionados que continuam
+visíveis. A caixa de seleção aparece apenas em Prontas; os títulos dos grupos usam o `count`
+enviado pela API. Por linha, `POST /transactions/{id}/review` aceita, troca para uma conta analítica
+oferecida pelo próprio quadro ou deixa pendente. Cada extrato oferece `POST /statements/{id}/classify`
+para classificar de novo. Toda ação recarrega o quadro. O tratamento das recusas da API usa o
+`detail` quando apropriado; a falha de conexão tem mensagem própria.
 
 **Tela do cliente pelo link (WEB-04).** `/enviar/$token` (`pages/client/ClientUpload.tsx`) não usa
 sessão e só chama rotas `/api/v1/publico/{code}`. O fluxo é sequencial:

@@ -2,13 +2,20 @@
   "id": "WEB-05",
   "titulo": "Tela da revisão: quadro em grupos, aceitar selecionadas, trocar a conta, deixar pendente e classificar de novo",
   "modulo": "web",
-  "requisitos": ["RF-REV-01", "RF-REV-02", "RF-CLA-06", "RF-AVI-02"],
+  "requisitos": [
+    "RF-REV-01",
+    "RF-REV-02",
+    "RF-CLA-06",
+    "RF-AVI-02"
+  ],
   "prioridade": "must",
   "onda": 3,
   "essencial": false,
-  "estado": "not_started",
-  "responsavel": "arthurlleite",
-  "depende_de": ["WEB-01"],
+  "estado": "passing",
+  "responsavel": "RaissaOliveira19",
+  "depende_de": [
+    "WEB-01"
+  ],
   "bloqueada_por": null,
   "tipo_verificacao": "comando",
   "criterios": [
@@ -54,11 +61,56 @@
     }
   ],
   "verificacao": [
-    { "criterio": "c1", "comando": "pytest tests/web/test_web05_tela_da_revisao.py::test_web05_quadro_com_grupos_progresso_e_avisos -q" },
-    { "criterio": "c2", "comando": "pytest tests/web/test_web05_tela_da_revisao.py::test_web05_aceitar_selecionadas_em_lote -q" },
-    { "criterio": "c3", "comando": "pytest tests/web/test_web05_tela_da_revisao.py::test_web05_trocar_so_analiticas_e_pendente -q" },
-    { "criterio": "c4", "comando": "pytest tests/web/test_web05_tela_da_revisao.py::test_web05_classificar_de_novo -q" },
-    { "criterio": "c5", "comando": "pytest tests/web/test_web05_tela_da_revisao.py::test_web05_erros_em_portugues -q" }
+    {
+      "criterio": "c1",
+      "comando": "pytest tests/web/test_web05_tela_da_revisao.py::test_web05_quadro_com_grupos_progresso_e_avisos -q"
+    },
+    {
+      "criterio": "c2",
+      "comando": "pytest tests/web/test_web05_tela_da_revisao.py::test_web05_aceitar_selecionadas_em_lote -q"
+    },
+    {
+      "criterio": "c3",
+      "comando": "pytest tests/web/test_web05_tela_da_revisao.py::test_web05_trocar_so_analiticas_e_pendente -q"
+    },
+    {
+      "criterio": "c4",
+      "comando": "pytest tests/web/test_web05_tela_da_revisao.py::test_web05_classificar_de_novo -q"
+    },
+    {
+      "criterio": "c5",
+      "comando": "pytest tests/web/test_web05_tela_da_revisao.py::test_web05_erros_em_portugues -q"
+    }
   ],
-  "evidencia": null
+  "evidencia": {
+    "verificado_em": "2026-12-03T13:20:57Z",
+    "commit": "66f07d07690f",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/web/test_web05_tela_da_revisao.py::test_web05_quadro_com_grupos_progresso_e_avisos -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/web/test_web05_tela_da_revisao.py::test_web05_aceitar_selecionadas_em_lote -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/web/test_web05_tela_da_revisao.py::test_web05_trocar_so_analiticas_e_pendente -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/web/test_web05_tela_da_revisao.py::test_web05_classificar_de_novo -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c5",
+        "comando": "pytest tests/web/test_web05_tela_da_revisao.py::test_web05_erros_em_portugues -q",
+        "resultado": "ok"
+      }
+    ]
+  }
 }

@@ -22,3 +22,16 @@ Uma linha por passo do ciclo: quem, o quê, resultado.
 - 03/12/2026 · revisor · onda 3: DEVOLVIDA (volta 1): 2 falhas de comportamento; 173 testes passando e 2 falhando. Devolvida ao desenvolvedor.
 - 03/12/2026 · revisor · onda 3: APROVADA na volta 2. 175 testes passando em 11 arquivos (35 novos), `pytest tests/web` 20 passed, `hx check-clean` 0 achados (nomes pulados).
 - 03/12/2026 · desenvolvedor · onda 4: foco depois do erro no convite, anel de foco do diálogo, texto do contador sem clientes e `web.md`. 175 testes passando, build ok.
+- 03/12/2026 · orquestrador · merge de `origin/developer` (WEB-05): 1 conflito em `docs/modulos/web.md`, resolvido. Depois: lint com 3 avisos antigos, 184 testes passando, build ok, `hx check-clean` 0 achados. `hx verify` fica para o CI, a pedido do usuário.
+
+## Resumo final
+
+**Entrou:** `/chefe` (cadastrar clientes, atribuir e trocar responsável), `/chefe/equipe` (equipe e
+convite de contador), `/convite/$token` (criar senha) e o painel "Plano de contas" em
+`/contador/clientes/$clientId` (com a conta transitória).
+
+**Ficou de fora, e por quê:** o que a seção 5 dos guardrails já excluía (edição e exclusão de
+cliente, inativar contador, lote, histórico, situação do mês, recuperar senha, mudanças no back) e
+o que está em `pendencias.md`, sobretudo o limite de tentativas no aceite do convite (back), a
+máscara de CNPJ na página do cliente (conflito com outra branch) e a conferência com leitor de
+tela e com a API real.

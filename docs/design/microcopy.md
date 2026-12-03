@@ -133,6 +133,28 @@ em português simples).
 | `stateAccepted` | Aceita |
 | `stateChanged` | Trocada |
 | `statePending` | Pendente |
+| `reviewMonth` | Revisar o mês |
+| `backToClient` | Voltar ao cliente |
+| `loadingReview` | Abrindo a revisão do mês… |
+| `noStatements` | Ainda não há extrato para este mês. |
+| `transactions` | movimentações |
+| `bankClosingBalance` | saldo final segundo o banco |
+| `notReported` | não informado |
+| `aiEnabled` | IA ligada |
+| `aiDisabled` | IA desligada |
+| `aiNotReported` | IA não informada |
+| `classificationWaiting` | Classificação em andamento |
+| `classificationComplete` | Classificação concluída |
+| `classificationFailed` | Classificação não concluída |
+| `classifyAgain` | Classificar de novo |
+| `classificationDone` | Classificação refeita: {ia} pela IA, {none} sem sugestão. |
+| `filterBySource` | Filtrar por origem |
+| `allSources` | Todas as origens |
+| `selectVisible` | Selecionar visíveis |
+| `clearSelection` | Limpar seleção |
+| `acceptOne` | Aceitar |
+| `confirmChange` | Confirmar troca |
+| `cancel` | Cancelar |
 
 ### Plano de contas
 
