@@ -8,8 +8,8 @@
   "prioridade": "must",
   "onda": 4,
   "essencial": false,
-  "estado": "not_started",
-  "responsavel": "arthurlleite",
+  "estado": "in_progress",
+  "responsavel": "marrathomaz",
   "depende_de": [
     "IA-01",
     "IA-02"
