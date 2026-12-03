@@ -8,7 +8,7 @@
   "prioridade": "must",
   "onda": 4,
   "essencial": false,
-  "estado": "in_progress",
+  "estado": "passing",
   "responsavel": "marrathomaz",
   "depende_de": [
     "IA-01",
@@ -92,5 +92,40 @@
       "comando": "pytest tests/ai/test_anonimizar_contato.py::test_requisicao_a_ia_sem_contato_nem_chave -q"
     }
   ],
-  "evidencia": null
+  "evidencia": {
+    "verificado_em": "2026-12-03T14:56:43Z",
+    "commit": "1912c789ac62",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/ai/test_anonimizar_contato.py::test_telefone_vira_marcador -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/ai/test_anonimizar_contato.py::test_email_vira_marcador_sem_pseudonimo -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/ai/test_anonimizar_contato.py::test_chave_pix_aleatoria_vira_marcador -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/ai/test_anonimizar_contato.py::test_chave_pix_documento_ou_contato_nunca_sai_em_claro -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c5",
+        "comando": "pytest tests/ai/test_anonimizar_contato.py::test_valores_datas_e_codigos_preservados -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c6",
+        "comando": "pytest tests/ai/test_anonimizar_contato.py::test_requisicao_a_ia_sem_contato_nem_chave -q",
+        "resultado": "ok"
+      }
+    ]
+  }
 }
