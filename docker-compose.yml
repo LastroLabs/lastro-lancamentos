@@ -95,6 +95,10 @@ services:
       # published port does not exist; the port lives on the Docker host, reached from here
       # as host.docker.internal (mapped below on Linux; built in on Docker Desktop).
       TESTCONTAINERS_HOST_OVERRIDE: host.docker.internal
+      # WEB-02 (F7): a Vite dev server started here proxies /api to the API by its service
+      # name; `localhost` would be this container. On the host, vite.config.ts falls back to
+      # http://localhost:8000. Dev server only: never a VITE_ variable, never in the bundle.
+      LASTRO_API_PROXY: ${LASTRO_API_PROXY:-http://api:8000}
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
