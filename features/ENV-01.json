@@ -12,7 +12,7 @@
   "prioridade": "must",
   "onda": 3,
   "essencial": false,
-  "estado": "in_progress",
+  "estado": "passing",
   "responsavel": "camposs04",
   "depende_de": [
     "HAR-03",
@@ -180,5 +180,75 @@
       "comando": "pytest tests/uploads/test_uploads_public_link.py::test_env02_recusas_com_status_certo -q"
     }
   ],
-  "evidencia": null
+  "evidencia": {
+    "verificado_em": "2026-12-03T03:44:01Z",
+    "commit": "74a974504010",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/uploads/test_uploads_receive.py::test_env01_extrato_aceito_gravado_numa_transacao -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/uploads/test_uploads_receive.py::test_env01_saldo_so_informativo_limitacao_da_demo_ate_val01 -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/uploads/test_uploads_receive.py::test_env01_mesmo_arquivo_nao_duplica -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/uploads/test_uploads_receive.py::test_env01_um_extrato_por_conta_e_mes -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c5",
+        "comando": "pytest tests/uploads/test_uploads_receive.py::test_env01_banco_do_arquivo_igual_ao_da_conta -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c6",
+        "comando": "pytest tests/uploads/test_uploads_receive.py::test_env01_movimentacoes_do_mes_da_competencia -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c7",
+        "comando": "pytest tests/uploads/test_uploads_receive.py::test_env01_ilegivel_grande_ou_outra_conta_nao_grava -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c8",
+        "comando": "pytest tests/uploads/test_uploads_receive.py::test_env01_listagens_para_revisao_e_integracao -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c9",
+        "comando": "pytest tests/uploads/test_uploads_public_link.py::test_env02_contas_do_mes_sem_dado_sensivel -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c10",
+        "comando": "pytest tests/uploads/test_uploads_public_link.py::test_env02_envio_pelo_link_recebido -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c11",
+        "comando": "pytest tests/uploads/test_uploads_public_link.py::test_env02_arquivo_errado_e_nova_tentativa -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c12",
+        "comando": "pytest tests/uploads/test_uploads_public_link.py::test_env02_link_invalido_mesma_recusa -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c13",
+        "comando": "pytest tests/uploads/test_uploads_public_link.py::test_env02_recusas_com_status_certo -q",
+        "resultado": "ok"
+      }
+    ]
+  }
 }

@@ -10,7 +10,7 @@ never imports `access` (plan CAD-03, D3; plan CAD-07, D1; plan CAD-05, D5). Acce
 
 import unicodedata
 from collections.abc import Awaitable, Callable, Sequence
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Literal, cast
 from uuid import UUID
@@ -60,10 +60,12 @@ __all__ = [
     "MAX_CHART_BYTES",
     "add_bank_account",
     "client_exists",
+    "find_client_bank_account",
     "get_client",
     "get_transitory_account",
     "list_bank_accounts",
     "list_chart_of_accounts",
+    "list_client_bank_accounts",
     "list_clients",
     "list_partners",
     "load_chart_of_accounts",
@@ -464,6 +466,35 @@ async def list_bank_accounts(
     )
     rows = await repository.list_bank_accounts(db, firm_id, parsed_client)
     return [_account_summary(row) for row in rows]
+
+
+async def find_client_bank_account(
+    db: AsyncSession, firm_id: str, client_id: str, account_id: str
+) -> BankAccountSummary | None:
+    """Find one bank account of the client in the authorized link scope."""
+    try:
+        firm, client, account = UUID(firm_id), UUID(client_id), UUID(account_id)
+    except ValueError:
+        return None
+    row = await repository.find_bank_account(db, firm, client, account)
+    return None if row is None else _account_summary(row)
+
+
+async def list_client_bank_accounts(
+    db: AsyncSession, firm_id: str, client_id: str, month: date
+) -> list[BankAccountSummary]:
+    """List client accounts in use in the link's month, in creation order."""
+    try:
+        firm, client = UUID(firm_id), UUID(client_id)
+    except ValueError:
+        return []
+    rows = await repository.list_bank_accounts(db, firm, client)
+    return [
+        _account_summary(row)
+        for row in rows
+        if (row.first_month is None or row.first_month <= month)
+        and (row.last_month is None or month <= row.last_month)
+    ]
 
 
 async def update_bank_account(

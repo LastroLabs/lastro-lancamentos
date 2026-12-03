@@ -274,6 +274,12 @@ pode invalidá-lo. O cliente final abre o link sem login.
 | `DELETE /api/v1/clients/{id}/links/{link_id}` | Invalida o link agora | 204, também quando já estava invalidado ou vencido |
 | `GET /api/v1/publico/{code}` | Sem sessão: abre o link | 200 com `client_name`, `period` e `expires_at`; nunca CNPJ nem id |
 
+`resolve_client_link(db, code, now, client_name)` (ENV-01) aplica as mesmas checagens de
+`open_client_link` e devolve `ClientLinkScope` com IDs de escritório, cliente, competência,
+mês e link apenas ao serviço no servidor. As rotas de contas e envio nunca aceitam esse
+escopo do corpo ou da query. Link inválido, vencido, revogado ou de cliente sem responsável
+ativo recebe o mesmo 404; o limitador da ACE-05 protege também as duas rotas novas.
+
 **Como funciona:**
 - **Código:** `secrets.token_urlsafe(32)`, 43 caracteres, só na resposta que o cria. O banco
   guarda o SHA-256 em `link_cliente.hash_token` (D1).

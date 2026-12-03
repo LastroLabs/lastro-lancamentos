@@ -23,6 +23,7 @@ from lastro.access.contracts import (
     AccountantAlreadyActiveError,
     AccountantNotFoundError,
     ClientAlreadyAssignedError,
+    ClientLinkScope,
     ClientWithoutAssignmentError,
     CreatedFirm,
     InvalidAccessDataError,
@@ -663,6 +664,42 @@ async def revoke_client_link(
         raise
 
 
+async def resolve_client_link(
+    db: AsyncSession, code: str, now: datetime, client_name: ClientName
+) -> ClientLinkScope:
+    """Resolve the authorized scope of a live client link for public routes."""
+    scope, _, _ = await _resolve_client_link(db, code, now, client_name)
+    return scope
+
+
+async def _resolve_client_link(
+    db: AsyncSession, code: str, now: datetime, client_name: ClientName
+) -> tuple[ClientLinkScope, str, datetime]:
+    """Check a link once and share its client name and expiry with the opening route."""
+    lookup = await repository.find_client_link(db, _hash_token(code))
+    if lookup is None or now > lookup.expires_at:
+        raise InvalidClientLinkError
+    await use_firm(db, lookup.firm_id)
+    name = await client_name(db, str(lookup.firm_id), str(lookup.client_id))
+    if name is None or not await repository.has_active_responsible(
+        db, lookup.firm_id, lookup.client_id
+    ):
+        raise InvalidClientLinkError
+    month = await repository.find_period_month(
+        db, lookup.firm_id, lookup.client_id, lookup.period_id
+    )
+    if month is None:
+        raise InvalidClientLinkError
+    scope = ClientLinkScope(
+        firm_id=str(lookup.firm_id),
+        client_id=str(lookup.client_id),
+        period_id=str(lookup.period_id),
+        month=month,
+        link_id=str(lookup.link_id),
+    )
+    return scope, name, lookup.expires_at
+
+
 async def open_client_link(
     db: AsyncSession, code: str, now: datetime, client_name: ClientName
 ) -> OpenedClientLink:
@@ -685,21 +722,8 @@ async def open_client_link(
     Raises:
         InvalidClientLinkError: unknown, invalidated or expired link, always the same.
     """
-    lookup = await repository.find_client_link(db, _hash_token(code))
-    if lookup is None or now > lookup.expires_at:
-        raise InvalidClientLinkError
-    await use_firm(db, lookup.firm_id)
-    name = await client_name(db, str(lookup.firm_id), str(lookup.client_id))
-    if name is None or not await repository.has_active_responsible(
-        db, lookup.firm_id, lookup.client_id
-    ):
-        raise InvalidClientLinkError
-    month = await repository.find_period_month(
-        db, lookup.firm_id, lookup.client_id, lookup.period_id
-    )
-    if month is None:
-        raise InvalidClientLinkError
-    return OpenedClientLink(client_name=name, period=month, expires_at=lookup.expires_at)
+    scope, name, expires_at = await _resolve_client_link(db, code, now, client_name)
+    return OpenedClientLink(client_name=name, period=scope.month, expires_at=expires_at)
 
 
 async def _require_client_access(

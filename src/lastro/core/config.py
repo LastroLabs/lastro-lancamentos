@@ -22,6 +22,8 @@ class Settings(BaseSettings):
             at least 1; D-06, `DECISIONS.md` ACE-05/Q2).
         link_attempts: refused links of one IP in 15 minutes that pause it on the public route
             (`LASTRO_LINK_TENTATIVAS`, default 20, at least 1; ACE-05, plan D11).
+        upload_max_mb: largest accepted statement in MiB (`LASTRO_ENVIO_MB`, default 20,
+            from 1 to 20; ENV-01).
         llm_base_url: base URL of an OpenAI-compatible AI API (`LASTRO_LLM_BASE_URL`; IA-05).
         llm_model: model name, as shown in the provider's panel (`LASTRO_LLM_MODEL`; IA-05).
         llm_api_key: key of the AI API (`LASTRO_LLM_API_KEY`; IA-05). Never shown in `repr()`.
@@ -45,6 +47,9 @@ class Settings(BaseSettings):
     link_days: int = Field(default=7, ge=1, validation_alias="LASTRO_LINK_DIAS")
     link_attempts: int = Field(
         default=20, ge=1, validation_alias="LASTRO_LINK_TENTATIVAS"
+    )
+    upload_max_mb: int = Field(
+        default=20, ge=1, le=20, validation_alias="LASTRO_ENVIO_MB"
     )
     # IA-05: the AI provider. A blank value counts as absent (plan D5).
     llm_base_url: str | None = Field(
