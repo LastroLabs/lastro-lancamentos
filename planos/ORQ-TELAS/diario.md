@@ -1,0 +1,11 @@
+# ORQ-TELAS: diário
+
+Uma linha por passo do ciclo: quem, o quê, resultado.
+
+- 03/12/2026 · orquestrador · conferiu a branch `feat/orq-telas-do-chefe` (base `b16fbfc`), leu guardrails e documentos, criou os arquivos de controle.
+- 03/12/2026 · orquestrador · linha de base no contêiner `dev` antes de qualquer mudança: lint saída 0 (3 avisos de CSS que já existiam), 63 testes em 8 arquivos passando, build ok. Precisou de `--user 1000:1000` (dono do volume `web-node-modules`) e de apagar o `web/dist` criado pelo root.
+- 03/12/2026 · planejador · onda 1: `plan.md` (c1 a c6, D1 a D20), `design-brief.md` e `tech-spec.md`. Conferido: o back recusa o CNPJ de exemplo; `hx check-clean` com 0 achados.
+- 03/12/2026 · designer (1ª) · onda 1: `design.md` (G1 a G11, classes novas, 390 px e escuro). Leu o MIV em texto e imagem. Sem navegador nem lint nesta passagem.
+- 03/12/2026 · desenvolvedor · onda 1: telas em `/chefe` prontas. No contêiner `dev`: lint com 3 avisos antigos, 63 testes passando, build ok; `pytest tests/web` 20 passed. Criou por engano uma pasta `C:/…/Temp/smoke` na raiz (caminho convertido pelo Git Bash) e removeu só ela.
+- 03/12/2026 · designer (2ª) · onda 1: nada a mudar. Conferiu no Edge headless com API falsa (28 capturas, claro e escuro, 1280 e 390 px), sem rolagem lateral. Não conferiu Tab, Esc, foco nem leitor de tela. Lint com 3 avisos antigos, 63 testes, build ok.
+- 03/12/2026 · revisor · onda 1: APROVADA na primeira volta. 35 testes novos em `web/tests/orq_onda1.test.tsx`; 98 testes passando; `pytest tests/web` 20 passed; `hx check-clean` 0 achados (verificação de nomes pulada). `hx verify` adiado para a onda 4.

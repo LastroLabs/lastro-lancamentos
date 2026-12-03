@@ -10,12 +10,48 @@ em português simples).
 |---|---|
 | `title` | Área do chefe |
 | `portfolio` | Clientes do escritório |
-| `portfolioDescription` | Abra um cliente para ver as contas e preparar o link do mês. |
+| `portfolioDescription` | Cadastre os clientes e escolha o responsável por cada um. |
 | `emptyPortfolio` | Nenhum cliente cadastrado ainda. Cadastre um cliente para começar. |
 | `tabsLabel` | Listas de clientes |
 | `officeTab` | Clientes do escritório |
 | `ownTab` | Seus clientes |
 | `ownEmpty` | Nenhum cliente atribuído a você ainda. Os clientes que você atribuir a si mesmo aparecem aqui. |
+| `loadingClients` | Carregando os clientes… |
+| `columnClient` | Cliente |
+| `columnCnpj` | CNPJ |
+| `columnResponsible` | Responsável |
+| `columnAction` | Ação |
+| `noResponsible` | Sem responsável |
+| `you` | (você) |
+| `newClient` | Cadastrar cliente |
+| `clientName` | Nome do cliente |
+| `cnpjHint` | Com ou sem pontuação. |
+| `saveClient` | Salvar cliente |
+| `createdNotice` | Cliente cadastrado. Ele ainda não tem responsável. |
+| `assignNow` | Atribuir agora |
+| `assign` | Atribuir |
+| `changeResponsible` | Trocar responsável |
+| `assignTitle` | Atribuir responsável |
+| `assignHint` | O responsável é quem abre o cliente e gera o link do mês. |
+| `currentResponsible` | Responsável atual |
+| `newResponsible` | Novo responsável |
+| `choosePerson` | Escolha uma pessoa |
+| `loadingPeople` | Carregando as pessoas do escritório… |
+| `noOtherPerson` | Não há outra pessoa para escolher. Cadastre um contador antes de trocar o responsável. |
+| `invitePending` | convite pendente |
+| `inviteExpired` | convite vencido |
+| `noInvite` | sem convite |
+| `continueChange` | Continuar |
+| `confirmIntro` | Confira antes de confirmar. |
+| `losesAccess` | perde o acesso a este cliente na hora, mesmo que já esteja no sistema. |
+| `youLoseAccess` | Você deixa de abrir este cliente na hora. Ele continua na lista do escritório. |
+| `gainsAccess` | passa a ter acesso a este cliente na hora. |
+| `youGainAccess` | Você passa a ter acesso a este cliente na hora. |
+| `dataUnchanged` | O nome e o CNPJ do cliente não mudam. |
+| `confirmChange` | Confirmar a troca |
+| `backStep` | Voltar |
+| `assignedNotice` | Responsável atribuído. |
+| `changedNotice` | Responsável trocado. |
 
 ## Contador
 
@@ -81,6 +117,8 @@ em português simples).
 | `brand` | Lastro |
 | `signIn` | Entrar |
 | `signOut` | Sair |
+| `cancel` | Cancelar |
+| `close` | Fechar |
 | `username` | Usuário |
 | `password` | Senha |
 | `signInDescription` | Chefe e contadores entram por aqui. O cliente final não precisa de login. |

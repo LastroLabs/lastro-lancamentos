@@ -2,6 +2,8 @@
   "brand": "Lastro",
   "signIn": "Entrar",
   "signOut": "Sair",
+  "cancel": "Cancelar",
+  "close": "Fechar",
   "username": "Usuário",
   "password": "Senha",
   "signInDescription": "Chefe e contadores entram por aqui. O cliente final não precisa de login.",
