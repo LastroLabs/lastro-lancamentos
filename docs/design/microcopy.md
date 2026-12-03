@@ -9,12 +9,59 @@ em português simples).
 | Chave | Texto |
 |---|---|
 | `title` | Área do chefe |
+| `portfolio` | Clientes do escritório |
+| `portfolioDescription` | Abra um cliente para ver as contas e preparar o link do mês. |
+| `emptyPortfolio` | Nenhum cliente cadastrado ainda. Cadastre um cliente para começar. |
+| `tabsLabel` | Listas de clientes |
+| `officeTab` | Clientes do escritório |
+| `ownTab` | Seus clientes |
+| `ownEmpty` | Nenhum cliente atribuído a você ainda. Os clientes que você atribuir a si mesmo aparecem aqui. |
 
 ## Contador
 
 | Chave | Texto |
 |---|---|
 | `title` | Área do contador |
+| `portfolio` | Sua carteira |
+| `portfolioDescription` | Abra um cliente para ver as contas e preparar o link do mês. |
+| `emptyPortfolio` | Nenhum cliente na sua carteira. Peça ao chefe do escritório para atribuir um cliente a você. |
+| `clientDetails` | Cliente |
+| `backToPortfolio` | Voltar à carteira |
+| `bankAccounts` | Contas bancárias |
+| `emptyBankAccounts` | Este cliente ainda não tem contas bancárias cadastradas. |
+| `linkPanel` | Link do mês |
+| `period` | Competência do link |
+| `periodPlaceholder` | MM/AAAA |
+| `generateLink` | Gerar link do mês |
+| `invalidPeriod` | Escolha um mês válido. |
+| `expiresAt` | Vale até |
+| `copyLink` | Copiar |
+| `linkCopied` | Link copiado. |
+| `invalidateLink` | Invalidar |
+| `linkInvalidated` | Link invalidado. Gere outro quando precisar. |
+| `reviewBoard` | Revisão do mês |
+| `ready` | Prontas |
+| `clientConfirmed` | Confirmadas pelo cliente |
+| `pending` | Pendentes |
+| `reviewed` | Revisadas |
+| `of` | de |
+| `acceptSelected` | Aceitar selecionadas |
+| `selectTransaction` | Selecionar movimentação |
+| `changeAccount` | Trocar conta |
+| `leavePending` | Deixar pendente |
+| `ledgerAccount` | Conta contábil |
+| `chooseLedgerAccount` | Escolha uma conta analítica |
+| `sourceRule` | Regra |
+| `sourceHistory` | Histórico |
+| `sourceAi` | IA |
+| `sourceNone` | Sem sugestão |
+| `confidenceHigh` | alta |
+| `confidenceMedium` | média |
+| `confidenceLow` | baixa |
+| `stateToReview` | A revisar |
+| `stateAccepted` | Aceita |
+| `stateChanged` | Trocada |
+| `statePending` | Pendente |
 
 ## Cliente
 
@@ -26,10 +73,80 @@ em português simples).
 
 | Chave | Texto |
 |---|---|
+| `brand` | Lastro |
 | `signIn` | Entrar |
+| `signOut` | Sair |
+| `username` | Usuário |
+| `password` | Senha |
+| `signInDescription` | Chefe e contadores entram por aqui. O cliente final não precisa de login. |
+| `signInPromise` | Do extrato à planilha do Domínio, com cada linha conferida. |
+| `backToSite` | Voltar ao início |
+| `showPassword` | Mostrar senha |
+| `hidePassword` | Ocultar senha |
+| `accessHelp` | Ainda não tem acesso? Peça um convite ao chefe do escritório. |
 | `invitation` | Criar sua senha |
 | `notFound` | Página não encontrada. Confira o endereço ou volte ao início. |
 | `goToSignIn` | Ir para a entrada |
 | `healthUp` | Sistema no ar. |
 | `healthDown` | O sistema está fora do ar. Tente de novo em alguns minutos. |
 | `healthChecking` | Verificando o sistema… |
+| `networkError` | Não foi possível falar com o Lastro. Confira sua conexão e tente de novo. |
+| `noClientAccess` | Você não tem acesso a este cliente. |
+| `notAssigned` | Atribua este cliente a você para fazer isso. |
+| `darkTheme` | Usar tema escuro |
+| `lightTheme` | Usar tema claro |
+| `bankAccount` | Conta bancária |
+| `chooseAccountOption` | Escolha uma conta |
+| `ofxFile` | Arquivo OFX |
+| `sendStatement` | Enviar extrato |
+| `chooseBankAccount` | Escolha a conta bancária. |
+| `chooseOfxFile` | Escolha o arquivo OFX do extrato. |
+| `sendAnotherStatement` | Enviar outro extrato |
+| `copyFailed` | Não foi possível copiar o link. Selecione o endereço e copie manualmente. |
+| `navLabel` | Seções da página |
+| `navStart` | Início |
+| `navHow` | Como funciona |
+| `navWhy` | Por que o Lastro |
+| `navBegin` | Começar |
+| `homeTitle` | Do extrato do cliente à planilha do Domínio, |
+| `homeTitleHighlight` | com cada linha conferida. |
+| `homeLead` | O Lastro pede o extrato por link, lê PDF e OFX sem configurar cada instituição, confere o saldo por cálculo e pergunta ao cliente só o que ninguém sabe. Você revisa e importa. |
+| `homeCta` | Entrar no Lastro |
+| `sheetLabel` | Exemplo: extrato de outubro sendo classificado e conferido |
+| `sheetTitle` | Extrato · outubro de 2026 |
+| `sheetBalance` | Saldo conferido |
+| `sheetClientAnswered` | Cliente respondeu: venda |
+| `sheetFile` | 2026-10_dominio_v1.xlsx |
+| `sheetFileNote` | Pronta para importar no Domínio |
+| `problemTitle` | O extrato de cada cliente pequeno |
+| `problemTitleHighlight` | consome horas todo mês. |
+| `problemText` | O tempo vai em cobrar o envio, converter PDF, ajustar o OFX de cada instituição, jogar o que ninguém sabe na conta transitória e reclassificar quando o cliente responde. |
+| `stepsTitle` | Quatro passos, do pedido à planilha. |
+| `stepsSub` | Do pedido do extrato à planilha importada, sem planilha solta no meio do caminho. |
+| `step1Title` | Peça o extrato |
+| `step1Text` | Um link por cliente e mês, sem login para o cliente. Você vê quem já mandou e quem falta. |
+| `step2Title` | O Lastro lê e confere |
+| `step2Text` | PDF do BB e do Inter, OFX de qualquer origem. O saldo é conferido por cálculo, não por IA. |
+| `step3Title` | O cliente responde no celular |
+| `step3Text` | Só o que ninguém sabe vira pergunta, agrupada por contraparte, com resposta de um toque. |
+| `step4Title` | Você revisa e exporta |
+| `step4Text` | Cada linha mostra a conta sugerida, o motivo e a confiança. Nada sai sem a sua revisão. |
+| `whyTitle` | Por que não um chat de IA? |
+| `whySub` | Muitos escritórios já usam IA genérica. Ela ajuda, mas não faz o fluxo inteiro e não garante a conta. |
+| `why1Title` | Saldo conferido por cálculo |
+| `why1Text` | Saldo inicial mais movimentações tem que dar o saldo final. Se não der, a exportação trava. |
+| `why2Title` | Histórico de cada cliente |
+| `why2Text` | Respostas e correções viram regras daquele cliente, mês a mês. |
+| `why3Title` | Coleta direto com o cliente |
+| `why3Text` | Link de envio com situação e perguntas de um toque, sem planilha solta no WhatsApp. |
+| `why4Title` | Login por contador |
+| `why4Text` | Cada pessoa tem a sua carteira. O chefe acompanha e reatribui. |
+| `pilotTitle` | Comece pelo seu escritório. |
+| `pilotText` | Entre, abra a sua carteira e peça o primeiro extrato pelo link. |
+| `footerRights` | © 2026 Lastro |
+| `tagSales` | Receita de vendas |
+| `tagFees` | Tarifas bancárias |
+| `tagCard` | Recebimento de cartão |
+| `tagEnergy` | Energia elétrica |
+| `tagTaxes` | Impostos e contribuições |
+| `routeDone` | Planilha pronta para o Domínio |

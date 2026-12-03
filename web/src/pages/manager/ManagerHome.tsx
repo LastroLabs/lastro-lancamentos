@@ -1,5 +1,6 @@
-import { copy } from "../../copy";
+import type { ApiClient } from "../../api/client";
+import { PortfolioPage } from "../PortfolioPage";
 
-export function ManagerHome() {
-  return <h1>{copy.manager.title}</h1>;
+export function ManagerHome({ apiClient }: { apiClient: ApiClient }) {
+  return <PortfolioPage apiClient={apiClient} audience="manager" />;
 }
