@@ -279,11 +279,7 @@ async def responsibles_of(
 
 
 async def register_accountant(
-    db: AsyncSession,
-    membership: Membership,
-    name: str,
-    username: str,
-    valid_for: timedelta,
+    db: AsyncSession, membership: Membership, name: str, username: str, valid_for: timedelta
 ) -> IssuedInvitation:
     """Register an accountant without a password and issue the first invitation (ACE-02, c1).
 
@@ -328,11 +324,7 @@ async def register_accountant(
         await db.rollback()
         raise
     member = TeamMember(
-        str(member_id),
-        clean_name,
-        login,
-        Role.ACCOUNTANT,
-        PersonStatus.INVITATION_PENDING,
+        str(member_id), clean_name, login, Role.ACCOUNTANT, PersonStatus.INVITATION_PENDING
     )
     return IssuedInvitation(member=member, code=code, expires_at=expires_at)
 
@@ -348,9 +340,7 @@ async def list_team(db: AsyncSession, membership: Membership) -> list[TeamMember
     """
     firm_id = _manager_firm(membership)
     people = await repository.list_people(db, firm_id)
-    has_password = await repository.find_who_has_password(
-        db, [p.user_id for p in people]
-    )
+    has_password = await repository.find_who_has_password(db, [p.user_id for p in people])
     pending = await repository.find_pending_invitations(db, firm_id)
     return [
         _team_member(person, has_password.get(person.user_id, False), pending)
@@ -737,10 +727,7 @@ async def open_client_link(
 
 
 async def _require_client_access(
-    db: AsyncSession,
-    membership: Membership,
-    client_id: str,
-    client_exists: ClientExists,
+    db: AsyncSession, membership: Membership, client_id: str, client_exists: ClientExists
 ) -> UUID:
     """Firm of the session, if the member may access the client (P-09 (5)); else refuse."""
     scope = await _client_scope(db, membership, client_id, client_exists)
@@ -777,10 +764,7 @@ def _manager_firm(membership: Membership) -> UUID:
 
 
 async def _client_scope(
-    db: AsyncSession,
-    membership: Membership,
-    client_id: str,
-    client_exists: ClientExists,
+    db: AsyncSession, membership: Membership, client_id: str, client_exists: ClientExists
 ) -> ClientScope | None:
     firm_id = _firm_of(membership)
     if not await client_exists(db, str(firm_id), client_id):
