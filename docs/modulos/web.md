@@ -8,7 +8,7 @@ Tudo roda no contêiner `dev`; não é preciso instalar Node na máquina.
 | Pasta | Conteúdo |
 |---|---|
 | `web/src/api/` | `client.ts` (cliente `openapi-fetch`) e `schema.d.ts` (gerado; não edite) |
-| `web/src/copy/` | todo texto de tela, em JSON: `general`, `manager`, `accountant`, `client`; `index.ts` os reúne |
+| `web/src/copy/` | todo texto de tela, em JSON: `general`, `manager`, `accountant`, `client`, `chart`; `index.ts` os reúne |
 | `web/src/pages/` | `SignIn`, `Invitation`, `NotFound`, `Home`; por papel: `manager/`, `accountant/`, `client/` |
 | `web/src/components/` | navegação, tema e componentes de envio e revisão com props |
 | `web/src/styles/` | tokens e layout claro/noturno do Pacote_Design |
@@ -36,6 +36,15 @@ storage, estado do histórico, URL, log ou cache.
 `/convite/$token` (`pages/Invitation.tsx`) não usa sessão e não chama nada ao abrir; só
 `POST /api/v1/invitations/accept`. No sucesso, vai a `/entrar` com a mensagem da API no estado
 `aviso`. O 404 esconde o formulário (é o mesmo para convite que não vale e usuário errado).
+
+**Plano de contas do cliente (ORQ-TELAS, onda 3).** Em `/contador/clientes/$clientId`,
+`components/ChartOfAccountsPanel.tsx` começa fechado e não chama nada ao abrir a página; só aparece
+quando o cliente carregou. Aberto (`ChartOfAccountsBody.tsx`), busca `GET .../chart-of-accounts` e,
+se houver contas, `GET .../transitory-account`, nessa ordem. Envia o TXT (`POST`, multipart, campo
+`file`), mostra contagem, linhas deixadas de fora e avisos, e lê tudo de novo. A lista
+(`ChartTable.tsx`) calcula o recuo por `parent_classification`. A conta transitória (`PUT`) só
+oferece analíticas. Ocultar descarta o estado. Recusas aparecem como vieram da API; se a releitura
+depois de uma carga aceita falhar, o resultado da carga fica e a lista antiga sai.
 
 **Tela do cliente pelo link (WEB-04).** `/enviar/$token` (`pages/client/ClientUpload.tsx`) não usa
 sessão e só chama rotas `/api/v1/publico/{code}`. O fluxo é sequencial:

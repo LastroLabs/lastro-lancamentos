@@ -876,6 +876,96 @@ html[data-theme="dark"] .sun-core {
     display: none;
   }
 }
+/* Plano de contas */
+.chart-panel {
+  margin-top: 24px;
+}
+.chart-panel > .card-head:last-child {
+  margin-bottom: 0;
+}
+.chart-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  overflow-wrap: anywhere;
+}
+.chart-body > * {
+  margin: 0;
+}
+.chart-block {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.chart-block + .chart-block {
+  padding-top: 20px;
+  border-top: 1px solid var(--bd);
+}
+.chart-block > *,
+.chart-block .field {
+  margin: 0;
+}
+.chart-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 12px;
+  max-width: 560px;
+}
+.chart-form > .field {
+  justify-self: stretch;
+  grid-template-columns: minmax(0, 1fr);
+}
+.chart-notes h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+.chart-notes ul {
+  margin: 0;
+  padding-left: 20px;
+}
+.chart-total {
+  font-weight: 600;
+}
+.chart-table .cell-nowrap {
+  width: 1%;
+}
+.chart-table td[data-depth] {
+  --depth: 6;
+  padding-left: calc(12px + var(--depth) * 16px);
+}
+.chart-table td[data-depth="0"] {
+  --depth: 0;
+}
+.chart-table td[data-depth="1"] {
+  --depth: 1;
+}
+.chart-table td[data-depth="2"] {
+  --depth: 2;
+}
+.chart-table td[data-depth="3"] {
+  --depth: 3;
+}
+.chart-table td[data-depth="4"] {
+  --depth: 4;
+}
+.chart-table td[data-depth="5"] {
+  --depth: 5;
+}
+.chart-table tr[data-kind="S"] .chart-account {
+  font-weight: 700;
+}
+@media (max-width: 760px) {
+  .chart-form > .button {
+    justify-self: stretch;
+  }
+  .chart-table .cell-nowrap {
+    width: auto;
+  }
+  .chart-table td[data-depth] {
+    padding-left: calc(var(--depth) * 8px);
+  }
+}
 .sign-in-layout {
   min-height: 100vh;
   display: grid;

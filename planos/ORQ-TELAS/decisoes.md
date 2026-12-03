@@ -70,3 +70,32 @@
 | 03/12/2026 | 2 | G9: "Ir para a entrada" é um link com aparência de botão secundário | Alvo de 40 px no celular sem classe nova; continua link |
 | 03/12/2026 | 2 | G10: Entre as abas, 16 px até 760 px | Com 24 px a terceira aba quebra mais cedo |
 | 03/12/2026 | 2 | G11: Sem ícone, skeleton ou toast | Mesmo padrão da onda 1 (G2 e G3) |
+| 03/12/2026 | 3 | D1: O painel começa fechado e só chama a API ao clicar em "Mostrar plano de contas" | Testes existentes recusam pedido desconhecido (seção 5) e não podem ser editados |
+| 03/12/2026 | 3 | D2: O painel só aparece quando o cliente carregou | Sem acesso, a página já mostra o texto da P-09; um segundo botão levaria à mesma recusa |
+| 03/12/2026 | 3 | D3: Ocultar descarta o estado; reabrir busca de novo | Mais simples e nunca mostra lista velha |
+| 03/12/2026 | 3 | D4: "Carregar plano" desabilitado sem arquivo; nenhuma validação no front | Igual à D11 da onda 1; as regras do TXT ficam no back |
+| 03/12/2026 | 3 | D5: Carga sem diálogo de confirmação; uma frase avisa que o arquivo substitui o plano | O back guarda a versão anterior e recusa o arquivo ruim sem gravar |
+| 03/12/2026 | 3 | D6: Depois da carga, busca o plano e a transitória de novo | A carga pode limpar a transitória (CAD-05, regra 4) |
+| 03/12/2026 | 3 | D7: Hierarquia por recuo (`data-depth`, calculado por `parent_classification`); ordem da API | A API já ordena pela classificação; sem árvore recolhível |
+| 03/12/2026 | 3 | D8: Tipo por extenso ("Grupo", "Analítica"); reduzido ausente mostra "Sem código" | Não depende de cor; a API permite `null` |
+| 03/12/2026 | 3 | D9: Conta transitória entra na onda, reaproveitando o `AccountPicker` | Custa uma lista de escolha e um botão; ele já filtra as analíticas |
+| 03/12/2026 | 3 | D10: A transitória só aparece quando há plano | Sem plano não há o que escolher |
+| 03/12/2026 | 3 | D11: "Salvar conta transitória" é secundário e fica desabilitado sem mudança | A ação principal do painel é "Carregar plano" |
+| 03/12/2026 | 3 | D12: Textos em `copy/chart.json` novo | Evita conflito com a WEB-05 em `accountant.json` |
+| 03/12/2026 | 3 | D13: Nenhuma biblioteca nova | Tudo se faz com o que existe |
+| 03/12/2026 | 3 | G1: "Sem plano" é um parágrafo `.muted`, sem `.empty-state` nem ilustração | Segue "Contas bancárias" na mesma página e a nota da equipe; o próximo passo (envio) vem logo abaixo |
+| 03/12/2026 | 3 | G2: Resultado e recusa da carga ficam **abaixo** do botão "Carregar plano" | É a ordem do brief, e sucesso e erro aparecem no mesmo lugar |
+| 03/12/2026 | 3 | G3: Blocos separados por linha de 1 px, sem cartões internos | Flat funcional; a borda é o jeito de dar forma |
+| 03/12/2026 | 3 | G4: Recuo por `data-depth` com variável local, teto no nível 6, metade no celular | Sem estilo inline e sem estourar 390 px |
+| 03/12/2026 | 3 | G5: Grupo em peso 700, com `data-kind` na linha; tipo em texto, sem chip e sem cor | Nível e tipo não dependem de cor; tipo não é situação |
+| 03/12/2026 | 3 | G6: Sem cabeçalho fixo nem rolagem interna na tabela | Opcional no brief; a transitória já vem antes. Rolagem dentro de rolagem atrapalha teclado e celular |
+| 03/12/2026 | 3 | G7: Listas da carga sem altura máxima | Área rolável pediria `tabindex` em elemento não interativo (o lint do Biome tende a recusar) |
+| 03/12/2026 | 3 | G8: No celular o recuo vale só na linha "Conta", não no cartão inteiro | O plano põe `data-depth` na célula; evita `:has()` |
+| 03/12/2026 | 3 | G9: Sem ícones e sem skeleton | Mesmo que G2 e G3 da onda 1 |
+| 03/12/2026 | 3 | G10: Campos limitados a 560 px | Lista de escolha na largura de 1440 px fica difícil de ler |
+| 03/12/2026 | 3 | G11: Foco devolvido depois de gravar (seção 6) | O botão desabilitado ou o campo recriado jogam o foco no `body` |
+| 03/12/2026 | 3 | G12: MIV não relido | Pouco tempo; o DESIGN.md é a regra e a onda 1 já o conferiu |
+| 03/12/2026 | 3 | O painel ficou em três componentes (`ChartOfAccountsPanel`, `ChartOfAccountsBody`, `ChartTable`), e não em um só. | Regra de um componente por arquivo. |
+| 03/12/2026 | 3 | Se a releitura depois de uma carga aceita falhar, ficam o resultado da carga e o erro; a tabela e a conta transitória antigas saem. | Já não seriam o plano atual. |
+| 03/12/2026 | 4 | Entram os dois defeitos achados (foco depois do 422 no convite; anel de foco do diálogo) e o texto do contador com carteira vazia em `/chefe`. A máscara do CNPJ na página do cliente fica de fora. | `ClientDetails.tsx` também foi mudado pela WEB-05, já mesclada na `developer`; a máscara não vale o conflito. |
+| 03/12/2026 | 3 | "Carregar plano" fica desabilitado também durante a releitura (a `tech-spec.md` só previa `POST` e `PUT`). | Correção da devolução do revisor: uma releitura antiga que falhava deixava erro e sucesso juntos. |

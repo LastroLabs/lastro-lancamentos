@@ -1,6 +1,6 @@
 # Microcopy do Lastro
 
-Todos os textos de tela. A fonte no código é `web/src/copy/*.json` (`manager`, `accountant`, `client` e `general`); este arquivo lista os mesmos
+Todos os textos de tela. A fonte no código é `web/src/copy/*.json` (`manager`, `accountant`, `client`, `general` e `chart`); este arquivo lista os mesmos
 textos, exatamente iguais, para a leitura da equipe (RF-AVI-02: o que aconteceu + o que fazer,
 em português simples).
 
@@ -132,6 +132,42 @@ em português simples).
 | `stateAccepted` | Aceita |
 | `stateChanged` | Trocada |
 | `statePending` | Pendente |
+
+### Plano de contas
+
+Painel da página do cliente (`copy/chart.json`).
+
+| Chave | Texto |
+|---|---|
+| `title` | Plano de contas |
+| `show` | Mostrar plano de contas |
+| `hide` | Ocultar plano de contas |
+| `loading` | Carregando o plano de contas… |
+| `empty` | Este cliente ainda não tem plano de contas. Carregue o arquivo .txt para começar. |
+| `fileLabel` | Arquivo do plano de contas (.txt) |
+| `fileHint` | Envie o plano de contas exportado do programa contábil. |
+| `replaceHint` | Um novo arquivo substitui o plano atual. Confira a conta transitória depois de carregar. |
+| `upload` | Carregar plano |
+| `loaded` | Plano de contas carregado. |
+| `previousCount` | Contas antes: |
+| `currentCount` | Contas agora: |
+| `skippedLines` | Linhas deixadas de fora |
+| `warnings` | Avisos |
+| `total` | Contas no plano: |
+| `tableName` | Contas do plano |
+| `classification` | Classificação |
+| `account` | Conta |
+| `kind` | Tipo |
+| `reducedCode` | Código reduzido |
+| `group` | Grupo |
+| `analytic` | Analítica |
+| `noReducedCode` | Sem código |
+| `transitoryTitle` | Conta transitória |
+| `transitoryHint` | As movimentações sem conta definida saem nesta conta. |
+| `transitoryCurrent` | Conta atual: |
+| `transitoryNone` | Nenhuma conta transitória escolhida. |
+| `transitorySave` | Salvar conta transitória |
+| `transitorySaved` | Conta transitória salva. |
 
 ## Cliente
 

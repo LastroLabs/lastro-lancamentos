@@ -29,3 +29,14 @@ O que ficou de fora e por quê.
 | 03/12/2026 | 2 | Usar "voltar" do navegador com o cadastro ou o novo convite em andamento perde o link. | Gerar outro resolve. |
 | 03/12/2026 | 2 | O aviso de "Senha criada" em `/entrar` reaparece ao recarregar a página (visto por leitura, não testado). | Não bloqueia. |
 | 03/12/2026 | 2 | Teclado, contraste medido, leitor de tela, área de transferência real e ponta a ponta com a API real não conferidos. | Sem ferramenta ou tempo; teclado volta na onda 4. |
+| 03/12/2026 | 3 | Buscar, filtrar, paginar ou recolher a árvore | Não pedido; rever se o plano grande atrapalhar |
+| 03/12/2026 | 3 | Histórico de versões do plano, baixar o arquivo, excluir plano, editar conta | A API não oferece |
+| 03/12/2026 | 3 | Remover a conta transitória escolhida | A API não oferece |
+| 03/12/2026 | 3 | Contas das regras (imposto, sócios) | Sem rota; hoje é pelo terminal (CLA-01) |
+| 03/12/2026 | 3 | Contador esperando o chefe abrir o plano de outro responsável | P-09: só o responsável acessa |
+| 03/12/2026 | 3 | Barra de progresso no envio | O botão desabilitado basta para o MVP |
+| 03/12/2026 | 3 | O GitHub mostra a WEB-05 (PR #146) como mesclada na `developer`; as refs locais ainda não têm esses commits. Nada dela foi trazido. | Ao juntar esta branch, conferir `microcopy.md`, `web.md`, `ClientDetails.tsx` e `router.tsx`. |
+| 03/12/2026 | 4 | Trocar de aba e o redirecionamento depois de criar a senha deixam o foco no `body`. | Sem correção nesta sessão. |
+| 03/12/2026 | 4 | Teclado em 390 px, teclado no tema escuro e leitor de tela não conferidos. | Sem tempo ou ferramenta. |
+| 03/12/2026 | 3 | Ao saltar pelo histórico de um cliente para outro, o título, as contas bancárias e o link gerado do cliente anterior continuam na tela. | Já era assim antes desta sessão. |
+| 03/12/2026 | 3 | O nome do arquivo no multipart não se prova pelo corpo do pedido no ambiente de teste; o teste confere os argumentos de `FormData.append`. | Limite do jsdom. |

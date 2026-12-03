@@ -14,3 +14,10 @@ Uma linha por passo do ciclo: quem, o quê, resultado.
 - 03/12/2026 · desenvolvedor · onda 2: `/chefe/equipe`, convite e tela pública `/convite/$token`. Lint com 3 avisos antigos (1ª execução falhou por formato em `Team.tsx`, corrigido), 98 testes passando, build ok.
 - 03/12/2026 · designer (2ª) · onda 2: nada a mudar. 49 capturas no Edge headless (claro e escuro, 1280 e 390 px). Não conferiu teclado, contraste nem leitor de tela; não rodou lint nem testes.
 - 03/12/2026 · revisor · onda 2: APROVADA na primeira volta. 42 testes novos; 140 testes passando em 10 arquivos; `pytest tests/web` 20 passed; `hx check-clean` 0 achados (nomes pulados). `hx verify` adiado para a onda 4.
+- 03/12/2026 · orquestrador · onda 2 fechada em commit.
+- 03/12/2026 · planejador e designer (1ª) · onda 3: `plan.md` (c1 a c6), `design-brief.md`, `tech-spec.md` e `design.md`, escritos em paralelo com a onda 2. Sem testes nem navegador.
+- 03/12/2026 · desenvolvedor · onda 3: painel "Plano de contas" na página do cliente, com conta transitória. Lint com 3 avisos antigos (1ª execução falhou por formato, corrigido), 140 testes passando, build ok, `hx check-clean` 0 achados.
+- 03/12/2026 · designer (2ª) · onda 3: nada a mudar. Edge headless, claro e escuro, 1280 e 390 px, sem rolagem lateral; foco depois de gravar conferido. Tab e leitor de tela não. 140 testes, build ok.
+- 03/12/2026 · levantamento · onda 4: teclado no Edge headless (claro, 1280 px) passou em Tab, Esc, foco que volta e Enter; achou 2 defeitos pequenos. Contraste do texto novo passa AA (mínimo 5,65:1).
+- 03/12/2026 · revisor · onda 3: DEVOLVIDA (volta 1): 2 falhas de comportamento; 173 testes passando e 2 falhando. Devolvida ao desenvolvedor.
+- 03/12/2026 · revisor · onda 3: APROVADA na volta 2. 175 testes passando em 11 arquivos (35 novos), `pytest tests/web` 20 passed, `hx check-clean` 0 achados (nomes pulados).
