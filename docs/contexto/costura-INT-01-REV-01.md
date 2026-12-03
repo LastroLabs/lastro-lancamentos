@@ -149,6 +149,8 @@ Os testes de acesso das fichas (INT-01 c6 e REV-01 c7) continuam sendo das ficha
 
 ## 6. O que mudou em relação aos contextos de 02/12
 
+Os três arquivos de contexto (`README.md`, `INT-01.md` e `REV-01.md`) já foram atualizados no mesmo PR da costura. Em resumo:
+
 - **`docs/contexto/INT-01.md`, §4.2 e T2:** a INT-01 **não** cria mais `reviewed_transaction_ids`, que já está na `developer`. A T2 sai do plano.
 - **`docs/contexto/REV-01.md`, §2 e §6, passo 1:** a REV-01 **não** espera o merge da INT-01. Ela começa a partir da `developer` com a costura e empilha a ENV-01 e a CLA-01.
 - **Os dois contextos** sugerem promover `_membership` de `routes.py` ou copiar as 6 linhas. Não faça nenhum dos dois: use `api/client_access.py`.
@@ -169,7 +171,7 @@ Os testes de acesso das fichas (INT-01 c6 e REV-01 c7) continuam sendo das ficha
 ## 8. Pendências da costura
 
 - **Exceção F4 do `DECISIONS.md`:** ela autoriza `review/models.py` a importar só `access` e `registry`. A costura passa a importar também `uploads.models`. A exceção precisa ser ampliada pelo aprovador (camposs04) ou por quem aprovar o PR.
-- **CLA-01:** `classification/models.py` tem o mesmo problema na tabela `sugestao` (reproduzido em 02/12, `NoReferencedTableError` com o import isolado). Avisar o Guilherme.
+- **CLA-01:** `classification/models.py` não carrega `uploads.models`, e `sugestao` aponta para `movimentacao`. A gravação da CLA-01 funciona, mas `pytest tests/classification tests/access/test_identity_schema.py` falha com `NoReferencedTableError` (reproduzido na branch dela em 02/12). A correção é a linha `import lastro.uploads.models` nesse arquivo, feita pela CLA-01.
 - **Custo da checagem:** `require_client_access` usa `registry.get_client`, que também lê os sócios do cliente. É uma consulta a mais por requisição, aceitável na demo. Trocar por uma leitura só de acesso se o `registry` ganhar uma função pública para isso.
 
 ## 9. Como conferir

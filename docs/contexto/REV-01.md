@@ -2,6 +2,8 @@
 
 **Dono:** caio-nascime (passou do João em 02/12) · **Janela:** madrugada de quinta → Qui 10h · **Módulo da ficha:** `review` (toca também `api/review_routes.py` e o OpenAPI) · **Regras comuns:** `docs/contexto/README.md`.
 
+**Atualizado em 02/12:** a REV-01 **não espera a INT-01** e pode ser feita em paralelo, por outra pessoa. A função das linhas revisadas e a regra de acesso das rotas novas vieram na costura. Leia `docs/contexto/costura-INT-01-REV-01.md` antes de planejar.
+
 ## 0. Resumo
 
 O contador vê o mês do cliente em três grupos (Prontas, Confirmadas pelo cliente, Pendentes) e, em cada linha, pode:
@@ -25,11 +27,11 @@ Sem a WEB-05, o plano B é esta API pelo `/docs`.
 ## 2. Dependências
 
 - **`depende_de` (`passing`):** DB-05 (tabela `revisao`, modelo `Review`, `api/review_routes.py`, `format_brl`) e HAR-06 (`demo_world`).
-- **WIP:** a INT-01 (sua) precisa estar mergeada antes do `hx feature start REV-01`. A `reviewed_transaction_ids` e o `review/repository.py` já são seus: você os estende, sem pedir nada a ninguém. Se a INT-01 atrasar, a REV-01 passa para o Guilherme (README, alerta 6).
+- **Costura (já na `developer`):** `review.service.reviewed_transaction_ids`, `api/client_access.py` e o modelo `Review` pronto para gravar. A ficha começa a partir dela, sem esperar a INT-01 (`docs/contexto/costura-INT-01-REV-01.md`).
 - **Empilhada sobre:**
   - ENV-01: `uploads.list_transactions`, `list_uploads`;
   - CLA-01: `current_suggestions`, `learn`, `list_ledger_accounts`, `Suggestion`, `RuleKind`;
-  - INT-01 (a mesma pessoa): `review.reviewed_transaction_ids` e `review/repository.py`, que você **estende**, sem duplicar.
+  - Costura: `review/service.py` e `review/repository.py` já têm a função das revisadas; você **acrescenta abaixo**, sem alterar nem duplicar.
 - **Desbloqueia:** WEB-05 e o passo 7 do smoke.
 - **Primeiro commit:** `review/contracts.py` e o modelo de resposta da rota (seção 4.3). O Arthur gera os tipos da WEB-05 a partir da sua branch.
 
@@ -38,12 +40,13 @@ Sem a WEB-05, o plano B é esta API pelo `/docs`.
 | Onde | O que importa |
 |---|---|
 | DB-05: `review/models.py::Review` (`revisao`: `movimentacao_id`, `acao`, `conta_de`, `conta_para`, `membro_id`, `revisada_em`) | O estado atual de uma linha é a **última** revisão (`ORDER BY revisada_em DESC, id`) |
-| INT-01: `review/repository.py::list_reviewed_transaction_ids`, `review/service.py::reviewed_transaction_ids` | Já existem quando você começa. Acrescente funções ao lado |
+| Costura: `review/service.py::reviewed_transaction_ids`, `review/repository.py::list_reviewed_transaction_ids` | Já existem. Use no `reviewed_count` e acrescente funções ao lado |
+| Costura: `api/client_access.py::AuthorizedClient` | P-09 nas rotas novas: 401, 404 e 403 antes de validar o corpo; devolve `firm_id`, `client_id` e `member_id` |
 | ENV-01: `uploads.service.list_transactions(db, firm_id, client_id, month=...)` e `list_uploads(db, firm_id, client_id, month)` | Linhas do mês e cabeçalho por extrato |
 | CLA-01: `classification.service.current_suggestions(db, firm_id, client_id, ids) -> dict[str, Suggestion]`, `learn(db, ..., description, account_code, member_id, origin, now)` **sem commit** | O aprendizado vai na mesma transação da revisão |
 | CLA-01: `registry.service.list_ledger_accounts(db, firm_id, client_id)` | Nome da conta e validação (analítica do plano atual) |
 | `registry.service.get_client(db, membership, client_id, find_responsibles)` | Autoriza pela P-09 (404/403) antes de qualquer leitura; os tratadores já estão no app |
-| `api/routes.py` | `require_signed_in_member`, `_membership`, `access.responsible_member_ids`. Para usar `_membership` fora de `routes.py`, promova-o a público (`membership_of`) ou copie as 6 linhas |
+| `api/routes.py` | `get_clock`. Não use `_membership` nem copie: a autorização é por `api/client_access.py` |
 | `core/money.py::format_brl` (DB-05) | Valor na mensagem do lote |
 
 ## 4. O que criar
@@ -147,7 +150,7 @@ Prefira os serviços: o teste fica mais perto do real.
 
 ## 6. Passo a passo
 
-1. Com a INT-01 mergeada e a branch local dela apagada (`git branch -D`): `hx feature start REV-01`; empilhe ENV-01 e CLA-01 se ainda não estiverem na `developer`; `/planejar REV-01`.
+1. Com a costura na `developer`: `hx feature start REV-01`; empilhe ENV-01 e CLA-01 se ainda não estiverem na `developer`; `/planejar REV-01`.
 2. **Primeiro commit:** `review/contracts.py` e os modelos Pydantic da resposta. Empurre e avise o Arthur.
 3. **T1:** testes c1 a c8 (commit só de testes).
 4. **T2:** `review/repository.py` (inserir revisão, última revisão por movimentação).
