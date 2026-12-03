@@ -23,6 +23,7 @@ from lastro.access.contracts import (
     AccountantAlreadyActiveError,
     AccountantNotFoundError,
     ClientAlreadyAssignedError,
+    ClientLinkScope,
     ClientWithoutAssignmentError,
     CreatedFirm,
     InvalidAccessDataError,
@@ -661,6 +662,13 @@ async def revoke_client_link(
     except BaseException:
         await db.rollback()
         raise
+
+
+async def resolve_client_link(
+    db: AsyncSession, code: str, now: datetime, client_name: ClientName
+) -> ClientLinkScope:
+    """Resolve the authorized scope of a live client link for public routes."""
+    raise NotImplementedError
 
 
 async def open_client_link(

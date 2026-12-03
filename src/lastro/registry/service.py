@@ -10,7 +10,7 @@ never imports `access` (plan CAD-03, D3; plan CAD-07, D1; plan CAD-05, D5). Acce
 
 import unicodedata
 from collections.abc import Awaitable, Callable, Sequence
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Literal, cast
 from uuid import UUID
@@ -60,10 +60,12 @@ __all__ = [
     "MAX_CHART_BYTES",
     "add_bank_account",
     "client_exists",
+    "find_client_bank_account",
     "get_client",
     "get_transitory_account",
     "list_bank_accounts",
     "list_chart_of_accounts",
+    "list_client_bank_accounts",
     "list_clients",
     "list_partners",
     "load_chart_of_accounts",
@@ -464,6 +466,20 @@ async def list_bank_accounts(
     )
     rows = await repository.list_bank_accounts(db, firm_id, parsed_client)
     return [_account_summary(row) for row in rows]
+
+
+async def find_client_bank_account(
+    db: AsyncSession, firm_id: str, client_id: str, account_id: str
+) -> BankAccountSummary | None:
+    """Find one bank account of the client in the authorized link scope."""
+    raise NotImplementedError
+
+
+async def list_client_bank_accounts(
+    db: AsyncSession, firm_id: str, client_id: str, month: date
+) -> list[BankAccountSummary]:
+    """List client accounts in use in the link's month, in creation order."""
+    raise NotImplementedError
 
 
 async def update_bank_account(
