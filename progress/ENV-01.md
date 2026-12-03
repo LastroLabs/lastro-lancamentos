@@ -25,12 +25,16 @@ Revisar o PR da ENV-01 e integrar os contratos com INT-01, REV-01 e WEB-04.
 ## Feito
 - 02/12 · S1 · Contratos publicados em `a31de4c`; 13 provas da ficha e extras publicados em `6835200` antes da lógica.
 - 02/12 · S1 · Serviço, repositório, filtro de contas, escopo do link, rotas públicas, gancho da classificação, documentação e OpenAPI implementados.
+- 02/12 · S1 · Issue de contrato #135 aberta para INT-01, REV-01 e WEB-04.
 
 ## Rodei
 - 02/12 · S1 · `pytest tests/uploads/test_uploads_receive.py tests/uploads/test_uploads_public_link.py tests/access/test_link_cliente.py -q -n 0` → 38 passaram.
 - 02/12 · S1 · `ruff check .` → passou.
 - 02/12 · S1 · `cd web && PATH=/opt/venv/bin:$PATH pnpm run gerar:api` → gerou OpenAPI e schema TypeScript.
 - 02/12 · S1 · `hx verify` → 704 passaram, 2 falharam antes do ajuste do teste legado e do commit do schema; repetir depois do commit.
+- 02/12 · S1 · `hx verify` após o commit → ruff e pytest OK.
+- 02/12 · S1 · `hx feature verify ENV-01` → c1 a c13 OK; ficha atualizada pelo harness.
+- 02/12 · S1 · `hx check-clean` → 0 achados; checagem de nomes específicos pulada porque `LASTRO_NOMES_PROIBIDOS` não estava definida.
 
 ## Falhou
 - 02/12 · S1 · Prova inicial de UUID comparou valor nativo do PostgreSQL com texto; corrigida a expectativa da prova.
@@ -43,6 +47,6 @@ Revisar o PR da ENV-01 e integrar os contratos com INT-01, REV-01 e WEB-04.
 
 ## Fim de sessão
 - [x] `hx verify` verde, ou a falha está descrita em "Falhou"
-- [ ] Nada quebrado nem pela metade na branch; commit feito
+- [x] Nada quebrado nem pela metade na branch; commit feito
 - [x] "Próxima ação" atualizada
 - [x] Nenhum dado real nem segredo nas anotações
