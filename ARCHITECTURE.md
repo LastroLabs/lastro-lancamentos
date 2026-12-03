@@ -47,6 +47,7 @@ layouts/dominio.yaml        layout da planilha do Domínio (PROVISÓRIO, D-05)
 features/ planos/ progress/ processo: fichas, planos e diário (ver AGENTS.md)
 tools/                      harness: harness.py, hx, hx.ps1
 tools/fixtures_sinteticas.py gerador do `hx fixtures build` (só biblioteca padrão, HAR-03)
+tools/medir_ia.py           medição do provedor de IA com gabarito sintético, à mão (IA-05)
 docs/                       decisões, requisitos, segurança, templates, docs/modulos/
 gitpages/                   site de documentação (Astro/Starlight, pnpm)
 ```
@@ -117,6 +118,7 @@ Regras que a estrutura precisa garantir. As de negócio e de dados (centavos, sa
 | registry → api (`CAD-03`, `CAD-07`) | `CnpjValidationResult`, `ClientSummary`, `PartnerSummary`, `ClientDetail` e os erros de cliente (`lastro.registry.contracts`); `validate_cnpj`, `register_client`, `list_clients`, `get_client` (retorna `ClientDetail`), `list_partners`, `register_partner` (`lastro.registry.service`). Operações por cliente recebem `access.service.responsible_member_ids` por parâmetro (o `registry` não lê `atribuicao`). Detalhes em `docs/modulos/registry.md` |
 | registry → api (`CAD-04`) | `BankAccountSummary`, `InvalidBankAccountDataError`, `DuplicateNicknameError` (`lastro.registry.contracts`); `add_bank_account`, `list_bank_accounts`, `update_bank_account` (`lastro.registry.service`), com `responsible_member_ids` por parâmetro. Ordem das checagens e mensagens em `docs/modulos/registry.md` |
 | registry → api (`CAD-02`, `CAD-05`) | `ChartAccountEntry`, `ChartOfAccountsResult`, `ChartLoadSummary`, `LedgerAccountSummary` (`lastro.registry.contracts`); `read_chart_of_accounts`, `load_chart_of_accounts`, `list_chart_of_accounts`, `MAX_CHART_BYTES`, `CHART_TOO_LARGE_MESSAGE` (`lastro.registry.service`), com `responsible_member_ids` por parâmetro nas operações por cliente. Detalhes em `docs/modulos/registry.md` |
+| registry → api (`CAD-06`) | `TransitoryAccountSummary`, `InvalidTransitoryAccountError` (`lastro.registry.contracts`); `get_transitory_account`, `set_transitory_account` (`lastro.registry.service`), com `responsible_member_ids` por parâmetro. A escolha é por classificação de conta analítica do plano atual. Detalhes em `docs/modulos/registry.md` |
 | parsing → uploads, classification (`LEI-01`) | `ParsedStatement`, `ParsedTransaction`, `UnreadableStatementError` (`lastro.parsing.contracts`); `read_ofx(bytes) -> ParsedStatement` (`lastro.parsing.service`), função pura. A frase da recusa está em `UnreadableStatementError.message`. Detalhes em `docs/modulos/parsing.md` |
 | parsing → validation | `ExtratoLido` |
 | parsing → classification | `MovimentacaoLida` |
@@ -130,6 +132,7 @@ Regras que a estrutura precisa garantir. As de negócio e de dados (centavos, sa
 | core → qualquer módulo e `api/` (`DB-05`) | `format_brl(cents: int) -> str` (`lastro.core.money`): centavos inteiros em `R$ 10.213,92`; recusa `float` e `bool` com `TypeError`. Issue `contrato:` #127 |
 | api (`DB-05`) | `problem(status_code, title, detail) -> JSONResponse` e `Problem` (`lastro.api.problems`): o corpo de erro RFC 9457 que `routes.py` já usava, agora num arquivo próprio. Issue `contrato:` #127 |
 | ai → classification (`IA-02`) | `ClientDescription`, `CandidateAccount` (`lastro.ai.contracts`), `suggest_accounts` (`lastro.ai.service`). Sem consumidor ainda; avisar o dono da `classification` por issue `contrato:` quando a ficha existir. Detalhes em `docs/modulos/ai.md` |
+| ai → api (`IA-05`) | `build_llm_client` (`lastro.ai.service`) devolve `OpenAICompatibleClient` (`lastro.ai.provider`, implementa `LLMClient`) ou `None` sem chave; `create_app` guarda em `app.state.llm_client`. Consumidor: INT-01. Issue `contrato:` #132. Detalhes em `docs/modulos/ai.md` |
 
 **`registry` (`CnpjValidationResult` / `validate_cnpj`, versão 0):**
 - **Assinatura:** `validate_cnpj(cnpj: str) -> CnpjValidationResult` (`src/lastro/registry/service.py`).

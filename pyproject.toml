@@ -9,6 +9,7 @@ dependencies = [
     # ACE-01, plan D4: password hashing with Argon2 (stack: "senha com Argon2").
     "argon2-cffi>=25.1",
     "fastapi>=0.165",
+    # IA-05, plan D1: HTTP client of the AI adapter (no provider SDK).
     # DB-05, plan D1: the API receives files (UploadFile/Form) and uses httpx outside tests.
     "httpx>=0.28",
     "psycopg[binary]>=3.3",

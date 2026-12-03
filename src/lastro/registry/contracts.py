@@ -232,3 +232,20 @@ class LedgerAccountSummary:
     name: str
     kind: Literal["S", "A"]
     parent_classification: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class TransitoryAccountSummary:
+    """Analytic account selected as the client's transitory account (CAD-06)."""
+
+    account_id: str
+    classification: str
+    name: str
+
+
+class InvalidTransitoryAccountError(Exception):
+    """The chosen classification is absent from the current chart or is a group."""
+
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+        self.message = message

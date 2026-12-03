@@ -1,14 +1,19 @@
 {
   "id": "IA-05",
-  "titulo": "Chamar o provedor de IA gratuito pela porta LLMClient, com prompt v1, nova tentativa, cache e medição",
+  "titulo": "Chamar o provedor de IA gratuito pela porta LLMClient, com prompt v2, nova tentativa, cache e medição",
   "modulo": "ai",
-  "requisitos": ["RF-CLA-05", "RF-SEG-03"],
+  "requisitos": [
+    "RF-CLA-05",
+    "RF-SEG-03"
+  ],
   "prioridade": "must",
   "onda": 3,
   "essencial": false,
-  "estado": "not_started",
+  "estado": "passing",
   "responsavel": "caio-nascime",
-  "depende_de": ["IA-02"],
+  "depende_de": [
+    "IA-02"
+  ],
   "bloqueada_por": null,
   "tipo_verificacao": "comando",
   "criterios": [
@@ -22,10 +27,10 @@
     },
     {
       "id": "c2",
-      "descricao": "O corpo enviado ao provedor contém só o pedido anonimizado, no prompt v1",
+      "descricao": "O corpo enviado ao provedor contém só o pedido anonimizado, no prompt do adaptador",
       "exemplo": {
         "entrada": "transporte falso que grava a requisição; LLMRequest com 3 entradas anonimizadas e 13 contas",
-        "saida": "POST {base_url}/chat/completions com Authorization Bearer; corpo com model, temperature 0 e messages: o prompt v1 de sistema e uma mensagem com as 13 contas ('4101 | Despesas bancárias') e as 3 movimentações numeradas ('1 | -611,63 | TARIFA PACOTE SERVICOS'); nenhum firm_id, client_id, CPF, CNPJ, agência nem conta no corpo"
+        "saida": "POST {base_url}/chat/completions com Authorization Bearer; corpo com model, temperature 0 e messages: o prompt de sistema e uma mensagem com as 13 contas ('4101 | Despesas bancárias') e as 3 movimentações numeradas ('1 | -611,63 | TARIFA PACOTE SERVICOS'); nenhum firm_id, client_id, CPF, CNPJ, agência nem conta no corpo"
       }
     },
     {
@@ -64,8 +69,8 @@
       "id": "c7",
       "descricao": "A chave nunca aparece em log, exceção ou repr",
       "exemplo": {
-        "entrada": "chave chave-de-teste-ia05; falha 401 do transporte falso; repr(cliente) e repr(settings)",
-        "saida": "o texto chave-de-teste-ia05 não aparece nos logs capturados, na mensagem da exceção nem nos dois repr"
+        "entrada": "chave chave-de-teste-ia05; falha 401 do transporte falso; uma resposta malformada; repr(cliente) e repr(settings)",
+        "saida": "o texto chave-de-teste-ia05 não aparece nos logs capturados, em str() da InvalidLLMResponseError de uma resposta malformada nem nos dois repr"
       }
     },
     {
@@ -75,17 +80,171 @@
         "entrada": "tools/medir_ia.py com gabaritos/EMP-1-01.json e cadastro.json de synthetic_fixtures_dir e um transporte falso que responde a conta do gabarito nas 13 linhas acertáveis e null nas 4 da transitória",
         "saida": "'Enviadas 17 · Acertos 13/13 · Não sei nas linhas da transitória 4/4 · Tempo ...' e saída 0"
       }
+    },
+    {
+      "id": "c9",
+      "descricao": "Resposta que aponta para a conta transitória vira 'não sei'",
+      "exemplo": {
+        "entrada": "LLMRequest com 2 entradas e as contas '4101 | Despesas bancárias' e '9999 | Transitória'; transporte falso que responde {\"respostas\":[\"9999\",\"4101\"]}",
+        "saida": "[None, '4101']; o corpo enviado continua com as duas contas e o prompt de sistema manda não escolher a conta transitória"
+      }
+    },
+    {
+      "id": "c10",
+      "descricao": "No 429 com Retry-After, a nova tentativa espera o tempo pedido, com teto de 30 s",
+      "exemplo": {
+        "entrada": "transporte falso que responde 429 e depois 200; três casos: Retry-After 7, Retry-After 600 e sem o cabeçalho; espera falsa",
+        "saida": "2 chamadas e a resposta do 200 nos três casos; espera de 7 s, 30 s e 2 s"
+      }
+    },
+    {
+      "id": "c11",
+      "descricao": "O JSON com texto em volta é lido; lista solta no meio de texto é recusada",
+      "exemplo": {
+        "entrada": "conteúdo 'Segue: {\"respostas\":[\"4103\",null,\"2101\"]} Fim.'; depois 'Linha [1]: não sei' para 3 entradas",
+        "saida": "['4103', None, '2101'] no primeiro; InvalidLLMResponseError no segundo"
+      }
+    },
+    {
+      "id": "c12",
+      "descricao": "O prompt diz que responder null é esperado",
+      "exemplo": {
+        "entrada": "build_messages de um LLMRequest com 3 entradas",
+        "saida": "a mensagem de sistema contém 'Responder null é normal e esperado: escolher a conta errada é pior que não responder.'"
+      }
+    },
+    {
+      "id": "c13",
+      "descricao": "O prompt v2 diz quando escolher a conta e quando responder null",
+      "exemplo": {
+        "entrada": "build_messages de um LLMRequest com 3 entradas",
+        "saida": "PROMPT_VERSION é 'v2' e a mensagem de sistema contém 'Quando ela só mostrar que o dinheiro saiu ou entrou e com quem, sem essa indicação, responda null.' e 'Recebimento que a descrição identifica como de cliente vai para a conta de clientes a receber, se ela estiver na lista.'"
+      }
     }
   ],
   "verificacao": [
-    { "criterio": "c1", "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_sem_chave_ia_desligada_e_api_sobe -q" },
-    { "criterio": "c2", "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_corpo_so_com_pedido_anonimizado_no_prompt_v1 -q" },
-    { "criterio": "c3", "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_le_resposta_em_varios_formatos -q" },
-    { "criterio": "c4", "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_falha_vira_nao_sei_depois_de_nova_tentativa -q" },
-    { "criterio": "c5", "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_resposta_malformada_recusada -q" },
-    { "criterio": "c6", "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_cache_guarda_so_codigos -q" },
-    { "criterio": "c7", "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_chave_nunca_aparece -q" },
-    { "criterio": "c8", "comando": "pytest tests/ai/test_ai_medir.py::test_ia05_medicao_por_familia_com_transporte_falso -q" }
+    {
+      "criterio": "c1",
+      "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_sem_chave_ia_desligada_e_api_sobe -q"
+    },
+    {
+      "criterio": "c2",
+      "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_corpo_so_com_pedido_anonimizado_no_prompt_v1 -q"
+    },
+    {
+      "criterio": "c3",
+      "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_le_resposta_em_varios_formatos -q"
+    },
+    {
+      "criterio": "c4",
+      "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_falha_vira_nao_sei_depois_de_nova_tentativa -q"
+    },
+    {
+      "criterio": "c5",
+      "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_resposta_malformada_recusada -q"
+    },
+    {
+      "criterio": "c6",
+      "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_cache_guarda_so_codigos -q"
+    },
+    {
+      "criterio": "c7",
+      "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_chave_nunca_aparece -q"
+    },
+    {
+      "criterio": "c8",
+      "comando": "pytest tests/ai/test_ai_medir.py::test_ia05_medicao_por_familia_com_transporte_falso -q"
+    },
+    {
+      "criterio": "c9",
+      "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_resposta_na_transitoria_vira_nao_sei -q"
+    },
+    {
+      "criterio": "c10",
+      "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_429_respeita_retry_after -q"
+    },
+    {
+      "criterio": "c11",
+      "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_json_no_meio_do_texto -q"
+    },
+    {
+      "criterio": "c12",
+      "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_prompt_diz_que_null_e_esperado -q"
+    },
+    {
+      "criterio": "c13",
+      "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_prompt_v2_diz_quando_responder -q"
+    }
   ],
-  "evidencia": null
+  "evidencia": {
+    "verificado_em": "2026-12-03T01:09:55Z",
+    "commit": "2d2bce027401",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_sem_chave_ia_desligada_e_api_sobe -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_corpo_so_com_pedido_anonimizado_no_prompt_v1 -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_le_resposta_em_varios_formatos -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_falha_vira_nao_sei_depois_de_nova_tentativa -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c5",
+        "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_resposta_malformada_recusada -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c6",
+        "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_cache_guarda_so_codigos -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c7",
+        "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_chave_nunca_aparece -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c8",
+        "comando": "pytest tests/ai/test_ai_medir.py::test_ia05_medicao_por_familia_com_transporte_falso -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c9",
+        "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_resposta_na_transitoria_vira_nao_sei -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c10",
+        "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_429_respeita_retry_after -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c11",
+        "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_json_no_meio_do_texto -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c12",
+        "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_prompt_diz_que_null_e_esperado -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c13",
+        "comando": "pytest tests/ai/test_ai_provider_adapter.py::test_ia05_prompt_v2_diz_quando_responder -q",
+        "resultado": "ok"
+      }
+    ]
+  }
 }

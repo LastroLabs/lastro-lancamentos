@@ -3,10 +3,13 @@
 Every text that goes to an LLM passes through `anonymize()` first (ARQ-06, RF-SEG-03, D-03).
 The documents call it `anonimizar()`; in the code the name is in English (CODING_STANDARDS §1).
 `suggest_accounts()` is the only way to ask the AI service for an account (IA-02).
+`build_llm_client()` builds the real adapter from the settings, or None when the AI is off (IA-05).
 """
 
+import logging
 import os
 from collections.abc import Mapping, Sequence
+from pathlib import Path
 
 from lastro.ai import gateway
 from lastro.ai.anonymization import anonymize_batch
@@ -17,6 +20,10 @@ from lastro.ai.contracts import (
     LLMClient,
     NameProtectionLevel,
 )
+from lastro.ai.provider import OpenAICompatibleClient
+from lastro.core.config import Settings
+
+logger = logging.getLogger(__name__)
 
 NAME_PROTECTION_VARIABLE = "NAME_PROTECTION_LEVEL"
 
@@ -144,3 +151,48 @@ def suggest_accounts(
         for position, answer in zip(positions, answers, strict=True):
             results[position] = answer
     return results
+
+
+def _filled(value: str | None) -> str | None:
+    """The value without edge spaces, or None when absent or blank (plan IA-05, D5)."""
+    value = (value or "").strip()
+    return value or None
+
+
+def build_llm_client(settings: Settings) -> LLMClient | None:
+    """The AI adapter configured by the `LASTRO_LLM_*` variables, or None when the AI is off.
+
+    A blank value counts as absent: a `.env` copied from `.env.example` keeps the AI off.
+
+    Args:
+        settings: application settings.
+
+    Returns:
+        An `OpenAICompatibleClient` with the configured timeout and cache folder, or None
+        (and one info log) without key, base URL or model. With None, every suggestion is
+        "não sei".
+    """
+    key = settings.llm_api_key
+    base_url = _filled(settings.llm_base_url)
+    model = _filled(settings.llm_model)
+    missing = [
+        name
+        for name, filled in (
+            ("LASTRO_LLM_API_KEY", key is not None and bool(key.get_secret_value().strip())),
+            ("LASTRO_LLM_BASE_URL", bool(base_url)),
+            ("LASTRO_LLM_MODEL", bool(model)),
+        )
+        if not filled
+    ]
+    if missing:
+        # Only the variable names: never the values (the key is a secret).
+        logger.info("ia: desligada, falta configurar %s", ", ".join(missing))
+        return None
+    cache_dir = _filled(settings.llm_cache_dir)
+    return OpenAICompatibleClient(
+        base_url=base_url,
+        api_key=key,
+        model=model,
+        timeout_seconds=settings.llm_timeout,
+        cache_dir=Path(cache_dir) if cache_dir else None,
+    )

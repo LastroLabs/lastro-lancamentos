@@ -284,6 +284,74 @@ async def get_client_chart_config(
     return ClientChartConfig(*row)
 
 
+async def find_chart_account_by_classification(
+    db: AsyncSession,
+    firm_id: UUID,
+    client_id: UUID,
+    chart_id: UUID | None,
+    classification: str,
+) -> LedgerAccountRow | None:
+    """Find one account by classification in this client's current chart."""
+    if chart_id is None:
+        return None
+    row = (
+        await db.execute(
+            select(
+                LedgerAccount.id,
+                LedgerAccount.codigo_reduzido,
+                LedgerAccount.codigo,
+                LedgerAccount.nome,
+                LedgerAccount.tipo,
+                LedgerAccount.pai_id,
+            ).where(
+                LedgerAccount.escritorio_id == firm_id,
+                LedgerAccount.cliente_id == client_id,
+                LedgerAccount.plano_id == chart_id,
+                LedgerAccount.codigo == classification,
+            )
+        )
+    ).one_or_none()
+    return None if row is None else LedgerAccountRow(*row)
+
+
+async def find_transitory_account(
+    db: AsyncSession, firm_id: UUID, client_id: UUID
+) -> LedgerAccountRow | None:
+    """Read the configured account only when it belongs to the client's current chart."""
+    row = (
+        await db.execute(
+            select(
+                LedgerAccount.id,
+                LedgerAccount.codigo_reduzido,
+                LedgerAccount.codigo,
+                LedgerAccount.nome,
+                LedgerAccount.tipo,
+                LedgerAccount.pai_id,
+            )
+            .join(
+                Client,
+                (Client.escritorio_id == LedgerAccount.escritorio_id)
+                & (Client.id == LedgerAccount.cliente_id)
+                & (Client.plano_atual_id == LedgerAccount.plano_id)
+                & (Client.conta_transitoria_id == LedgerAccount.id),
+            )
+            .where(Client.escritorio_id == firm_id, Client.id == client_id)
+        )
+    ).one_or_none()
+    return None if row is None else LedgerAccountRow(*row)
+
+
+async def set_transitory_account_id(
+    db: AsyncSession, firm_id: UUID, client_id: UUID, account_id: UUID
+) -> None:
+    """Change only the transitory pointer of a locked client, without committing."""
+    await db.execute(
+        update(Client)
+        .where(Client.escritorio_id == firm_id, Client.id == client_id)
+        .values(conta_transitoria_id=account_id)
+    )
+
+
 async def list_current_chart_accounts(
     db: AsyncSession, firm_id: UUID, client_id: UUID
 ) -> list[LedgerAccountRow]:

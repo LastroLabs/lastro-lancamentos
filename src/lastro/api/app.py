@@ -15,7 +15,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from lastro.ai.service import load_name_protection_level
+from lastro.ai.service import build_llm_client, load_name_protection_level
 from lastro.api import public_routes, review_routes, routes, statement_routes
 from lastro.api.public_limit import PublicLinkLimiter
 from lastro.core.config import Settings, get_settings
@@ -57,7 +57,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     Returns:
         The FastAPI app. `app.state.settings` and `app.state.database` hold the settings and
-        the lazy `Database` used by the routes.
+        the lazy `Database` used by the routes; `app.state.llm_client` holds the AI adapter, or
+        None when the AI is off (IA-05, `ai.service.build_llm_client`).
 
     Raises:
         InvalidNameProtectionLevelError: if `NAME_PROTECTION_LEVEL` is not a known level; the
@@ -78,6 +79,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.database = database
     app.state.name_protection_level = name_protection_level
     app.state.link_limiter = PublicLinkLimiter(settings.link_attempts)
+    app.state.llm_client = build_llm_client(settings)
     for error, handler in routes.EXCEPTION_HANDLERS.items():
         app.add_exception_handler(error, handler)
     app.include_router(routes.router, prefix=API_V1_PREFIX)
