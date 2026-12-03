@@ -84,5 +84,13 @@
   "repeatPassword": "Repita a senha",
   "passwordMismatch": "As duas senhas não são iguais. Digite de novo.",
   "createPassword": "Criar senha",
-  "invitationRetry": "Se você digitou o usuário errado, abra o link do convite de novo."
+  "invitationRetry": "Se você digitou o usuário errado, abra o link do convite de novo.",
+  "roleManager": "Chefe",
+  "roleAccountant": "Contador",
+  "loading": "Carregando…",
+  "madeWith": "Feito com",
+  "chooseFile": "Escolher arquivo",
+  "removeFile": "Remover arquivo",
+  "chooseAnotherFile": "Escolher outro arquivo",
+  "fileSize": "{n} KB"
 }

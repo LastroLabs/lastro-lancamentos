@@ -2,6 +2,7 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import type { ApiClient } from "../api/client";
 import { problemMessage } from "../api/problem";
+import { Banner } from "../components/Banner";
 import { Brand } from "../components/Brand";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { copy } from "../copy";
@@ -64,15 +65,11 @@ export function SignIn({ apiClient }: { apiClient: ApiClient }) {
           </div>
           <h1>{copy.general.signIn}</h1>
           <p className="muted">{copy.general.signInDescription}</p>
-          {(error || reason) && (
-            <p className="alert" role="alert">
-              {error || reason}
-            </p>
-          )}
+          {(error || reason) && <Banner role="alert">{error || reason}</Banner>}
           {!error && !reason && notice && (
-            <p className="alert success" role="status">
+            <Banner kind="success" role="status">
               {notice}
-            </p>
+            </Banner>
           )}
           <form onSubmit={handleSubmit}>
             <div className="field">

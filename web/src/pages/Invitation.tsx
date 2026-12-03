@@ -2,6 +2,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import type { ApiClient } from "../api/client";
 import { problemMessage } from "../api/problem";
+import { Banner } from "../components/Banner";
 import { Brand } from "../components/Brand";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { copy } from "../copy";
@@ -86,7 +87,10 @@ export function Invitation({ apiClient, code }: InvitationProps) {
       </section>
       <section className="sign-in-panel">
         <div className="sign-in-content">
-          <div className="page-head sign-in-toggle-only">
+          <div className="page-head">
+            <Link className="sign-in-back" to="/">
+              {copy.general.backToSite}
+            </Link>
             <span className="sign-in-panel-toggle">
               <ThemeToggle />
             </span>
@@ -95,9 +99,7 @@ export function Invitation({ apiClient, code }: InvitationProps) {
           <p className="muted">{copy.general.invitationIntro}</p>
           {deadMessage ? (
             <div ref={deadRef} tabIndex={-1}>
-              <p className="alert" role="alert">
-                {deadMessage}
-              </p>
+              <Banner role="alert">{deadMessage}</Banner>
               <p>{copy.general.invitationRetry}</p>
               <Link className="button" to="/entrar">
                 {copy.general.goToSignIn}
@@ -105,11 +107,7 @@ export function Invitation({ apiClient, code }: InvitationProps) {
             </div>
           ) : (
             <>
-              {error && (
-                <p className="alert" role="alert">
-                  {error}
-                </p>
-              )}
+              {error && <Banner role="alert">{error}</Banner>}
               <form noValidate onSubmit={handleSubmit}>
                 <div className="field">
                   <label htmlFor={usernameId}>{copy.general.username}</label>

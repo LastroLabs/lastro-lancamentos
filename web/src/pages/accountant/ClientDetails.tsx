@@ -5,7 +5,9 @@ import { problemMessage } from "../../api/problem";
 import type { components } from "../../api/schema";
 import { useSessionIdentity } from "../../api/session";
 import { AppShell } from "../../components/AppShell";
+import { Banner } from "../../components/Banner";
 import { ChartOfAccountsPanel } from "../../components/ChartOfAccountsPanel";
+import { Icon } from "../../components/Icon";
 import { copy } from "../../copy";
 import { formatDate, previousPeriod } from "../../format/formatDate";
 
@@ -35,7 +37,7 @@ export function ClientDetails({ apiClient, clientId, now }: ClientDetailsProps) 
   const navigate = useNavigate();
   // Back to the list the page was opened from; opened by address, to the area of the role.
   const cameFrom = useRouterState({ select: (state) => state.location.state.voltar });
-  const identity = useSessionIdentity(apiClient, !isPortfolio(cameFrom));
+  const identity = useSessionIdentity(apiClient);
   const back: Portfolio = isPortfolio(cameFrom) ? cameFrom : identity?.role === "manager" ? "/chefe" : "/contador";
   const [client, setClient] = useState<Client | null>(null);
   const [accounts, setAccounts] = useState<Account[] | null>(null);
@@ -151,50 +153,50 @@ export function ClientDetails({ apiClient, clientId, now }: ClientDetailsProps) 
   }
 
   return (
-    <AppShell onSignOut={signOut} signingOut={signingOut}>
-      <div className="page-head">
+    <AppShell onSignOut={signOut} signingOut={signingOut} identity={identity}>
+      <div className="ph">
         <div>
-          <Link to={back}>{copy.accountant.backToPortfolio}</Link>
+          <Link className="crumb" to={back}>
+            <Icon name="chevL" size={14} />
+            {copy.accountant.backToPortfolio}
+          </Link>
           <h1>{client?.name ?? copy.accountant.clientDetails}</h1>
           {client && <p className="page-lede">{client.cnpj}</p>}
-          {client && validPeriod(period) && (
-            <Link
-              to="/contador/clientes/$clientId/revisao/$period"
-              params={{ clientId, period: `${period.slice(3)}-${period.slice(0, 2)}` }}
-            >
-              {copy.accountant.reviewMonth}
-            </Link>
-          )}
         </div>
+        {client && validPeriod(period) && (
+          <Link
+            className="button button-primary"
+            to="/contador/clientes/$clientId/revisao/$period"
+            params={{ clientId, period: `${period.slice(3)}-${period.slice(0, 2)}` }}
+          >
+            {copy.accountant.reviewMonth}
+          </Link>
+        )}
       </div>
-      {error && (
-        <p className="alert" role="alert">
-          {error}
-        </p>
-      )}
+      {error && <Banner role="alert">{error}</Banner>}
       {notice && (
-        <p className="alert success" role="status">
+        <Banner kind="success" role="status">
           {notice}
-        </p>
+        </Banner>
       )}
       <div className="client-grid">
-        <section className="card">
+        <section className="card stack">
           <h2>{copy.accountant.bankAccounts}</h2>
           {accounts?.length === 0 && <p className="muted">{copy.accountant.emptyBankAccounts}</p>}
           {accounts && accounts.length > 0 && (
             <ul className="account-list">
               {accounts.map((account) => (
                 <li key={account.id}>
-                  <span className="status-dot" aria-hidden="true" />
+                  <Icon name="bank" />
                   {`${account.nickname} · ${account.bank} ${account.bank_name}`}
                 </li>
               ))}
             </ul>
           )}
         </section>
-        <section className="card">
+        <section className="card stack">
           <h2>{copy.accountant.linkPanel}</h2>
-          <form onSubmit={generateLink}>
+          <form className="link-form" onSubmit={generateLink}>
             <div className="field">
               <label htmlFor="link-period">{copy.accountant.period}</label>
               <input
@@ -206,20 +208,33 @@ export function ClientDetails({ apiClient, clientId, now }: ClientDetailsProps) 
               />
             </div>
             <button className="button button-primary" type="submit" disabled={busy}>
+              <Icon name="link" />
               {copy.accountant.generateLink}
             </button>
           </form>
           {link && (
-            <div className="review-group">
-              <p className="link-address">{address}</p>
-              <p>{`${copy.accountant.expiresAt} ${formatDate(link.expires_at)}`}</p>
+            <div className="stack link-result">
+              <div className="field">
+                <span className="lab">{copy.accountant.linkAddress}</span>
+                <div className="link-line">
+                  <p className="link-address">{address}</p>
+                  <button className="button" type="button" onClick={copyLink}>
+                    <Icon name="copy" />
+                    {copy.accountant.copyLink}
+                  </button>
+                </div>
+                <span className="hint">{`${copy.accountant.expiresAt} ${formatDate(link.expires_at)}`}</span>
+              </div>
               <div className="inline-actions">
-                <button className="button" type="button" onClick={copyLink}>
-                  {copy.accountant.copyLink}
-                </button>
-                <button className="button button-danger" type="button" onClick={invalidateLink} disabled={busy}>
+                <button
+                  className="button button-danger button-small"
+                  type="button"
+                  onClick={invalidateLink}
+                  disabled={busy}
+                >
                   {copy.accountant.invalidateLink}
                 </button>
+                <span className="muted sm">{copy.accountant.invalidateHint}</span>
               </div>
             </div>
           )}

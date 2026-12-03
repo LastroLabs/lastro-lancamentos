@@ -155,6 +155,16 @@ em português simples).
 | `acceptOne` | Aceitar |
 | `confirmChange` | Confirmar troca |
 | `cancel` | Cancelar |
+| `clientsCount` | clientes |
+| `searchClient` | Buscar cliente |
+| `searchPlaceholder` | Nome ou parte do nome |
+| `noSearchResult` | Nenhum cliente com esse nome. |
+| `linkAddress` | Link de envio |
+| `invalidateHint` | Quem abrir um link invalidado não vê nenhum dado. |
+| `colDate` | Data |
+| `colDescription` | Descrição |
+| `colValue` | Valor (R$) |
+| `colAccount` | Conta |
 
 ### Plano de contas
 
@@ -293,3 +303,11 @@ Painel da página do cliente (`copy/chart.json`).
 | `passwordMismatch` | As duas senhas não são iguais. Digite de novo. |
 | `createPassword` | Criar senha |
 | `invitationRetry` | Se você digitou o usuário errado, abra o link do convite de novo. |
+| `roleManager` | Chefe |
+| `roleAccountant` | Contador |
+| `loading` | Carregando… |
+| `madeWith` | Feito com |
+| `chooseFile` | Escolher arquivo |
+| `removeFile` | Remover arquivo |
+| `chooseAnotherFile` | Escolher outro arquivo |
+| `fileSize` | {n} KB |

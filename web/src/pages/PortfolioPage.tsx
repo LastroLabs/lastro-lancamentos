@@ -5,6 +5,10 @@ import { problemMessage } from "../api/problem";
 import type { components } from "../api/schema";
 import { useSessionIdentity } from "../api/session";
 import { AppShell } from "../components/AppShell";
+import { Banner } from "../components/Banner";
+import { EmptyState } from "../components/EmptyState";
+import { Icon } from "../components/Icon";
+import { ListSkeleton } from "../components/ListSkeleton";
 import { ManagerTabs } from "../components/ManagerTabs";
 import { OfficeClients } from "../components/OfficeClients";
 import { copy } from "../copy";
@@ -24,6 +28,7 @@ export function PortfolioPage({ apiClient, audience }: PortfolioPageProps) {
   const [signOutError, setSignOutError] = useState("");
   const [signingOut, setSigningOut] = useState(false);
   const latestLoad = useRef(0);
+  const [query, setQuery] = useState("");
   const texts = audience === "manager" ? copy.manager : copy.accountant;
   const error = signOutError || listError;
   // In the accountant area the API lists every client to a manager, so the manager's own
@@ -36,6 +41,7 @@ export function PortfolioPage({ apiClient, audience }: PortfolioPageProps) {
     clients && settled
       ? clients.filter((client) => !managerOwn || client.responsible?.username === identity?.username)
       : null;
+  const found = shown?.filter((client) => client.name.toLowerCase().includes(query.trim().toLowerCase())) ?? null;
   const emptyText = managerOwn ? copy.manager.ownEmpty : texts.emptyPortfolio;
   const area = audience === "manager" ? "/chefe" : "/contador";
 
@@ -86,19 +92,19 @@ export function PortfolioPage({ apiClient, audience }: PortfolioPageProps) {
   }
 
   return (
-    <AppShell onSignOut={handleSignOut} signingOut={signingOut}>
-      <div className="page-head">
+    <AppShell
+      onSignOut={handleSignOut}
+      signingOut={signingOut}
+      identity={identity}
+      nav={audience === "manager" || managerOwn ? <ManagerTabs /> : undefined}
+    >
+      <div className="ph">
         <div>
           <h1>{texts.title}</h1>
           <p className="page-lede">{texts.portfolioDescription}</p>
         </div>
       </div>
-      {(audience === "manager" || managerOwn) && <ManagerTabs />}
-      {error && (
-        <p className="alert" role="alert">
-          {error}
-        </p>
-      )}
+      {error && <Banner role="alert">{error}</Banner>}
       {audience === "manager" ? (
         <OfficeClients
           apiClient={apiClient}
@@ -108,21 +114,46 @@ export function PortfolioPage({ apiClient, audience }: PortfolioPageProps) {
           onReload={loadClients}
         />
       ) : (
-        <section className="card">
-          <h2>{texts.portfolio}</h2>
-          {shown?.length === 0 && <p className="muted">{emptyText}</p>}
-          {shown && shown.length > 0 && (
-            <ul className="portfolio-list">
-              {shown.map((client) => (
-                <li key={client.id}>
-                  <Link to="/contador/clientes/$clientId" params={{ clientId: client.id }} state={{ voltar: area }}>
-                    {client.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+        <>
+          {!shown && !error && <ListSkeleton />}
+          {shown?.length === 0 && (
+            <div className="card">
+              <EmptyState>{emptyText}</EmptyState>
+            </div>
           )}
-        </section>
+          {shown && shown.length > 0 && (
+            <section className="stack" aria-label={texts.portfolio}>
+              <div className="section-head">
+                <h2>{texts.portfolio}</h2>
+                <span className="muted sm">{`${shown.length} ${copy.accountant.clientsCount}`}</span>
+              </div>
+              <div className="field search-field">
+                <label htmlFor="portfolio-search">{copy.accountant.searchClient}</label>
+                <input
+                  id="portfolio-search"
+                  type="search"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder={copy.accountant.searchPlaceholder}
+                  autoComplete="off"
+                />
+              </div>
+              <div className="card t">
+                <ul className="portfolio-list">
+                  {found?.map((client) => (
+                    <li key={client.id}>
+                      <Link to="/contador/clientes/$clientId" params={{ clientId: client.id }} state={{ voltar: area }}>
+                        {client.name}
+                        <Icon name="chevR" />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+                {found?.length === 0 && <p className="muted list-empty">{copy.accountant.noSearchResult}</p>}
+              </div>
+            </section>
+          )}
+        </>
       )}
     </AppShell>
   );

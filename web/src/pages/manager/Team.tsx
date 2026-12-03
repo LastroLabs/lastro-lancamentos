@@ -6,6 +6,7 @@ import type { components } from "../../api/schema";
 import { useSessionIdentity } from "../../api/session";
 import { AppShell } from "../../components/AppShell";
 import { CancelInvitationDialog } from "../../components/CancelInvitationDialog";
+import { Icon } from "../../components/Icon";
 import { InvitationPanel } from "../../components/InvitationPanel";
 import { ManagerTabs } from "../../components/ManagerTabs";
 import { NewAccountantDialog } from "../../components/NewAccountantDialog";
@@ -188,14 +189,13 @@ export function Team({ apiClient }: { apiClient: ApiClient }) {
   }
 
   return (
-    <AppShell onSignOut={handleSignOut} signingOut={signingOut}>
-      <div className="page-head">
+    <AppShell onSignOut={handleSignOut} signingOut={signingOut} identity={identity} nav={<ManagerTabs />}>
+      <div className="ph">
         <div>
           <h1>{copy.manager.title}</h1>
           <p className="page-lede">{copy.manager.teamDescription}</p>
         </div>
       </div>
-      <ManagerTabs />
       {error && (
         <p className="alert" role="alert">
           {error}
@@ -214,8 +214,8 @@ export function Team({ apiClient }: { apiClient: ApiClient }) {
           onHide={handleHide}
         />
       )}
-      <section className="card" aria-labelledby={titleId}>
-        <div className="card-head">
+      <section className="stack" aria-labelledby={titleId}>
+        <div className="section-head">
           <h2 id={titleId}>{copy.manager.team}</h2>
           {isManager && (
             <button
@@ -225,6 +225,7 @@ export function Team({ apiClient }: { apiClient: ApiClient }) {
               disabled={issuing}
               onClick={(event) => openDialog({ kind: "new", opener: event.currentTarget })}
             >
+              <Icon name="plus" />
               {copy.manager.newAccountant}
             </button>
           )}
@@ -235,68 +236,70 @@ export function Team({ apiClient }: { apiClient: ApiClient }) {
           </p>
         )}
         {people && (
-          <table className="data-table" aria-labelledby={titleId}>
-            <thead>
-              <tr>
-                <th scope="col">{copy.manager.columnName}</th>
-                <th scope="col">{copy.manager.columnUsername}</th>
-                <th scope="col">{copy.manager.columnRole}</th>
-                <th scope="col">{copy.manager.columnStatus}</th>
-                {isManager && (
-                  <th scope="col">
-                    <span className="sr-only">{copy.manager.columnAction}</span>
-                  </th>
-                )}
-              </tr>
-            </thead>
-            <tbody>
-              {people.map((person) => (
-                <tr key={person.id}>
-                  <td className="cell-wrap" data-l={copy.manager.columnName}>
-                    {personName(person, identity?.username)}
-                  </td>
-                  <td className="cell-wrap" data-l={copy.manager.columnUsername}>
-                    {person.username}
-                  </td>
-                  <td data-l={copy.manager.columnRole}>{ROLE_TEXTS[person.role]}</td>
-                  <td className="cell-nowrap" data-l={copy.manager.columnStatus}>
-                    <span className="state-chip" data-state={person.status}>
-                      {STATUS_TEXTS[person.status]}
-                    </span>
-                  </td>
+          <div className="card t">
+            <table className="data-table" aria-labelledby={titleId}>
+              <thead>
+                <tr>
+                  <th scope="col">{copy.manager.columnName}</th>
+                  <th scope="col">{copy.manager.columnUsername}</th>
+                  <th scope="col">{copy.manager.columnRole}</th>
+                  <th scope="col">{copy.manager.columnStatus}</th>
                   {isManager && (
-                    // Left really empty for an active person: the phone layout hides it with `:empty`.
-                    <td className="cell-action" data-l={copy.manager.columnAction}>
-                      {person.status !== "ativo" && (
-                        <div className="row-actions">
-                          <button
-                            className="button button-small"
-                            type="button"
-                            disabled={issuing}
-                            aria-label={`${copy.manager.renewInvite}: ${person.name}`}
-                            onClick={(event) => void handleRenew(person, event.currentTarget)}
-                          >
-                            {copy.manager.renewInvite}
-                          </button>
-                          {person.status === "convite_pendente" && (
-                            <button
-                              className="button button-small button-danger"
-                              type="button"
-                              disabled={issuing}
-                              aria-label={`${copy.manager.cancelInvite}: ${person.name}`}
-                              onClick={(event) => openDialog({ kind: "cancel", opener: event.currentTarget, person })}
-                            >
-                              {copy.manager.cancelInvite}
-                            </button>
-                          )}
-                        </div>
-                      )}
-                    </td>
+                    <th scope="col">
+                      <span className="sr-only">{copy.manager.columnAction}</span>
+                    </th>
                   )}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {people.map((person) => (
+                  <tr key={person.id}>
+                    <td className="cell-wrap" data-l={copy.manager.columnName}>
+                      {personName(person, identity?.username)}
+                    </td>
+                    <td className="cell-wrap" data-l={copy.manager.columnUsername}>
+                      {person.username}
+                    </td>
+                    <td data-l={copy.manager.columnRole}>{ROLE_TEXTS[person.role]}</td>
+                    <td className="cell-nowrap" data-l={copy.manager.columnStatus}>
+                      <span className="state-chip" data-state={person.status}>
+                        {STATUS_TEXTS[person.status]}
+                      </span>
+                    </td>
+                    {isManager && (
+                      // Left really empty for an active person: the phone layout hides it with `:empty`.
+                      <td className="cell-action" data-l={copy.manager.columnAction}>
+                        {person.status !== "ativo" && (
+                          <div className="row-actions">
+                            <button
+                              className="button button-small"
+                              type="button"
+                              disabled={issuing}
+                              aria-label={`${copy.manager.renewInvite}: ${person.name}`}
+                              onClick={(event) => void handleRenew(person, event.currentTarget)}
+                            >
+                              {copy.manager.renewInvite}
+                            </button>
+                            {person.status === "convite_pendente" && (
+                              <button
+                                className="button button-small button-danger"
+                                type="button"
+                                disabled={issuing}
+                                aria-label={`${copy.manager.cancelInvite}: ${person.name}`}
+                                onClick={(event) => openDialog({ kind: "cancel", opener: event.currentTarget, person })}
+                              >
+                                {copy.manager.cancelInvite}
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
         {people && !people.some((person) => person.role === "accountant") && (
           <p className="muted table-note">{copy.manager.noAccountants}</p>

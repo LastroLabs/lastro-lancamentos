@@ -1904,3 +1904,720 @@ html[data-theme="dark"] .pilot {
     align-items: flex-start;
   }
 }
+
+/* ===== Telas do app (contador, chefe, link, revisão e cliente), no padrão dos protótipos ===== */
+.icon {
+  flex: none;
+  vertical-align: -3px;
+}
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+.sm {
+  font-size: 13px;
+}
+.r {
+  text-align: right;
+}
+.lab,
+.field .lab {
+  font-size: 13px;
+  font-weight: 600;
+}
+.hint {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink2);
+}
+.field label {
+  font-size: 13px;
+}
+.spin {
+  animation: spin 1.1s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.topbar-inner {
+  gap: 28px;
+}
+.topbar-actions {
+  margin-left: auto;
+}
+.who {
+  font-size: 13px;
+  line-height: 1.35;
+  text-align: right;
+  color: #f1f5fa;
+}
+.who span {
+  color: #c9d6e8;
+}
+.button-ghost-light.button-small {
+  min-height: 32px;
+}
+.page {
+  width: min(100% - 56px, 1440px);
+}
+.ph {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.ph h1 {
+  margin-bottom: 4px;
+}
+.ph p {
+  margin: 0;
+}
+.crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 6px;
+  font-size: 13px;
+  text-decoration: none;
+}
+.crumb:hover {
+  text-decoration: underline;
+}
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.section-head h2 {
+  margin: 0;
+}
+.sh {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 17px;
+}
+.dt {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--bds);
+}
+.dt.ok {
+  background: var(--ok);
+}
+.dt.cl {
+  background: var(--cl);
+}
+.dt.pe {
+  background: var(--pe);
+}
+.dt.er {
+  background: var(--er);
+}
+.card.t {
+  padding: 0;
+  overflow: hidden;
+}
+.card.stack {
+  gap: 16px;
+}
+.card.stack > h2,
+.card.stack > p {
+  margin: 0;
+}
+.ban {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border-radius: 6px;
+  background: var(--surf2);
+  color: var(--ink);
+  font-weight: 600;
+}
+.ban .icon {
+  margin-top: 3px;
+}
+.ban.error {
+  background: var(--erb);
+}
+.ban.error .icon {
+  color: var(--er);
+}
+.ban.success {
+  background: var(--okb);
+}
+.ban.success .icon {
+  color: var(--ok);
+}
+.ban.info {
+  background: var(--clb);
+}
+.ban.info .icon {
+  color: var(--cl);
+}
+.ban.warning {
+  background: var(--peb);
+}
+.ban.warning .icon {
+  color: var(--pe);
+}
+.stack > .ban,
+.review-board > .ban {
+  margin-bottom: 0;
+}
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 44px 20px;
+  text-align: center;
+}
+.empty p {
+  max-width: 52ch;
+  margin: 0;
+  color: var(--ink2);
+}
+.not-found {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+.skeleton-row {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 18px 16px;
+  border-bottom: 1px solid var(--bd);
+}
+.skeleton-row:last-child {
+  border-bottom: 0;
+}
+.sk {
+  display: block;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--surf2);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sk {
+    background: linear-gradient(90deg, var(--surf2) 0%, var(--bd) 45%, var(--surf2) 90%);
+    background-size: 220% 100%;
+    animation: shimmer 1.3s linear infinite;
+  }
+}
+.prog {
+  height: 6px;
+  margin-top: 10px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--bd);
+}
+.prog i {
+  display: block;
+  height: 100%;
+  background: var(--act);
+  transition: width 500ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.search-field {
+  max-width: 340px;
+  margin: 0;
+}
+.search-field input {
+  min-height: 40px;
+}
+.portfolio-list li {
+  padding: 0;
+  border-top: 1px solid var(--bd);
+}
+.portfolio-list li:first-child {
+  border-top: 0;
+}
+.portfolio-list a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 120ms;
+}
+.portfolio-list a:hover {
+  background: var(--surf2);
+}
+.portfolio-list a .icon {
+  color: var(--ink2);
+}
+.list-empty {
+  margin: 0;
+  padding: 16px;
+}
+.account-list li {
+  padding: 10px 0;
+  font-weight: 600;
+}
+.account-list .icon {
+  color: var(--ink2);
+}
+.client-grid {
+  gap: 20px;
+}
+.link-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+.link-form .field {
+  width: 260px;
+  max-width: 100%;
+  margin: 0;
+}
+.link-result {
+  gap: 12px;
+}
+.link-result .field {
+  margin: 0;
+}
+.link-line {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+}
+.link-address {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  margin: 0;
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--bds);
+  border-radius: 4px;
+  background: var(--surf);
+  color: var(--ink);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+/* Revisão: linhas no formato de tabela do protótipo, com data, descrição, valor, conta e ações. */
+.review-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.review-top h2,
+.review-top p {
+  margin: 0;
+}
+.review-top .button {
+  flex: none;
+}
+.tools {
+  align-items: flex-end;
+}
+.tools .field {
+  width: 240px;
+  margin: 0;
+}
+.review-head,
+.review-row {
+  display: grid;
+  grid-template-columns: 24px 92px minmax(0, 1fr) 128px minmax(200px, 280px) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 12px;
+}
+.review-head {
+  border-bottom: 1px solid var(--bd);
+  color: var(--ink2);
+  font-size: 13px;
+  font-weight: 600;
+}
+.review-row {
+  border-top: 0;
+  border-bottom: 1px solid var(--bd);
+}
+.review-row:last-child {
+  border-bottom: 0;
+}
+.review-row:hover {
+  background: var(--surf2);
+}
+.review-date {
+  color: var(--ink2);
+  white-space: nowrap;
+}
+.review-description {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.review-account-name {
+  font-weight: 600;
+}
+.review-account .review-tags {
+  margin-top: 2px;
+}
+.review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.review-group {
+  margin-top: 24px;
+}
+.review-check input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--act);
+  vertical-align: middle;
+}
+.state-chip[data-state="a_revisar"]::before {
+  background: var(--rv);
+}
+.state-chip[data-state="trocada"]::before {
+  background: var(--cl);
+}
+@media (max-width: 760px) {
+  .review-head {
+    display: none;
+  }
+  .review-row {
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "check main money"
+      ". date date"
+      ". account account"
+      ". actions actions";
+    gap: 4px 12px;
+    padding: 12px 0;
+  }
+  .review-check {
+    grid-area: check;
+  }
+  .review-main {
+    grid-area: main;
+  }
+  .review-row .money {
+    grid-area: money;
+    grid-column: auto;
+    text-align: right;
+  }
+  .review-date {
+    grid-area: date;
+    font-size: 13px;
+  }
+  .review-account {
+    grid-area: account;
+  }
+  .review-actions {
+    grid-area: actions;
+    justify-content: flex-start;
+    margin-top: 6px;
+  }
+  .review-top {
+    flex-direction: column;
+  }
+  .tools .field {
+    width: 100%;
+  }
+  .link-line {
+    flex-direction: column;
+  }
+  .ph {
+    align-items: flex-start;
+  }
+}
+/* Tela do cliente: moldura de 360 px no computador e largura total no celular. */
+.button-large {
+  min-height: 52px;
+  width: 100%;
+  font-size: 16px;
+}
+.phone-wrap {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  padding: 24px 12px 48px;
+  background: var(--bg);
+}
+.phone {
+  width: 360px;
+  min-height: 700px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--bds);
+  border-radius: 24px;
+  background: var(--surf);
+  font-size: 16px;
+}
+.phone-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--bd);
+}
+.phone-head .theme-toggle {
+  margin-left: auto;
+  width: 34px;
+  height: 34px;
+  color: var(--ink);
+  border-color: var(--bds);
+}
+.monogram {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 11px 3px 11px 3px;
+  background: var(--navy);
+  color: #fff;
+  font:
+    800 14px Archivo,
+    system-ui,
+    sans-serif;
+}
+.phone-head-text {
+  min-width: 0;
+  line-height: 1.2;
+}
+.phone-head-text b {
+  display: block;
+  font:
+    700 15px Archivo,
+    system-ui,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+.phone-head-text span {
+  font-size: 13px;
+  color: var(--ink2);
+}
+.phone-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 16px;
+}
+.phone-main h1 {
+  margin: 0 0 6px;
+  font-size: 24px;
+}
+.phone-main .page-lede,
+.phone-main .muted {
+  margin: 0;
+}
+.phone-foot {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 16px;
+  font-size: 13px;
+  color: var(--ink2);
+}
+.upload-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.upload-form .field {
+  margin: 0;
+}
+.upload-form .field select {
+  min-height: 48px;
+  font-size: 16px;
+}
+.file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+  padding: 0;
+}
+.file-input:focus-visible ~ .file-pick {
+  outline: 2px solid var(--act);
+  outline-offset: 2px;
+}
+.file-pick {
+  cursor: pointer;
+}
+.file-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--bd);
+  border-radius: 6px;
+  background: var(--surf);
+  font-size: 15px;
+}
+.file-row b {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.result {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 16px;
+}
+.chk {
+  align-self: flex-start;
+}
+.phone-notice {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.notice-icon {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surf2);
+  color: var(--ink2);
+}
+.loading-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .chk path {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: draw 450ms 120ms ease-out forwards;
+  }
+}
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (max-width: 480px) {
+  .phone-wrap {
+    padding: 0;
+  }
+  .phone {
+    width: 100%;
+    min-height: 100vh;
+    border: 0;
+    border-radius: 0;
+  }
+}
+@media (max-width: 760px) {
+  .topbar-inner {
+    padding: 8px 16px;
+    gap: 12px;
+  }
+  .who span {
+    display: none;
+  }
+}
+
+/* Menu do centro da barra superior (DESIGN.md, "Layout"): texto claro; a página atual em fundo translúcido. */
+.topnav {
+  display: flex;
+  flex: 1;
+  gap: 2px;
+  margin-left: 12px;
+}
+.topnav-link {
+  padding: 8px 12px;
+  border-radius: 4px;
+  color: #c9d6e8;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    color 120ms,
+    background 120ms;
+}
+.topnav-link:hover,
+.topnav-link[aria-current="page"] {
+  color: #fff;
+}
+.topnav-link[aria-current="page"] {
+  background: rgba(255, 255, 255, 0.12);
+}
+@media (max-width: 760px) {
+  .topbar-inner {
+    flex-wrap: wrap;
+    padding-block: 8px;
+  }
+  .topnav {
+    order: 3;
+    flex: 1 0 100%;
+    margin: 0 -12px;
+    overflow-x: auto;
+  }
+  .topnav-link {
+    white-space: nowrap;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .topnav-link {
+    transition: none;
+  }
+}
+
+/* Cabeçalho de seção acima do cartão da tabela (como "Clientes" e "Contadores" no protótipo). */
+.section-head .button {
+  flex: none;
+}
+
+/* Link do mês: uma linha só, com o endereço cortado e o botão Copiar ao lado (o protótipo mostra o link em campo de uma linha). */
+.link-line {
+  align-items: center;
+}
+.link-address {
+  display: block;
+  line-height: 24px;
+  overflow: hidden;
+  overflow-wrap: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  user-select: all;
+}
+.link-line .button {
+  flex: none;
+}
+.client-grid > *,
+.link-result,
+.link-result .field,
+.link-line {
+  min-width: 0;
+}
+
+/* No celular as linhas da tabela já são cartões; o cartão em volta duplicaria a borda. */
+@media (max-width: 760px) {
+  .card.t:has(> .data-table) {
+    border: 0;
+    background: transparent;
+  }
+}

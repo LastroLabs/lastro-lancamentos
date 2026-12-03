@@ -1,6 +1,8 @@
 import { copy } from "../copy";
 import { formatDay } from "../format/formatDate";
 import { formatMoney } from "../format/formatMoney";
+import { Banner } from "./Banner";
+import { Icon } from "./Icon";
 import { SourceBadge } from "./SourceBadge";
 
 export interface ReviewItemView {
@@ -71,12 +73,24 @@ export function ReviewBoard({
     .filter((item) => selectedIds.has(item.transactionId))
     .map((item) => item.transactionId);
 
+  const percent = totalCount > 0 ? Math.round((reviewedCount / totalCount) * 100) : 0;
+  const dots: Record<keyof ReviewGroups, string> = { ready: "cl", client_confirmed: "ok", pending: "pe" };
   return (
-    <section className="card">
-      <div className="page-head">
-        <div>
+    <section className="card review-board">
+      <div className="review-top">
+        <div className="grow">
           <h2>{copy.accountant.reviewBoard}</h2>
           <p className="muted">{`${copy.accountant.reviewed} ${reviewedCount} ${copy.accountant.of} ${totalCount}`}</p>
+          <div
+            className="prog"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={percent}
+            aria-label={copy.accountant.reviewBoard}
+          >
+            <i style={{ width: `${percent}%` }} />
+          </div>
         </div>
         <button
           className="button button-primary"
@@ -84,75 +98,95 @@ export function ReviewBoard({
           disabled={!selectedVisible.length || busy}
           onClick={() => onAccept(selectedVisible)}
         >
+          <Icon name="check" />
           {copy.accountant.acceptSelected}
         </button>
       </div>
       {notices.map((notice) => (
-        <p className="alert notice" key={notice}>
+        <Banner kind="info" role="status" key={notice}>
           {notice}
-        </p>
+        </Banner>
       ))}
       {sections.map((section) => {
         const items = section.key === "ready" ? visibleReady : section.items;
         return (
           <section className="review-group" key={section.key}>
-            <h3>{`${section.title} (${groupCounts?.[section.key] ?? section.items.length})`}</h3>
+            <h3 className="sh">
+              <i className={`dt ${dots[section.key]}`} aria-hidden="true" />
+              {`${section.title} (${groupCounts?.[section.key] ?? section.items.length})`}
+            </h3>
             <ul className="review-list">
+              {items.length > 0 && (
+                <li className="review-head" aria-hidden="true">
+                  <span />
+                  <span>{copy.accountant.colDate}</span>
+                  <span>{copy.accountant.colDescription}</span>
+                  <span className="r">{copy.accountant.colValue}</span>
+                  <span>{copy.accountant.colAccount}</span>
+                  <span />
+                </li>
+              )}
               {items.map((item) => (
                 <li className="review-row" key={item.transactionId}>
-                  {section.key === "ready" && (
-                    <input
-                      type="checkbox"
-                      aria-label={`${copy.accountant.selectTransaction} ${item.description}`}
-                      checked={selectedIds.has(item.transactionId)}
-                      disabled={busy}
-                      onChange={() => onToggle(item.transactionId)}
-                    />
-                  )}
-                  <div>
+                  <span className="review-check">
+                    {section.key === "ready" && (
+                      <input
+                        type="checkbox"
+                        aria-label={`${copy.accountant.selectTransaction} ${item.description}`}
+                        checked={selectedIds.has(item.transactionId)}
+                        disabled={busy}
+                        onChange={() => onToggle(item.transactionId)}
+                      />
+                    )}
+                  </span>
+                  <span className="review-date">{formatDay(item.postedOn)}</span>
+                  <div className="review-main">
                     <div className="review-description">{item.description}</div>
-                    <div className="review-meta">{`${formatDay(item.postedOn)} · ${item.bankAccountNickname}`}</div>
+                    <div className="review-meta">{item.bankAccountNickname}</div>
+                  </div>
+                  <span className={`money ${item.amountCents < 0 ? "neg" : "pos"}`}>
+                    {formatMoney(item.amountCents)}
+                  </span>
+                  <div className="review-account">
+                    {item.accountCode && (
+                      <span className="review-account-name">{`${item.accountCode} ${item.accountName ?? ""}`}</span>
+                    )}
                     <div className="review-tags">
                       <SourceBadge source={item.source} confidence={item.confidence} />
                       <span className="state-chip" data-state={item.state}>
                         {STATE_NAMES[item.state] ?? item.state}
                       </span>
                     </div>
-                    {item.accountCode && (
-                      <div className="review-meta">{`${item.accountCode} ${item.accountName ?? ""}`}</div>
-                    )}
-                    <div className="inline-actions">
-                      {onAcceptOne && (
-                        <button
-                          className="button button-small"
-                          type="button"
-                          disabled={busy}
-                          onClick={() => onAcceptOne(item.transactionId)}
-                        >
-                          {copy.accountant.acceptOne}
-                        </button>
-                      )}
-                      <button
-                        className="button button-small"
-                        type="button"
-                        disabled={busy}
-                        onClick={() => onChange(item.transactionId)}
-                      >
-                        {copy.accountant.changeAccount}
-                      </button>
-                      <button
-                        className="button button-small"
-                        type="button"
-                        disabled={busy}
-                        onClick={() => onPending(item.transactionId)}
-                      >
-                        {copy.accountant.leavePending}
-                      </button>
-                    </div>
                   </div>
-                  <span className={`money ${item.amountCents < 0 ? "neg" : "pos"}`}>
-                    {formatMoney(item.amountCents)}
-                  </span>
+                  <div className="review-actions">
+                    {onAcceptOne && (
+                      <button
+                        className="button button-small"
+                        type="button"
+                        disabled={busy}
+                        onClick={() => onAcceptOne(item.transactionId)}
+                      >
+                        <Icon name="check" size={16} />
+                        {copy.accountant.acceptOne}
+                      </button>
+                    )}
+                    <button
+                      className="button button-small"
+                      type="button"
+                      disabled={busy}
+                      onClick={() => onChange(item.transactionId)}
+                    >
+                      {copy.accountant.changeAccount}
+                    </button>
+                    <button
+                      className="button button-small button-ghost"
+                      type="button"
+                      disabled={busy}
+                      onClick={() => onPending(item.transactionId)}
+                    >
+                      {copy.accountant.leavePending}
+                    </button>
+                  </div>
                 </li>
               ))}
             </ul>

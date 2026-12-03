@@ -7,6 +7,8 @@ import { copy } from "../copy";
 import { formatCnpj } from "../format/formatCnpj";
 import { personName } from "../format/personName";
 import { AssignDialog, type AssignTarget } from "./AssignDialog";
+import { EmptyState } from "./EmptyState";
+import { Icon } from "./Icon";
 import { NewClientDialog } from "./NewClientDialog";
 
 type Client = components["schemas"]["ClientListItem"];
@@ -76,8 +78,8 @@ export function OfficeClients({ apiClient, clients, loadFailed, identity, onRelo
           )}
         </div>
       )}
-      <section className="card" aria-labelledby={titleId}>
-        <div className="card-head">
+      <section className="stack" aria-labelledby={titleId}>
+        <div className="section-head">
           <h2 id={titleId}>{copy.manager.portfolio}</h2>
           {isManager && (
             <button
@@ -86,6 +88,7 @@ export function OfficeClients({ apiClient, clients, loadFailed, identity, onRelo
               type="button"
               onClick={(event) => openDialog({ kind: "new", opener: event.currentTarget })}
             >
+              <Icon name="plus" />
               {copy.manager.newClient}
             </button>
           )}
@@ -96,73 +99,70 @@ export function OfficeClients({ apiClient, clients, loadFailed, identity, onRelo
           </p>
         )}
         {clients?.length === 0 && (
-          <div className="empty-state">
-            <svg className="empty-art" viewBox="0 0 96 76" width="96" height="76" aria-hidden="true" focusable="false">
-              <path className="empty-art-sheet" d="M18 4h46l14 14v54H18z" />
-              <path className="empty-art-line" d="M28 24h30M28 36h40M28 48h24" />
-              <path className="empty-art-seal" d="M60 52h14v6h6v10H60z" />
-            </svg>
+          <div className="card">
             {/* Until the role is known, the text that is true for everyone: no invitation to register. */}
-            <p>{isManager ? copy.manager.emptyPortfolio : copy.manager.emptyOffice}</p>
+            <EmptyState>{isManager ? copy.manager.emptyPortfolio : copy.manager.emptyOffice}</EmptyState>
           </div>
         )}
         {clients && clients.length > 0 && (
-          <table className="data-table" aria-labelledby={titleId}>
-            <thead>
-              <tr>
-                <th scope="col">{copy.manager.columnClient}</th>
-                <th scope="col">{copy.manager.columnCnpj}</th>
-                <th scope="col">{copy.manager.columnResponsible}</th>
-                {isManager && (
-                  <th scope="col">
-                    <span className="sr-only">{copy.manager.columnAction}</span>
-                  </th>
-                )}
-              </tr>
-            </thead>
-            <tbody>
-              {clients.map((client) => {
-                const action = client.responsible ? copy.manager.changeResponsible : copy.manager.assign;
-                return (
-                  <tr key={client.id}>
-                    <td className="cell-wrap" data-l={copy.manager.columnClient}>
-                      <Link
-                        to="/contador/clientes/$clientId"
-                        params={{ clientId: client.id }}
-                        state={{ voltar: "/chefe" }}
-                      >
-                        {client.name}
-                      </Link>
-                    </td>
-                    <td className="cell-nowrap" data-l={copy.manager.columnCnpj}>
-                      {formatCnpj(client.cnpj)}
-                    </td>
-                    <td className="cell-wrap" data-l={copy.manager.columnResponsible}>
-                      {client.responsible ? (
-                        personName(client.responsible, identity?.username)
-                      ) : (
-                        <span className="state-chip" data-state="pendente">
-                          {copy.manager.noResponsible}
-                        </span>
-                      )}
-                    </td>
-                    {isManager && (
-                      <td className="cell-action" data-l={copy.manager.columnAction}>
-                        <button
-                          className="button button-small"
-                          type="button"
-                          aria-label={`${action}: ${client.name}`}
-                          onClick={(event) => openDialog({ kind: "assign", opener: event.currentTarget, client })}
+          <div className="card t">
+            <table className="data-table" aria-labelledby={titleId}>
+              <thead>
+                <tr>
+                  <th scope="col">{copy.manager.columnClient}</th>
+                  <th scope="col">{copy.manager.columnCnpj}</th>
+                  <th scope="col">{copy.manager.columnResponsible}</th>
+                  {isManager && (
+                    <th scope="col">
+                      <span className="sr-only">{copy.manager.columnAction}</span>
+                    </th>
+                  )}
+                </tr>
+              </thead>
+              <tbody>
+                {clients.map((client) => {
+                  const action = client.responsible ? copy.manager.changeResponsible : copy.manager.assign;
+                  return (
+                    <tr key={client.id}>
+                      <td className="cell-wrap" data-l={copy.manager.columnClient}>
+                        <Link
+                          to="/contador/clientes/$clientId"
+                          params={{ clientId: client.id }}
+                          state={{ voltar: "/chefe" }}
                         >
-                          {action}
-                        </button>
+                          {client.name}
+                        </Link>
                       </td>
-                    )}
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                      <td className="cell-nowrap" data-l={copy.manager.columnCnpj}>
+                        {formatCnpj(client.cnpj)}
+                      </td>
+                      <td className="cell-wrap" data-l={copy.manager.columnResponsible}>
+                        {client.responsible ? (
+                          personName(client.responsible, identity?.username)
+                        ) : (
+                          <span className="state-chip" data-state="pendente">
+                            {copy.manager.noResponsible}
+                          </span>
+                        )}
+                      </td>
+                      {isManager && (
+                        <td className="cell-action" data-l={copy.manager.columnAction}>
+                          <button
+                            className="button button-small"
+                            type="button"
+                            aria-label={`${action}: ${client.name}`}
+                            onClick={(event) => openDialog({ kind: "assign", opener: event.currentTarget, client })}
+                          >
+                            {action}
+                          </button>
+                        </td>
+                      )}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
       {dialog?.kind === "new" && (
