@@ -1,9 +1,11 @@
-"""Anonymization of bank statement descriptions (IA-01, RF-SEG-03, D-03).
+"""Anonymization of bank statement descriptions (IA-01, IA-03, RF-SEG-03, D-03).
 
 Two steps, always in this order:
 
-1. Identifiers: CPF, CNPJ (numeric and alphanumeric, any check digit), branch and account
-   numbers become `[CPF]`, `[CNPJ]`, `[AGENCIA]` and `[CONTA]`, in every level (plan, D2 and D3).
+1. Identifiers: e-mail, random Pix key (EVP/UUID), CPF, CNPJ (numeric and alphanumeric, any check
+   digit), phone numbers (with phone shape), branch and account numbers become `[EMAIL]`,
+   `[CHAVE_PIX]`, `[CPF]`, `[CNPJ]`, `[TELEFONE]`, `[AGENCIA]` and `[CONTA]`, in every level
+   (plan IA-01 D2–D3; plan IA-03 D1–D4; RF-SEG-03/A1–A2: specific markers win over `[CHAVE_PIX]`).
 2. Names: each counterparty (a run of words that are not operation words, numbers, dates,
    amounts or markers) becomes `PESSOA_nnn` or `EMPRESA_nnn`, stable within one batch
    (plan, D4 to D6). In level `pessoas_protegidas` the activity words stay in clear.
@@ -29,7 +31,20 @@ CPF_MARKER = "[CPF]"
 CNPJ_MARKER = "[CNPJ]"
 BRANCH_MARKER = "[AGENCIA]"
 ACCOUNT_MARKER = "[CONTA]"
-MARKERS = frozenset({CPF_MARKER, CNPJ_MARKER, BRANCH_MARKER, ACCOUNT_MARKER})
+PHONE_MARKER = "[TELEFONE]"
+EMAIL_MARKER = "[EMAIL]"
+PIX_KEY_MARKER = "[CHAVE_PIX]"
+MARKERS = frozenset(
+    {
+        CPF_MARKER,
+        CNPJ_MARKER,
+        BRANCH_MARKER,
+        ACCOUNT_MARKER,
+        PHONE_MARKER,
+        EMAIL_MARKER,
+        PIX_KEY_MARKER,
+    }
+)
 
 PERSON_PREFIX = "PESSOA"
 COMPANY_PREFIX = "EMPRESA"
@@ -38,6 +53,17 @@ MIN_PARTNER_PREFIX = 6  # shortest truncated partner name that still matches (pl
 # --- step 1: identifiers ---------------------------------------------------------------------
 
 _ALNUM = "0-9A-Za-z"
+# E-mail addresses (plan IA-03, D4): runs first so local parts with CPF/UUID stay intact
+# and trailing punctuation (e.g. `.` or `,`) is preserved.
+_EMAIL = re.compile(
+    r"(?<![A-Za-z0-9_%+-])[A-Za-z0-9_%+-](?:[A-Za-z0-9._%+-]*[A-Za-z0-9_%+-])?"
+    r"@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}(?![A-Za-z0-9-])"
+)
+# Random Pix key (EVP, canonical 8-4-4-4-12 hex UUID, any case; plan IA-03, D4).
+_PIX_EVP = re.compile(
+    rf"(?<![{_ALNUM}-])[0-9A-Fa-f]{{8}}-[0-9A-Fa-f]{{4}}-[0-9A-Fa-f]{{4}}-"
+    rf"[0-9A-Fa-f]{{4}}-[0-9A-Fa-f]{{12}}(?![{_ALNUM}-])"
+)
 # Masked CNPJ, numeric or alphanumeric: XX.XXX.XXX/XXXX-DD, check digit right or wrong.
 _CNPJ_MASKED = re.compile(
     rf"(?<![{_ALNUM}])[{_ALNUM}]{{2}}\.[{_ALNUM}]{{3}}\.[{_ALNUM}]{{3}}/[{_ALNUM}]{{4}}-\d{{2}}"
@@ -45,8 +71,21 @@ _CNPJ_MASKED = re.compile(
 )
 # Masked CPF, also the partial mask some banks print (***.123.456-**).
 _CPF_MASKED = re.compile(r"(?<![\d*])[\d*]{3}\.[\d*]{3}\.[\d*]{3}-[\d*]{2}(?![\d*])")
+# Phone numbers with phone shape (plan IA-03, D3):
+# (1) +55 with 2-digit DDD and 8 or 9 digits (with or without spaces, parens or hyphen);
+# (2) parenthesized DDD (2 digits or 0 + 2 digits) followed by 8 or 9 digits;
+# (3) no DDD, 8 or 9 digits with hyphen before the last 4, excluding digit-hyphen boundaries.
+_PHONE = re.compile(
+    r"(?:"
+    r"(?<![\d+])\+55(?:[ \t-]*\(0?\d{2}\)|[ \t-]?\d{2})[ \t-]?\d{4,5}-?\d{4}"
+    r"|\(0?\d{2}\)[ \t]*\d{4,5}-?\d{4}"
+    r"|(?<!\d)(?<!\d-)\d{4,5}-\d{4}"
+    r")(?!\d)(?!-\d)"
+)
 _CNPJ_DIGITS = re.compile(r"(?<!\d)\d{14}(?!\d)")
-_CNPJ_ALPHANUMERIC = re.compile(rf"(?<![{_ALNUM}])[{_ALNUM}]{{12}}\d{{2}}(?![{_ALNUM}])")
+_CNPJ_ALPHANUMERIC = re.compile(
+    rf"(?<![{_ALNUM}])[{_ALNUM}]{{12}}\d{{2}}(?![{_ALNUM}])"
+)
 _CPF_DIGITS = re.compile(r"(?<!\d)\d{11}(?!\d)")
 
 _BRANCH = re.compile(
@@ -89,9 +128,14 @@ def _replace_alphanumeric_cnpj(match: re.Match[str]) -> str:
 
 
 def replace_identifiers(text: str) -> str:
-    """Replace CPF, CNPJ, branch and account numbers by markers."""
+    """Replace e-mail, random Pix key, CPF, CNPJ, phone, branch and account by markers."""
+    # Fixed order (plan IA-03, D2) prevents collisions between e-mail, UUID, phone and CPF.
+    # RF-SEG-03/A2: specific markers win over `[CHAVE_PIX]`, which is only for EVP/UUID.
+    text = _EMAIL.sub(EMAIL_MARKER, text)
+    text = _PIX_EVP.sub(PIX_KEY_MARKER, text)
     text = _CNPJ_MASKED.sub(CNPJ_MARKER, text)
     text = _CPF_MASKED.sub(CPF_MARKER, text)
+    text = _PHONE.sub(PHONE_MARKER, text)
     text = _CNPJ_DIGITS.sub(CNPJ_MARKER, text)
     text = _CNPJ_ALPHANUMERIC.sub(_replace_alphanumeric_cnpj, text)
     text = _CPF_DIGITS.sub(CPF_MARKER, text)
@@ -131,7 +175,8 @@ def load_preservation_lists(path: Path = LISTS_FILE) -> PreservationLists:
 
     def words(name: str) -> frozenset[str]:
         return frozenset(
-            fold(item["palavra"] if isinstance(item, dict) else str(item)) for item in raw[name]
+            fold(item["palavra"] if isinstance(item, dict) else str(item))
+            for item in raw[name]
         )
 
     conflict = words("conflito")
@@ -188,12 +233,16 @@ def _classify(token: _Token, lists: PreservationLists) -> str:
 
 def _tokens(text: str) -> list[_Token]:
     return [
-        _Token(m.group(0), m.start(), m.end(), fold(m.group(0).strip(_EDGE_PUNCTUATION)))
+        _Token(
+            m.group(0), m.start(), m.end(), fold(m.group(0).strip(_EDGE_PUNCTUATION))
+        )
         for m in re.finditer(r"\S+", text)
     ]
 
 
-def _runs_of(description: int, text: str, lists: PreservationLists) -> list[list[_Token]]:
+def _runs_of(
+    description: int, text: str, lists: PreservationLists
+) -> list[list[_Token]]:
     """Group name words (and connectors between them) into counterparties."""
     runs: list[list[_Token]] = []
     current: list[_Token] = []
@@ -309,10 +358,13 @@ def replace_names(
         described
         for index, text in enumerate(texts)
         for tokens in _runs_of(index, text, lists)
-        if (described := _describe_run(index, tokens, lists, known_partners)) is not None
+        if (described := _describe_run(index, tokens, lists, known_partners))
+        is not None
     ]
     # A name seen on its own anywhere in the batch is a person everywhere (plan, D4).
-    people = {run.person_key for run in runs if not run.is_company_evidence and run.person_key}
+    people = {
+        run.person_key for run in runs if not run.is_company_evidence and run.person_key
+    }
 
     pseudonyms = _Pseudonyms()
     replacements: dict[int, list[tuple[int, int, str]]] = {}
@@ -335,4 +387,6 @@ def anonymize_batch(
     descriptions: Sequence[str], partners: Sequence[str], level: NameProtectionLevel
 ) -> list[str]:
     """Identifiers first, then names; the output keeps the input order."""
-    return replace_names([replace_identifiers(d) for d in descriptions], partners, level)
+    return replace_names(
+        [replace_identifiers(d) for d in descriptions], partners, level
+    )
