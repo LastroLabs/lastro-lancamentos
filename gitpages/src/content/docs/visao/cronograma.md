@@ -1,6 +1,6 @@
 ---
 title: Cronograma
-description: Quatro semanas até a demo ao vivo de 07/12/2026.
+description: Quatro semanas até as demos de 03/12 e 07/12/2026.
 ---
 
 O cronograma vigente é o da **estratégia de desenvolvimento** (Fluxo de desenvolvimento do Lastro, reunião de 10/11/2026). O progresso é medido em **features que passam**, não em horas.
@@ -9,14 +9,16 @@ Cada semana é uma **onda**: o campo `onda` da ficha (1 a 4) diz em que semana e
 
 ## Semanas e metas
 
-| Semana | Onda | Período | Foco | Meta acumulada (features `passing`) |
-|---|---|---|---|---|
-| S1 | 1 | 09/11 a 15/11 | Fundação | 6 de 39 |
-| S2 | 2 | 16/11 a 22/11 | Ritmo | 18 de 39 |
-| S3 | 3 | 23/11 a 29/11 | Integração | 32 de 39 |
-| S4 | 4 | 30/11 a 06/12 | Congelamento | 39 de 39 |
+| Semana | Onda | Período | Foco | Meta acumulada (features `passing`) | Real em 02/12: fichas da onda `passing` |
+|---|---|---|---|---|---|
+| S1 | 1 | 09/11 a 15/11 | Fundação | 6 de 39 | 14 de 14 |
+| S2 | 2 | 16/11 a 22/11 | Ritmo | 18 de 39 | 15 de 16 |
+| S3 | 3 | 23/11 a 29/11 | Integração | 32 de 39 | 1 de 11 |
+| S4 | 4 | 30/11 a 06/12 | Congelamento | 39 de 39 | 0 de 1 |
 
-Na onda 1 contam só as fichas novas; HAR-02 e HX-10, que já estavam `passing`, ficam fora da conta (P-07, assumida). O primeiro lote de fichas foi escrito em 18/11 e está em revisão. Ver [Orquestração](/lastro-lancamentos/fluxo/orquestracao/#ondas-e-metas).
+As metas foram fixadas para 39 fichas. Em 02/12/2026 a `developer` (`20eb544`) tem **42 fichas, 30 `passing`**: as 11 fichas da demo entraram na onda 3 (`docs/decisoes/DECISIONS.md` §16). A coluna "Real" vem de `features/*.json`; detalhes em [Status da implementação](/lastro-lancamentos/status/implementacao/).
+
+Na onda 1 contam só as fichas novas; HAR-02 e HX-10, que já estavam `passing`, ficam fora da conta (P-07, assumida). O primeiro lote de fichas foi escrito em 18/11 e entrou na `developer` depois da revisão. Ver [Orquestração](/lastro-lancamentos/fluxo/orquestracao/#ondas-e-metas).
 
 ### S1 · Fundação
 
@@ -39,7 +41,7 @@ Na onda 1 contam só as fichas novas; HAR-02 e HX-10, que já estavam `passing`,
 ### S4 · Congelamento
 
 - Meta acumulada: 39 features `passing`.
-- **03/12:** congelamento. Depois disso, só correção.
+- **03/12:** primeira demo, com o recorte do plano da demo (`docs/decisoes/DECISIONS.md` §16), e congelamento. Depois disso, só correção.
 - **04/12:** ensaio da demo. 05 e 06/12: reserva.
 - **07/12:** demo ao vivo para a banca e o AILab.
 
