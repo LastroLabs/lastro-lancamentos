@@ -64,3 +64,31 @@ async def _check_registry_reads(demo_world):
             assert await list_ledger_accounts(session, firm_id, client_id) == []
     finally:
         await database.dispose()
+
+
+def test_cla01_leituras_ignoram_ids_de_tipo_errado():
+    """Revisão do PR #137: as leituras do `registry` tratam ids como `current_suggestions`.
+
+    Um id que não é texto (None, número) não derruba a leitura: a resposta é vazia e nada é
+    travado, sem tocar no banco.
+    """
+    from lastro.registry.service import (
+        get_rule_accounts,
+        list_ledger_accounts,
+        lock_client,
+        partner_names,
+    )
+
+    valid = "00000000-0000-4000-8000-000000000001"
+
+    async def run():
+        results = []
+        for bad in (None, 123):
+            for firm_id, client_id in ((bad, valid), (valid, bad)):
+                results.append(await list_ledger_accounts(None, firm_id, client_id))
+                results.append(await partner_names(None, firm_id, client_id))
+                results.append(await get_rule_accounts(None, firm_id, client_id))
+                results.append(await lock_client(None, firm_id, client_id))
+        return results
+
+    assert asyncio.run(run()) == [[], [], {}, None] * 4
