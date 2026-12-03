@@ -1551,9 +1551,53 @@ def _gabarito_da_demo(raiz: Path, args: argparse.Namespace) -> Path:
     return caminho
 
 
+def _pasta_das_fixtures(raiz: Path) -> Path:
+    pasta = raiz / PASTA_FIXTURES
+    if not (pasta / "planos").is_dir():
+        raise HarnessErro(
+            erro=f"{PASTA_FIXTURES}/ não foi gerada",
+            motivo="o setup carrega o plano de contas de fixtures/planos/",
+            correcao="rode hx fixtures build e tente de novo",
+        )
+    return pasta
+
+
+def cmd_demo_smoke(args: argparse.Namespace, raiz: Path) -> int:
+    """Percorre o fluxo da demo numa API no ar e diz em que passo parou (INT-01, c9)."""
+    demo, gerador = _modulos_da_demo()
+    senha = os.environ.get(demo.VARIAVEL_DE_ACESSO, "")
+    if not senha:
+        print(demo.MSG_SEM_SENHA, file=sys.stderr)
+        return demo.SAIDA_USO
+    pasta = _pasta_das_fixtures(raiz)
+    if not (pasta / "demo" / f"{CLIENTE_DA_DEMO}-01.pdf").is_file():
+        raise HarnessErro(
+            erro="o PDF da demo não foi gerado",
+            motivo=f"falta {PDF_DA_DEMO.as_posix()}",
+            correcao="rode hx demo pdf e tente de novo",
+        )
+    api = demo.UrllibApi(os.environ.get(demo.VARIAVEL_API, demo.API_PADRAO))
+    try:
+        linhas, codigo = demo.smoke(
+            api,
+            _cadastro_em_memoria(gerador),
+            gerador.cnpjs_dos_clientes(gerador.SEMENTE_PADRAO),
+            senha,
+            demo.criar_escritorio_no_docker,
+            gravar_conta_da_regra=demo.gravar_conta_da_regra_no_docker,
+            pasta_fixtures=pasta,
+        )
+    except FileNotFoundError:
+        raise _erro_docker() from None
+    for linha in linhas:
+        print(linha)
+    return codigo
+
+
 def cmd_demo_setup(args: argparse.Namespace, raiz: Path) -> int:
     """Monta o cadastro da demo numa API no ar, só pelas rotas (c3, c4)."""
     demo, gerador = _modulos_da_demo()
+    pasta = _pasta_das_fixtures(raiz)
     api = demo.UrllibApi(os.environ.get(demo.VARIAVEL_API, demo.API_PADRAO))
     try:
         return demo.comando_setup(
@@ -1562,6 +1606,8 @@ def cmd_demo_setup(args: argparse.Namespace, raiz: Path) -> int:
             _cadastro_em_memoria(gerador),
             gerador.cnpjs_dos_clientes(gerador.SEMENTE_PADRAO),
             demo.criar_escritorio_no_docker,
+            gravar_conta_da_regra=demo.gravar_conta_da_regra_no_docker,
+            pasta_fixtures=pasta,
         )
     except demo.ApiIndisponivel as falha:
         raise _api_fora_do_ar(falha.base) from None
@@ -1642,6 +1688,11 @@ def _adicionar_demo(sub) -> None:
         help="monta o cadastro sintético numa API no ar, só pelas rotas (senha em LASTRO_DEMO_SENHA)",
     )
     p_setup.set_defaults(func=cmd_demo_setup)
+    p_smoke = sub_demo.add_parser(
+        "smoke",
+        help="percorre o fluxo da demo (link, PDF, extrato, classificação) e diz onde parou",
+    )
+    p_smoke.set_defaults(func=cmd_demo_smoke)
     p_pdf = sub_demo.add_parser(
         "pdf", help=f"grava {PDF_DA_DEMO.as_posix()}, para mostrar a recusa"
     )

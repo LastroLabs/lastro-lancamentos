@@ -273,6 +273,34 @@
         "title": "ChartLoadResponse",
         "type": "object"
       },
+      "ClassifyResponse": {
+        "properties": {
+          "historico": {
+            "title": "Historico",
+            "type": "integer"
+          },
+          "ia": {
+            "title": "Ia",
+            "type": "integer"
+          },
+          "nenhuma": {
+            "title": "Nenhuma",
+            "type": "integer"
+          },
+          "regra": {
+            "title": "Regra",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "regra",
+          "historico",
+          "ia",
+          "nenhuma"
+        ],
+        "title": "ClassifyResponse",
+        "type": "object"
+      },
       "ClientDetailResponse": {
         "description": "Client sheet including its active partners (plan CAD-07, D5).",
         "properties": {
@@ -830,6 +858,78 @@
           "password"
         ],
         "title": "SignInRequest",
+        "type": "object"
+      },
+      "StatementItem": {
+        "properties": {
+          "ai_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Enabled"
+          },
+          "bank_account_id": {
+            "title": "Bank Account Id",
+            "type": "string"
+          },
+          "classification": {
+            "title": "Classification",
+            "type": "string"
+          },
+          "closing_balance_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closing Balance Cents"
+          },
+          "nickname": {
+            "title": "Nickname",
+            "type": "string"
+          },
+          "origin": {
+            "title": "Origin",
+            "type": "string"
+          },
+          "received_at": {
+            "title": "Received At",
+            "type": "string"
+          },
+          "statement_id": {
+            "title": "Statement Id",
+            "type": "string"
+          },
+          "transaction_count": {
+            "title": "Transaction Count",
+            "type": "integer"
+          },
+          "upload_id": {
+            "title": "Upload Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "upload_id",
+          "bank_account_id",
+          "nickname",
+          "origin",
+          "received_at",
+          "statement_id",
+          "closing_balance_cents",
+          "transaction_count",
+          "classification",
+          "ai_enabled"
+        ],
+        "title": "StatementItem",
         "type": "object"
       },
       "StatementResponse": {
@@ -2344,6 +2444,173 @@
           }
         },
         "summary": "Register Partner"
+      }
+    },
+    "/api/v1/clients/{client_id}/statements": {
+      "get": {
+        "operationId": "list_statements_api_v1_clients__client_id__statements_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "title": "Client Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "period",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Period"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/StatementItem"
+                  },
+                  "title": "Response List Statements Api V1 Clients  Client Id  Statements Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "List Statements"
+      }
+    },
+    "/api/v1/clients/{client_id}/statements/{statement_id}/classify": {
+      "post": {
+        "operationId": "classify_api_v1_clients__client_id__statements__statement_id__classify_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "statement_id",
+            "required": true,
+            "schema": {
+              "title": "Statement Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "title": "Client Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassifyResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Classify"
       }
     },
     "/api/v1/clients/{client_id}/transitory-account": {

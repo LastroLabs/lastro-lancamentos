@@ -25,6 +25,7 @@ API_V1_PREFIX = "/api/v1"
 
 _PUBLIC_CODE = re.compile(rf"({re.escape(API_V1_PREFIX)}/publico/)[^/?#\s]+")
 _ACCESS_LOGGER = "uvicorn.access"
+_HTTP_CLIENT_LOGGER = "httpx"
 
 
 class _MaskLinkCode(logging.Filter):
@@ -42,11 +43,25 @@ class _MaskLinkCode(logging.Filter):
         return True
 
 
+class _MaskLinkCodeInMessage(logging.Filter):
+    """Same masking for loggers that put the URL in the message, like the `httpx` client log."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        message = record.getMessage()
+        if _PUBLIC_CODE.search(message):
+            record.msg, record.args = _PUBLIC_CODE.sub(r"\1***", message), None
+        return True
+
+
 def _mask_link_code_in_access_log() -> None:
-    """Install the filter once, however many apps are created in the process."""
-    access_logger = logging.getLogger(_ACCESS_LOGGER)
-    if not any(isinstance(item, _MaskLinkCode) for item in access_logger.filters):
-        access_logger.addFilter(_MaskLinkCode())
+    """Install the filters once, however many apps are created in the process."""
+    for name, filter_type in (
+        (_ACCESS_LOGGER, _MaskLinkCode),
+        (_HTTP_CLIENT_LOGGER, _MaskLinkCodeInMessage),
+    ):
+        target = logging.getLogger(name)
+        if not any(isinstance(item, filter_type) for item in target.filters):
+            target.addFilter(filter_type())
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
