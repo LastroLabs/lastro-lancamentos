@@ -1,0 +1,624 @@
+"""Demo material (HAR-06): registry through the API, refusal PDF, AI preview and score.
+
+Standard library only: `hx` runs on the developer's Python, without the `lastro` package.
+Everything that touches the outside world (the API, the command that creates a firm, the
+anonymizer) is injected, so the tests drive the same functions the `hx demo` commands run.
+
+Never print a password or a CNPJ: the password comes only from `LASTRO_DEMO_SENHA` and goes to
+the firm command only through its environment; CNPJs come from `cnpjs_dos_clientes`, in memory.
+
+The preview needs `lastro.ai`, which only the container has: `hx demo preview` runs this file
+there (`python tools/demo.py previa ...`); see `main`.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import unicodedata
+import urllib.error
+import urllib.request
+from collections import defaultdict, deque
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from pathlib import Path
+from typing import Protocol, TextIO
+
+API_PREFIX = "/api/v1"
+VARIAVEL_DE_ACESSO = "LASTRO_DEMO_SENHA"
+VARIAVEL_API = "LASTRO_DEMO_API"
+API_PADRAO = "http://localhost:8000"
+COOKIE_DE_SESSAO = "lastro_session"
+TRANSITORIA = "9.9.99"  # the same as fixtures_sinteticas.TRANSITORIA (HAR-03)
+
+SAIDA_FALHA = 1
+SAIDA_USO = 2
+
+MSG_SEM_SENHA = "Defina a senha da demo na variável LASTRO_DEMO_SENHA."
+MSG_PRONTO = "O ambiente já está pronto. Nada foi alterado."
+MSG_FALHA = "Não consegui {passo} (erro {status}). Nada mais foi feito."
+MSG_PELA_METADE = (
+    "O ambiente está pela metade: {chefe} entra, mas faltam clientes. Zere o banco "
+    "(docker compose down -v e docker compose up -d --wait) e rode hx demo setup de novo."
+)
+
+Resposta = tuple[int, dict[str, str], object | None]
+CriarEscritorio = Callable[
+    [str, str, str, str], None
+]  # (escritório, usuário, nome, senha)
+Anonimizar = Callable[[list[str]], list[str]]
+
+_COOKIE = re.compile(rf"(?:^|[\s,;]){COOKIE_DE_SESSAO}=([^;,\s]+)")
+_ORIGENS = (("regra", "Regra"), ("historico", "Histórico"), ("ia", "IA"))
+
+
+class DemoErro(Exception):
+    """A demo step failed: `mensagem` is for the user, `codigo` is the exit code."""
+
+    def __init__(self, mensagem: str, codigo: int = SAIDA_FALHA) -> None:
+        super().__init__(mensagem)
+        self.mensagem = mensagem
+        self.codigo = codigo
+
+
+class ApiIndisponivel(Exception):
+    """The API did not answer at `base` (down, wrong port, Docker off)."""
+
+    def __init__(self, base: str) -> None:
+        super().__init__(base)
+        self.base = base
+
+
+class Api(Protocol):
+    """One HTTP call to the Lastro API; headers come back with lower-case names."""
+
+    def request(
+        self,
+        method: str,
+        path: str,
+        *,
+        json: object | None = None,
+        cookie: str | None = None,
+    ) -> Resposta: ...
+
+
+class UrllibApi:
+    """`Api` over `urllib`, for a running API (`LASTRO_DEMO_API`, default localhost:8000).
+
+    The session cookie is `Secure`, and `http.cookiejar` does not send it back over plain
+    http. So the caller reads it from `Set-Cookie` and passes it in `cookie` by hand.
+    """
+
+    def __init__(self, base: str = API_PADRAO, timeout: float = 30.0) -> None:
+        self.base = base.rstrip("/")
+        self.timeout = timeout
+
+    def request(
+        self,
+        method: str,
+        path: str,
+        *,
+        json: object | None = None,
+        cookie: str | None = None,
+    ) -> Resposta:
+        headers = {"Accept": "application/json"}
+        data = None
+        if json is not None:
+            data = _json_dumps(json)
+            headers["Content-Type"] = "application/json"
+        if cookie:
+            headers["Cookie"] = f"{COOKIE_DE_SESSAO}={cookie}"
+        pedido = urllib.request.Request(
+            self.base + path, data=data, headers=headers, method=method
+        )
+        try:
+            with urllib.request.urlopen(pedido, timeout=self.timeout) as resposta:
+                return (
+                    resposta.status,
+                    _cabecalhos(resposta.headers),
+                    _corpo(resposta.read()),
+                )
+        except urllib.error.HTTPError as erro:
+            return erro.code, _cabecalhos(erro.headers), _corpo(erro.read())
+        except (urllib.error.URLError, OSError) as erro:
+            raise ApiIndisponivel(self.base) from erro
+
+
+def _json_dumps(valor: object) -> bytes:
+    return json.dumps(valor, ensure_ascii=False).encode("utf-8")
+
+
+def _cabecalhos(mensagem) -> dict[str, str]:
+    """Header names in lower case; repeated `Set-Cookie` lines joined with ', '."""
+    juntos: dict[str, list[str]] = defaultdict(list)
+    for nome, valor in mensagem.items():
+        juntos[nome.lower()].append(valor)
+    return {nome: ", ".join(valores) for nome, valores in juntos.items()}
+
+
+def _corpo(bruto: bytes) -> object | None:
+    if not bruto:
+        return None
+    try:
+        return json.loads(bruto)
+    except ValueError:
+        return None
+
+
+# ---------------------------------------------------------------------------
+# Registry through the API (`hx demo setup`)
+# ---------------------------------------------------------------------------
+
+
+def nome_de_exibicao(handle: str) -> str:
+    """`chefe_1` → "Chefe 1", `contador_a` → "Contador A": invented, never a real name."""
+    prefixo, _, sufixo = handle.partition("_")
+    return f"{prefixo.capitalize()} {sufixo.upper()}".strip()
+
+
+def argumentos_criar_escritorio(escritorio: str, usuario: str, nome: str) -> list[str]:
+    """Arguments of `python -m lastro.access.admin`: never the password (ADM-01)."""
+    return [
+        "criar-escritorio",
+        "--escritorio",
+        escritorio,
+        "--usuario",
+        usuario,
+        "--nome",
+        nome,
+    ]
+
+
+def criar_escritorio_no_docker(
+    escritorio: str, usuario: str, nome: str, senha: str
+) -> None:
+    """Run the ADM-01 command in the `api` container; the password only in its environment."""
+    comando = [
+        "docker", "compose", "exec", "-T", "-e", "LASTRO_SENHA_CHEFE", "api",
+        "python", "-m", "lastro.access.admin",
+        *argumentos_criar_escritorio(escritorio, usuario, nome),
+    ]  # fmt: skip
+    resultado = subprocess.run(
+        comando,
+        env={**os.environ, "LASTRO_SENHA_CHEFE": senha},
+        capture_output=True,
+        text=True,
+        timeout=120,
+        check=False,
+    )
+    if resultado.returncode != 0:
+        detalhe = (resultado.stderr or resultado.stdout).strip().splitlines()
+        mensagem = MSG_FALHA.format(
+            passo=f"criar o escritório {escritorio}", status=resultado.returncode
+        )
+        raise DemoErro("\n".join([mensagem, *detalhe[-1:]]))
+
+
+class _Montagem:
+    """Calls of one `setup` run: each step checks its status or stops everything."""
+
+    def __init__(self, api: Api, senha: str) -> None:
+        self.api = api
+        self.senha = senha
+        self._sessoes: dict[str, str] = {}
+        self._ultimo_status_de_entrada = 0
+
+    def chamar(
+        self,
+        passo: str,
+        metodo: str,
+        caminho: str,
+        esperado: int,
+        *,
+        corpo: object | None = None,
+        como: str | None = None,
+    ) -> object | None:
+        cookie = self.sessao(como) if como else None
+        status, _, resposta = self.api.request(
+            metodo, API_PREFIX + caminho, json=corpo, cookie=cookie
+        )
+        if status != esperado:
+            raise DemoErro(MSG_FALHA.format(passo=passo, status=status))
+        return resposta
+
+    def tentar_entrar(self, usuario: str) -> str | None:
+        status, cabecalhos, _ = self.api.request(
+            "POST",
+            f"{API_PREFIX}/session",
+            json={"username": usuario, "password": self.senha},
+        )
+        self._ultimo_status_de_entrada = status
+        achado = (
+            _COOKIE.search(cabecalhos.get("set-cookie", "")) if status == 200 else None
+        )
+        if achado is None:
+            return None
+        self._sessoes[usuario] = achado.group(1)
+        return achado.group(1)
+
+    def sessao(self, usuario: str) -> str:
+        if usuario not in self._sessoes and self.tentar_entrar(usuario) is None:
+            raise DemoErro(
+                MSG_FALHA.format(
+                    passo=f"entrar como {usuario}",
+                    status=self._ultimo_status_de_entrada,
+                )
+            )
+        return self._sessoes[usuario]
+
+
+def _chefe(escritorio: Mapping) -> str:
+    return next(p["handle"] for p in escritorio["usuarios"] if p["papel"] == "chefe")
+
+
+def _ja_pronto(montagem: _Montagem, escritorio: Mapping) -> bool:
+    """True when the manager of the first firm signs in and sees all of its clients."""
+    chefe = _chefe(escritorio)
+    if montagem.tentar_entrar(chefe) is None:
+        return False
+    clientes = montagem.chamar(
+        f"conferir os clientes de {chefe}", "GET", "/clients", 200, como=chefe
+    )
+    vistos = {item["name"] for item in clientes or []}
+    esperados = {cliente["nome"] for cliente in escritorio["clientes"]}
+    if esperados <= vistos:
+        return True
+    raise DemoErro(MSG_PELA_METADE.format(chefe=chefe))
+
+
+def _montar_escritorio(
+    montagem: _Montagem,
+    escritorio: Mapping,
+    cnpjs: Mapping[str, str],
+    criar_escritorio: CriarEscritorio,
+) -> str:
+    nome = escritorio["id"]
+    chefe = _chefe(escritorio)
+    criar_escritorio(nome, chefe, nome_de_exibicao(chefe), montagem.senha)
+
+    contadores = [p["handle"] for p in escritorio["usuarios"] if p["papel"] != "chefe"]
+    for handle in contadores:
+        convite = montagem.chamar(
+            f"cadastrar o contador {handle}",
+            "POST",
+            "/accountants",
+            201,
+            corpo={"name": nome_de_exibicao(handle), "username": handle},
+            como=chefe,
+        )
+        montagem.chamar(
+            f"aceitar o convite de {handle}",
+            "POST",
+            "/invitations/accept",
+            200,
+            corpo={
+                "invitation_code": convite["invitation_code"],
+                "username": handle,
+                "password": montagem.senha,
+            },
+        )
+    equipe = montagem.chamar(
+        f"listar a equipe do {nome}", "GET", "/accountants", 200, como=chefe
+    )
+    membro = {pessoa["username"]: pessoa["id"] for pessoa in equipe}
+
+    contas = socios = 0
+    for cliente in escritorio["clientes"]:
+        chave, responsavel = cliente["id"], cliente["responsavel"]
+        criado = montagem.chamar(
+            f"criar o cliente {chave}",
+            "POST",
+            "/clients",
+            201,
+            corpo={"name": cliente["nome"], "cnpj": cnpjs[chave]},
+            como=chefe,
+        )
+        caminho = f"/clients/{criado['id']}"
+        montagem.chamar(
+            f"atribuir o cliente {chave}",
+            "POST",
+            f"{caminho}/assignment",
+            201,
+            corpo={"member_id": membro[responsavel]},
+            como=chefe,
+        )
+        for conta in cliente["contas_bancarias"]:
+            montagem.chamar(
+                f"cadastrar a conta {conta['apelido']} do {chave}",
+                "POST",
+                f"{caminho}/bank-accounts",
+                201,
+                corpo={"bank": conta["banco"], "nickname": conta["apelido"]},
+                como=responsavel,
+            )
+            contas += 1
+        for socio in cliente["socios"]:
+            montagem.chamar(
+                f"cadastrar os sócios do {chave}",
+                "POST",
+                f"{caminho}/partners",
+                201,
+                corpo={"name": socio["nome"]},
+                como=responsavel,
+            )
+            socios += 1
+    return (
+        f"{nome}: {chefe} e {len(contadores)} contador(es), "
+        f"{len(escritorio['clientes'])} cliente(s), {contas} conta(s) e {socios} sócio(s)."
+    )
+
+
+def setup(
+    api: Api,
+    cadastro: Mapping,
+    cnpjs: Mapping[str, str],
+    senha: str,
+    criar_escritorio: CriarEscritorio,
+) -> list[str]:
+    """Build the registry of `cadastro.json` through the API, or say it is already there.
+
+    Order per firm: firm and manager (ADM-01 command) → accountants (register, invitation,
+    accept) → clients → assignments → bank accounts and partners, as the responsible (the
+    partner route accepts only them). The first unexpected status stops everything.
+
+    Raises:
+        DemoErro: a step answered with an unexpected status, or the environment is half built.
+        ApiIndisponivel: the API did not answer.
+    """
+    montagem = _Montagem(api, senha)
+    escritorios = cadastro["escritorios"]
+    if _ja_pronto(montagem, escritorios[0]):
+        return [MSG_PRONTO]
+    linhas = [
+        _montar_escritorio(montagem, e, cnpjs, criar_escritorio) for e in escritorios
+    ]
+    linhas.append("Pronto. Cada pessoa entra com o próprio usuário e a senha da demo.")
+    return linhas
+
+
+def comando_setup(
+    ambiente: Mapping[str, str],
+    api: Api,
+    cadastro: Mapping,
+    cnpjs: Mapping[str, str],
+    criar_escritorio: CriarEscritorio,
+    saida: TextIO | None = None,
+    erro: TextIO | None = None,
+) -> int:
+    """`hx demo setup`: password from the environment, lines to `saida`, error to `erro`."""
+    saida = saida or sys.stdout
+    erro = erro or sys.stderr
+    senha = ambiente.get(VARIAVEL_DE_ACESSO, "")
+    if not senha:
+        print(MSG_SEM_SENHA, file=erro)
+        return SAIDA_USO
+    try:
+        linhas = setup(api, cadastro, cnpjs, senha, criar_escritorio)
+    except DemoErro as falha:
+        print(falha.mensagem, file=erro)
+        return falha.codigo
+    for linha in linhas:
+        print(linha, file=saida)
+    return 0
+
+
+# ---------------------------------------------------------------------------
+# Refusal PDF (`hx demo pdf`)
+# ---------------------------------------------------------------------------
+
+_PDF_LINHAS = (
+    (18, "Extrato sintético - demonstração"),
+    (12, "Arquivo de teste do Lastro, sem dados reais."),
+    (12, "O Lastro lê o extrato em OFX: este PDF existe para mostrar a recusa."),
+)
+
+
+def _texto_pdf(texto: str) -> str:
+    """WinAnsi bytes as octal escapes, so the whole file stays ASCII."""
+    saida = []
+    for byte in texto.encode("cp1252"):
+        caractere = chr(byte)
+        if caractere in "()\\":
+            saida.append("\\" + caractere)
+        elif 32 <= byte < 127:
+            saida.append(caractere)
+        else:
+            saida.append(f"\\{byte:03o}")
+    return "".join(saida)
+
+
+def pdf_de_demonstracao() -> bytes:
+    """A one-page PDF 1.4 written by hand: no library, no date, no random ID (c5)."""
+    linhas = []
+    altura = 770
+    for tamanho, texto in _PDF_LINHAS:
+        linhas.append(f"BT /F1 {tamanho} Tf 72 {altura} Td ({_texto_pdf(texto)}) Tj ET")
+        altura -= 2 * tamanho
+    conteudo = "\n".join(linhas).encode("ascii")
+    objetos = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        (
+            b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] "
+            b"/Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>"
+        ),
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+        b"<< /Length %d >>\nstream\n" % len(conteudo) + conteudo + b"\nendstream",
+    ]
+    arquivo = bytearray(b"%PDF-1.4\n")
+    posicoes = []
+    for numero, objeto in enumerate(objetos, start=1):
+        posicoes.append(len(arquivo))
+        arquivo += b"%d 0 obj\n" % numero + objeto + b"\nendobj\n"
+    inicio_xref = len(arquivo)
+    arquivo += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objetos) + 1)
+    for posicao in posicoes:
+        arquivo += b"%010d 00000 n \n" % posicao
+    arquivo += b"trailer\n<< /Size %d /Root 1 0 R >>\n" % (len(objetos) + 1)
+    arquivo += b"startxref\n%d\n%%%%EOF\n" % inicio_xref
+    return bytes(arquivo)
+
+
+def escrever_pdf(destino: Path) -> None:
+    """Write the demo PDF; the same bytes every time."""
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    destino.write_bytes(pdf_de_demonstracao())
+
+
+# ---------------------------------------------------------------------------
+# What the AI receives (`hx demo preview`)
+# ---------------------------------------------------------------------------
+
+
+def linhas_da_previa(descricoes: Sequence[str], anonimizar: Anonimizar) -> list[str]:
+    """`" 1 | PIX RECEBIDO PESSOA_001"`, one line per description, in the input order."""
+    anonimizadas = anonimizar(list(descricoes))
+    if len(anonimizadas) != len(descricoes):
+        raise DemoErro("A anonimização devolveu um número diferente de descrições.")
+    return [
+        f"{numero:>2} | {texto}" for numero, texto in enumerate(anonimizadas, start=1)
+    ]
+
+
+# ---------------------------------------------------------------------------
+# Score of the review board (`hx demo score`)
+# ---------------------------------------------------------------------------
+
+
+def _codigo(conta: object) -> str | None:
+    """Ledger code compared without dots: `2.1.02` and `2102` are the same account."""
+    return None if conta in (None, "") else str(conta).replace(".", "")
+
+
+def _origem(valor: object) -> str:
+    texto = unicodedata.normalize("NFKD", str(valor or "")).lower()
+    return "".join(c for c in texto if not unicodedata.combining(c))
+
+
+def _chave(data: object, valor: object, descricao: object) -> tuple[str, int, str]:
+    return str(data)[:10], int(valor), " ".join(str(descricao).split())
+
+
+def _itens(quadro: Mapping) -> Iterable[Mapping]:
+    for grupo in quadro.get("groups", {}).values():
+        yield from grupo.get("items", [])
+
+
+def ler_quadro(
+    api: Api, responsavel: str, senha: str, cliente: str, competencia: str
+) -> Mapping:
+    """The review board of one client and period, read as its responsible (REV-01 route).
+
+    Raises:
+        DemoErro: sign-in or a call failed, or the client does not show up for the person.
+        ApiIndisponivel: the API did not answer.
+    """
+    montagem = _Montagem(api, senha)
+    clientes = montagem.chamar(
+        f"listar os clientes de {responsavel}", "GET", "/clients", 200, como=responsavel
+    )
+    ids = [item["id"] for item in clientes or [] if item["name"] == cliente]
+    if not ids:
+        raise DemoErro(
+            f"O cliente {cliente} não aparece para {responsavel}. Rode hx demo setup antes."
+        )
+    return montagem.chamar(
+        f"ler o quadro da revisão de {competencia}",
+        "GET",
+        f"/clients/{ids[0]}/review?period={competencia}",
+        200,
+        como=responsavel,
+    )
+
+
+def placar(quadro: Mapping, gabarito: Mapping) -> str:
+    """Hits per source of the review board against the answer key (c7).
+
+    Each board item is matched with an answer-key line by (date, amount, description);
+    repeated lines are matched one to one. A hit is the account of the key, without dots.
+    "Transitória sem chute": key lines that belong in the transitory account and stayed
+    without an account. "Total": hits of every source plus those, over every key line.
+    """
+    linhas = gabarito["movimentacoes"]
+    livres: dict[tuple[str, int, str], deque[Mapping]] = defaultdict(deque)
+    for linha in linhas:
+        livres[
+            _chave(linha["data"], linha["valor_centavos"], linha["descricao"])
+        ].append(linha)
+
+    acertos: dict[str, int] = defaultdict(int)
+    totais: dict[str, int] = defaultdict(int)
+    transitoria_sem_chute = 0
+    for item in _itens(quadro):
+        chave = _chave(item["posted_on"], item["amount_cents"], item["description"])
+        if not livres[chave]:
+            continue
+        linha = livres[chave].popleft()
+        certa = _codigo(linha["conta_correta"])
+        sugerida = _codigo(item.get("account_code"))
+        if certa == _codigo(TRANSITORIA) and sugerida is None:
+            transitoria_sem_chute += 1
+        origem = _origem(item.get("source"))
+        if origem in dict(_ORIGENS):
+            totais[origem] += 1
+            acertos[origem] += int(sugerida == certa)
+
+    total_transitoria = sum(
+        1 for linha in linhas if linha["conta_correta"] == TRANSITORIA
+    )
+    partes = [
+        f"{rotulo} {acertos[chave]}/{totais[chave]}" for chave, rotulo in _ORIGENS
+    ]
+    partes.append(f"Transitória sem chute {transitoria_sem_chute}/{total_transitoria}")
+    certas = sum(acertos.values()) + transitoria_sem_chute
+    partes.append(f"Total {certas}/{len(linhas)}")
+    return " · ".join(partes)
+
+
+# ---------------------------------------------------------------------------
+# Inside the container: `python tools/demo.py previa ...`
+# ---------------------------------------------------------------------------
+
+
+def _socios(cadastro: Mapping, cliente: str) -> list[str]:
+    for escritorio in cadastro["escritorios"]:
+        for item in escritorio["clientes"]:
+            if item["id"] == cliente:
+                return [socio["nome"] for socio in item["socios"]]
+    raise DemoErro(f"O cliente {cliente} não está no cadastro.", SAIDA_USO)
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Entry point used by `hx demo preview` inside the `dev` container."""
+    parser = argparse.ArgumentParser(prog="demo")
+    sub = parser.add_subparsers(dest="comando", required=True)
+    previa = sub.add_parser("previa", help="mostra as descrições como a IA as recebe")
+    previa.add_argument("--cadastro", type=Path, required=True)
+    previa.add_argument("--gabarito", type=Path, required=True)
+    previa.add_argument("--cliente", required=True)
+    args = parser.parse_args(argv)
+
+    from lastro.ai.service import anonymize  # only the container has the package
+
+    try:
+        cadastro = json.loads(args.cadastro.read_text(encoding="utf-8"))
+        gabarito = json.loads(args.gabarito.read_text(encoding="utf-8"))
+        socios = _socios(cadastro, args.cliente)
+        descricoes = [linha["descricao"] for linha in gabarito["movimentacoes"]]
+        for linha in linhas_da_previa(
+            descricoes, lambda lote: anonymize(lote, partners=socios)
+        ):
+            print(linha)
+    except DemoErro as falha:
+        print(falha.mensagem, file=sys.stderr)
+        return falha.codigo
+    return 0
+
+
+if __name__ == "__main__":
+    for _fluxo in (sys.stdout, sys.stderr):
+        _fluxo.reconfigure(encoding="utf-8", errors="replace")
+    sys.exit(main())

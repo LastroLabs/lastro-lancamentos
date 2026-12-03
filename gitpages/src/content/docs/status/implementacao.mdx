@@ -1,0 +1,85 @@
+---
+title: Status da implementação
+description: Quanto do Lastro está implementado, por módulo e por onda, com a fonte de cada número.
+---
+
+import StatusImplementacao from '../../../components/StatusImplementacao.astro';
+import status from '../../../data/status.json';
+
+export const c = status.coleta;
+
+Esta página mostra o estado do Lastro a partir das **fichas** (`features/*.json`) da branch `developer`. Cada número sai de um arquivo ou de um comando, citado ao lado. Nada é estimado.
+
+:::note[Coleta]
+- **Fichas e requisitos:** commit <code>{c.commitDasFontes}</code> da `developer`, de {new Date(c.dataDasFontes).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}. É o último commit que mudou `features/` ou `docs/requisitos/requisitos_lastro.json`.
+- **Retrato gerado em** {new Date(c.geradoEm).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })} por `node scripts/gerar-status.mjs` (dentro de `gitpages/`), que grava `src/data/status.json`.
+- O retrato **não** é refeito no build. Para atualizar a página, rode o script de novo na `developer` e faça commit do JSON.
+:::
+
+## Resumo
+
+<StatusImplementacao vista="resumo" />
+
+## Fórmula
+
+O número principal é a **fração dos critérios de aceite** que estão em fichas `passing`:
+
+```text
+% = critérios em fichas passing ÷ critérios de todas as fichas
+```
+
+- Cada ficha tem uma lista `criterios` e só vira `passing` pelo `hx feature verify`, quando todos os comandos da `verificacao` passam (AGENTS.md, regra 2). Contar critérios pesa o tamanho de cada ficha: a CLA-01 (13 critérios) vale mais que a CAD-01 (4).
+- Não há crédito parcial: ficha `not_started`, `in_progress` ou `regressed` conta 0, mesmo com parte dos critérios pronta numa branch.
+- Ao lado ficam duas leituras de apoio:
+  - **Fichas:** fichas `passing` ÷ fichas.
+  - **Escopo Must:** requisitos Must cujas fichas estão todas `passing` ÷ total de Must de `docs/requisitos/requisitos_lastro.json`. Essa é a que responde "quanto do MVP existe".
+
+## Por módulo
+
+O campo `modulo` da ficha. As fichas não têm campo de épico, então o módulo é o agrupamento auditável.
+
+<StatusImplementacao vista="modulos" />
+
+## Por onda
+
+Onda = semana do [cronograma](/lastro-lancamentos/visao/cronograma/) (PROC-03): S1 de 09/11 a 15/11, S2 de 16/11 a 22/11, S3 de 23/11 a 29/11, S4 de 30/11 a 06/12.
+
+<StatusImplementacao vista="ondas" />
+
+## Requisitos Must
+
+Situação de cada requisito Must pelas fichas que o citam no campo `requisitos`. Fichas de fundação (ARQ, BD) não contam aqui.
+
+<StatusImplementacao vista="escopo" />
+
+## Fichas
+
+Estado de cada ficha na `developer`. O estado só muda quando o PR da feature entra na `developer`: uma ficha com PR aberto aparece como `não iniciada`. A evidência é o commit gravado pelo `hx feature verify`.
+
+<StatusImplementacao vista="fichas" />
+
+## Outros números
+
+Coletados em 02/12/2026, às 18:45 (BRT), na `developer` em `20eb544`. Não saem do retrato: refaça os comandos para atualizar.
+
+| Número | Valor | Fonte |
+|---|---|---|
+| Itens do Project "Lastro - Features - Kanban" | 59 issues: 37 FINALIZADA, 15 A FAZER, 4 EM REVISÃO, 2 FAZENDO, 1 sem status | `gh project item-list 2 --owner LastroLabs --format json` |
+| Fichas no Project | 42 de 42 têm item; os outros 17 itens são issues de contrato e de correção do harness | idem, cruzado com `features/*.json` |
+| Issues | 21 abertas, 38 fechadas | busca `repo:LastroLabs/lastro-lancamentos is:issue` |
+| PRs | 4 abertos, 61 mesclados na `developer`, 2 na `main` | busca `is:pr is:open` e `is:pr is:merged base:<branch>` |
+| Commits na `developer` | 29 em 7 dias, 56 em 14 dias, 93 em 30 dias; 7 autores em 14 dias | `git log origin/developer --since=...` |
+| Testes | `ruff` OK; `pytest` 649 passed e 2 failed. As 2 falhas (`tests/web/test_web_foundation.py`) vieram de rodar a suíte num `git worktree`: dentro do contêiner, `git ls-files` não achou o repositório. Não são defeito da `developer` | `hx verify` em `20eb544` |
+| Cobertura de testes | **sem dado**: o projeto não tem `pytest-cov` nem `coverage` configurado | `pyproject.toml` |
+
+**Divergência conhecida:** a LEI-01 está `passing` na ficha e mesclada (PR #122), mas o item dela no Project ainda está em "EM REVISÃO".
+
+## Limitações
+
+- **Critério não é esforço.** Um critério pode ser uma linha de teste ou uma tela inteira. A métrica mede o que está provado, não o trabalho que falta.
+- **Só o que tem ficha entra na conta.** Dos 56 Must, 24 não têm ficha. Um módulo com 100% pode estar longe do escopo do MVP (ver "Requisitos Must").
+- **Sem crédito parcial.** Trabalho em branch ou em PR aberto não aparece até o merge e o `hx feature verify`.
+- **Retrato, não tempo real.** O número vale para o commit de referência acima. Sem rodar o script de novo, a página envelhece.
+- **`passing` é o último resultado gravado.** O `hx` grava `regressed` só quando alguém roda o `hx feature verify` de novo; não há reverificação noturna (o `noturno.yml` é planejado e não existe).
+- **Escopo da demo.** As duas demos (03/12 e 07/12) usam um recorte com exceções aprovadas em `docs/decisoes/DECISIONS.md` §16 (por exemplo, sem conferência de saldo na demo, D-G). A métrica não distingue o que é recorte da demo do que é MVP.
+- **Responsável é o handle da ficha.** Quem iniciou a feature pelo `hx` vira o `responsavel`; não mede quem escreveu o código.
