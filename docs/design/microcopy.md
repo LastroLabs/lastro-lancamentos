@@ -1,6 +1,6 @@
 # Microcopy do Lastro
 
-Todos os textos de tela. A fonte no código é `web/src/copy/*.json` (`manager`, `accountant`, `client` e `general`); este arquivo lista os mesmos
+Todos os textos de tela. A fonte no código é `web/src/copy/*.json` (`manager`, `accountant`, `client`, `general` e `chart`); este arquivo lista os mesmos
 textos, exatamente iguais, para a leitura da equipe (RF-AVI-02: o que aconteceu + o que fazer,
 em português simples).
 
@@ -10,12 +10,83 @@ em português simples).
 |---|---|
 | `title` | Área do chefe |
 | `portfolio` | Clientes do escritório |
-| `portfolioDescription` | Abra um cliente para ver as contas e preparar o link do mês. |
+| `portfolioDescription` | Cadastre os clientes e escolha o responsável por cada um. |
 | `emptyPortfolio` | Nenhum cliente cadastrado ainda. Cadastre um cliente para começar. |
-| `tabsLabel` | Listas de clientes |
+| `emptyOffice` | Nenhum cliente cadastrado ainda. |
+| `tabsLabel` | Áreas do escritório |
 | `officeTab` | Clientes do escritório |
 | `ownTab` | Seus clientes |
 | `ownEmpty` | Nenhum cliente atribuído a você ainda. Os clientes que você atribuir a si mesmo aparecem aqui. |
+| `loadingClients` | Carregando os clientes… |
+| `columnClient` | Cliente |
+| `columnCnpj` | CNPJ |
+| `columnResponsible` | Responsável |
+| `columnAction` | Ação |
+| `noResponsible` | Sem responsável |
+| `you` | (você) |
+| `newClient` | Cadastrar cliente |
+| `clientName` | Nome do cliente |
+| `cnpjHint` | Com ou sem pontuação. |
+| `saveClient` | Salvar cliente |
+| `createdNotice` | Cliente cadastrado. Ele ainda não tem responsável. |
+| `assignNow` | Atribuir agora |
+| `assign` | Atribuir |
+| `changeResponsible` | Trocar responsável |
+| `assignTitle` | Atribuir responsável |
+| `assignHint` | O responsável é quem abre o cliente e gera o link do mês. |
+| `currentResponsible` | Responsável atual |
+| `newResponsible` | Novo responsável |
+| `choosePerson` | Escolha uma pessoa |
+| `loadingPeople` | Carregando as pessoas do escritório… |
+| `noOtherPerson` | Não há outra pessoa para escolher. Cadastre um contador antes de trocar o responsável. |
+| `invitePending` | convite pendente |
+| `inviteExpired` | convite vencido |
+| `noInvite` | sem convite |
+| `continueChange` | Continuar |
+| `confirmIntro` | Confira antes de confirmar. |
+| `losesAccess` | perde o acesso a este cliente na hora, mesmo que já esteja no sistema. |
+| `youLoseAccess` | Você deixa de abrir este cliente na hora. Ele continua na lista do escritório. |
+| `gainsAccess` | passa a ter acesso a este cliente na hora. |
+| `youGainAccess` | Você passa a ter acesso a este cliente na hora. |
+| `dataUnchanged` | O nome e o CNPJ do cliente não mudam. |
+| `confirmChange` | Confirmar a troca |
+| `backStep` | Voltar |
+| `assignedNotice` | Responsável atribuído. |
+| `changedNotice` | Responsável trocado. |
+| `teamTab` | Equipe |
+| `teamDescription` | Convide os contadores e veja quem já criou a senha. |
+| `team` | Equipe do escritório |
+| `loadingTeam` | Carregando a equipe… |
+| `noAccountants` | Nenhum contador ainda. Cadastre um contador para dividir os clientes. |
+| `columnName` | Nome |
+| `columnUsername` | Usuário |
+| `columnRole` | Papel |
+| `columnStatus` | Situação |
+| `roleManager` | Chefe |
+| `roleAccountant` | Contador |
+| `statusActive` | Ativo |
+| `statusPending` | Convite pendente |
+| `statusExpired` | Convite vencido |
+| `statusNoInvite` | Sem convite |
+| `newAccountant` | Cadastrar contador |
+| `accountantName` | Nome do contador |
+| `accountantUsername` | Usuário de entrada |
+| `accountantUsernameHint` | É com ele que a pessoa entra. Fica em letras minúsculas. |
+| `saveAccountant` | Salvar e gerar convite |
+| `renewInvite` | Gerar novo convite |
+| `cancelInvite` | Cancelar convite |
+| `inviteFor` | Convite de |
+| `inviteOnce` | Copie o link agora. Ele não aparece de novo. |
+| `inviteSend` | Mande para a pessoa o link e o usuário de entrada. |
+| `inviteReplaced` | Um link anterior desta pessoa não vale mais. |
+| `inviteLink` | Link do convite |
+| `atTime` | às |
+| `hideInvite` | Ocultar link |
+| `cancelInviteEffect` | O link enviado para esta pessoa deixa de valer. |
+| `cancelInviteNext` | Para convidar de novo, gere um novo convite. |
+| `keepInvite` | Manter convite |
+| `confirmCancelInvite` | Sim, cancelar o convite |
+| `inviteCancelled` | Convite cancelado. O link não vale mais. |
 
 ## Contador
 
@@ -85,6 +156,42 @@ em português simples).
 | `confirmChange` | Confirmar troca |
 | `cancel` | Cancelar |
 
+### Plano de contas
+
+Painel da página do cliente (`copy/chart.json`).
+
+| Chave | Texto |
+|---|---|
+| `title` | Plano de contas |
+| `show` | Mostrar plano de contas |
+| `hide` | Ocultar plano de contas |
+| `loading` | Carregando o plano de contas… |
+| `empty` | Este cliente ainda não tem plano de contas. Carregue o arquivo .txt para começar. |
+| `fileLabel` | Arquivo do plano de contas (.txt) |
+| `fileHint` | Envie o plano de contas exportado do programa contábil. |
+| `replaceHint` | Um novo arquivo substitui o plano atual. Confira a conta transitória depois de carregar. |
+| `upload` | Carregar plano |
+| `loaded` | Plano de contas carregado. |
+| `previousCount` | Contas antes: |
+| `currentCount` | Contas agora: |
+| `skippedLines` | Linhas deixadas de fora |
+| `warnings` | Avisos |
+| `total` | Contas no plano: |
+| `tableName` | Contas do plano |
+| `classification` | Classificação |
+| `account` | Conta |
+| `kind` | Tipo |
+| `reducedCode` | Código reduzido |
+| `group` | Grupo |
+| `analytic` | Analítica |
+| `noReducedCode` | Sem código |
+| `transitoryTitle` | Conta transitória |
+| `transitoryHint` | As movimentações sem conta definida saem nesta conta. |
+| `transitoryCurrent` | Conta atual: |
+| `transitoryNone` | Nenhuma conta transitória escolhida. |
+| `transitorySave` | Salvar conta transitória |
+| `transitorySaved` | Conta transitória salva. |
+
 ## Cliente
 
 | Chave | Texto |
@@ -103,6 +210,8 @@ em português simples).
 | `brand` | Lastro |
 | `signIn` | Entrar |
 | `signOut` | Sair |
+| `cancel` | Cancelar |
+| `close` | Fechar |
 | `username` | Usuário |
 | `password` | Senha |
 | `signInDescription` | Chefe e contadores entram por aqui. O cliente final não precisa de login. |
@@ -177,3 +286,10 @@ em português simples).
 | `tagEnergy` | Energia elétrica |
 | `tagTaxes` | Impostos e contribuições |
 | `routeDone` | Planilha pronta para o Domínio |
+| `invitationIntro` | Use o convite que o chefe do escritório mandou para você. |
+| `invitationUsernameHint` | Use o usuário que o chefe do escritório passou a você. |
+| `passwordHint` | Pelo menos 8 caracteres. |
+| `repeatPassword` | Repita a senha |
+| `passwordMismatch` | As duas senhas não são iguais. Digite de novo. |
+| `createPassword` | Criar senha |
+| `invitationRetry` | Se você digitou o usuário errado, abra o link do convite de novo. |

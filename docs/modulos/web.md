@@ -7,25 +7,61 @@ Tudo roda no contêiner `dev`; não é preciso instalar Node na máquina.
 
 | Pasta | Conteúdo |
 |---|---|
-| `web/src/api/` | `client.ts` (cliente `openapi-fetch`) e `schema.d.ts` (gerado; não edite) |
-| `web/src/copy/` | todo texto de tela, em JSON: `general`, `manager`, `accountant`, `client`; `index.ts` os reúne |
-| `web/src/pages/` | `SignIn`, `Invitation`, `NotFound`, `Home`; por papel: `manager/`, `accountant/`, `client/` |
-| `web/src/components/` | navegação, tema e componentes de envio e revisão com props |
+| `web/src/api/` | `client.ts` (cliente `openapi-fetch`), `session.ts` (quem entrou), `problem.ts` (mensagem de recusa), `review.ts` (quadro da revisão) e `schema.d.ts` (gerado; não edite) |
+| `web/src/copy/` | todo texto de tela, em JSON: `general`, `manager`, `accountant`, `client`, `chart`; `index.ts` os reúne |
+| `web/src/pages/` | `SignIn`, `Invitation`, `NotFound`, `Home`, `PortfolioPage` (carteira do chefe e do contador); por papel: `manager/`, `accountant/`, `client/` |
+| `web/src/components/` | navegação, tema, diálogos, clientes e equipe do chefe, plano de contas, envio e revisão |
+| `web/src/format/` | CNPJ, datas, dinheiro e nome de pessoa |
 | `web/src/styles/` | tokens e layout claro/noturno do Pacote_Design |
 | `web/src/router.tsx` | TanStack Router em código; `createAppRouter({ history, apiClient, now })` |
 | `web/tests/` | testes de componente (Vitest + Testing Library) |
 
-Rotas: `/`, `/entrar`, `/convite/$token`, `/chefe`, `/contador`,
+Rotas: `/`, `/entrar`, `/convite/$token`, `/chefe`, `/chefe/equipe`, `/contador`,
 `/contador/clientes/$clientId`, `/contador/clientes/$clientId/revisao/$period`,
 `/enviar/$token`; o resto cai em `NotFound`.
-A WEB-02 usa sessão da API na entrada, carteira, cliente e link mensal. Convite e envio real seguem
-suas próprias fichas; os componentes visuais de envio e revisão não chamam a API.
+Entrada, áreas do chefe e do contador, página do cliente e revisão mensal usam a sessão da API;
+`/convite/$token` e `/enviar/$token` não usam. `UploadForm`, `UploadResult` e `ReviewBoard` só
+recebem props e não chamam a API: o envio é feito pela tela do link e a revisão pela página da
+revisão mensal (ver abaixo).
 
-**Chefe com clientes próprios.** O chefe tem duas abas: "Clientes do escritório" (`/chefe`) e
-"Seus clientes" (`/contador`). A API devolve ao chefe todos os clientes do escritório, então em
+**Chefe com clientes próprios.** O chefe tem três abas: "Clientes do escritório" (`/chefe`),
+"Seus clientes" (`/contador`) e "Equipe" (`/chefe/equipe`). A API devolve ao chefe todos os
+clientes do escritório, então em
 `/contador` o front filtra pelo responsável igual ao usuário de `GET /session`. Isso é só exibição:
 quem decide o acesso é o servidor. "Voltar à carteira" volta à lista de origem (estado `voltar` do
 histórico) ou, com a página aberta pelo endereço, à área do papel.
+
+**Clientes do escritório (ORQ-TELAS, onda 1).** `/chefe` (`components/OfficeClients.tsx`) mostra
+cliente, CNPJ e responsável (ou "Sem responsável") a partir de `GET /api/v1/clients`. Só para o
+chefe aparecem "Cadastrar cliente" (`NewClientDialog.tsx`, `POST /api/v1/clients`) e "Atribuir" ou
+"Trocar responsável" (`AssignDialog.tsx`). Cadastrar não atribui: o aviso de sucesso oferece
+"Atribuir agora". `GET /api/v1/accountants` só é chamado ao abrir o diálogo de atribuição; atribuir
+usa `POST` e trocar usa `PUT .../clients/{client_id}/assignment`, a troca com um segundo passo de
+confirmação. Com a carteira vazia, o convite a cadastrar (`emptyPortfolio`) é só do chefe; para os
+demais, e enquanto o papel não é conhecido, vale `emptyOffice`. Esconder ações por papel é só
+conveniência: a recusa da API continua tratada.
+
+**Diálogos.** Todos usam `components/Dialog.tsx` (`<dialog>` nativo): foco no primeiro campo (ou no
+próprio diálogo), Esc e clique fora fecham, menos durante o envio, e o foco volta a quem abriu.
+
+**Equipe e convite de contador (ORQ-TELAS, onda 2).** `/chefe/equipe` (`pages/manager/Team.tsx`)
+lista `GET /api/v1/accountants`, cadastra contador, gera novo convite e cancela convite (com
+confirmação). O endereço do convite só vem na resposta da criação: ele vive apenas no estado da
+página (`components/InvitationPanel.tsx`) e some ao ocultar ou sair da aba. Não grave o código em
+storage, estado do histórico, URL, log ou cache.
+
+`/convite/$token` (`pages/Invitation.tsx`) não usa sessão e não chama nada ao abrir; só
+`POST /api/v1/invitations/accept`. No sucesso, vai a `/entrar` com a mensagem da API no estado
+`aviso`. O 404 esconde o formulário (é o mesmo para convite que não vale e usuário errado).
+
+**Plano de contas do cliente (ORQ-TELAS, onda 3).** Em `/contador/clientes/$clientId`,
+`components/ChartOfAccountsPanel.tsx` começa fechado e não chama nada ao abrir a página; só aparece
+quando o cliente carregou. Aberto (`ChartOfAccountsBody.tsx`), busca `GET .../chart-of-accounts` e,
+se houver contas, `GET .../transitory-account`, nessa ordem. Envia o TXT (`POST`, multipart, campo
+`file`), mostra contagem, linhas deixadas de fora e avisos, e lê tudo de novo. A lista
+(`ChartTable.tsx`) calcula o recuo por `parent_classification`. A conta transitória (`PUT`) só
+oferece analíticas. Ocultar descarta o estado. Recusas aparecem como vieram da API; se a releitura
+depois de uma carga aceita falhar, o resultado da carga fica e a lista antiga sai.
 
 **Revisão mensal (WEB-05).** A ficha do cliente abre
 `/contador/clientes/$clientId/revisao/$period`, com competência `AAAA-MM` no caminho. A página
@@ -92,6 +128,9 @@ o Vite encaminha `/api` para `http://localhost:8000` por padrão. Defina
 
 ## Armadilhas
 
+- **Foco e botão desabilitado:** um botão `disabled` durante o envio perde o foco, que vai para o
+  `body`. A tela precisa devolvê-lo quando o envio termina (ver `Dialog.tsx` e `Invitation.tsx`).
+  O jsdom não reproduz isso: confira no navegador.
 - **Arquivos do root:** rodar `docker compose run` sem `--user` cria `web/dist/`, `.ruff_cache/` etc.
   como root, e o `hx verify` (que roda com o seu usuário) passa a falhar com "Permission denied".
   Conserto: `docker compose run --rm dev rm -rf web/dist .ruff_cache .pytest_cache`.

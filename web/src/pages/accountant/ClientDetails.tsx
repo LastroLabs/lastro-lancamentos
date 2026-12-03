@@ -5,6 +5,7 @@ import { problemMessage } from "../../api/problem";
 import type { components } from "../../api/schema";
 import { useSessionIdentity } from "../../api/session";
 import { AppShell } from "../../components/AppShell";
+import { ChartOfAccountsPanel } from "../../components/ChartOfAccountsPanel";
 import { copy } from "../../copy";
 import { formatDate, previousPeriod } from "../../format/formatDate";
 
@@ -224,6 +225,7 @@ export function ClientDetails({ apiClient, clientId, now }: ClientDetailsProps) 
           )}
         </section>
       </div>
+      {client?.id === clientId && <ChartOfAccountsPanel key={clientId} apiClient={apiClient} clientId={clientId} />}
     </AppShell>
   );
 }

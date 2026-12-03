@@ -11,6 +11,18 @@ export function formatDate(value: string): string {
   }).format(date);
 }
 
+/** Hour and minute of an instant in Brasília time, `HH:MM`. */
+export function formatTime(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) throw new RangeError("Invalid date");
+  return new Intl.DateTimeFormat("pt-BR", {
+    timeZone: BRAZIL_TIME_ZONE,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(date);
+}
+
 /** Calendar date `AAAA-MM-DD` as `DD/MM/AAAA`, rewritten as text so no time zone moves the day. */
 export function formatDay(value: string): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
