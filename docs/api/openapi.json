@@ -25,6 +25,60 @@
         "title": "AcceptInvitationRequest",
         "type": "object"
       },
+      "AcceptManyRequest": {
+        "description": "Transactions to accept at once; checked by the service.",
+        "properties": {
+          "transaction_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transaction Ids"
+          }
+        },
+        "title": "AcceptManyRequest",
+        "type": "object"
+      },
+      "AcceptManyResponse": {
+        "description": "How many transactions were accepted.",
+        "properties": {
+          "accepted": {
+            "title": "Accepted",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "accepted"
+        ],
+        "title": "AcceptManyResponse",
+        "type": "object"
+      },
+      "AccountOptionResponse": {
+        "description": "Analytic account of the current chart, for the change.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ],
+        "title": "AccountOptionResponse",
+        "type": "object"
+      },
       "AccountantRequest": {
         "description": "Name and login typed by the manager; emptiness is checked by the access module.",
         "properties": {
@@ -773,6 +827,268 @@
           "username"
         ],
         "title": "ResponsibleResponse",
+        "type": "object"
+      },
+      "ReviewActionRequest": {
+        "description": "`aceitar`, `trocar` (with `account_code`) or `pendente`; checked by the service.",
+        "properties": {
+          "account_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Code"
+          },
+          "action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action"
+          }
+        },
+        "title": "ReviewActionRequest",
+        "type": "object"
+      },
+      "ReviewBoardResponse": {
+        "description": "The month of the client for the accountant's review.",
+        "properties": {
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/AccountOptionResponse"
+            },
+            "title": "Accounts",
+            "type": "array"
+          },
+          "groups": {
+            "$ref": "#/components/schemas/ReviewGroupsResponse"
+          },
+          "notices": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notices",
+            "type": "array"
+          },
+          "period": {
+            "title": "Period",
+            "type": "string"
+          },
+          "reviewed_count": {
+            "title": "Reviewed Count",
+            "type": "integer"
+          },
+          "statements": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewStatementResponse"
+            },
+            "title": "Statements",
+            "type": "array"
+          },
+          "total_count": {
+            "title": "Total Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "period",
+          "statements",
+          "groups",
+          "accounts",
+          "reviewed_count",
+          "total_count",
+          "notices"
+        ],
+        "title": "ReviewBoardResponse",
+        "type": "object"
+      },
+      "ReviewGroupResponse": {
+        "description": "One group of the board.",
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewItemResponse"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "count",
+          "items"
+        ],
+        "title": "ReviewGroupResponse",
+        "type": "object"
+      },
+      "ReviewGroupsResponse": {
+        "description": "The three groups; each transaction is in exactly one.",
+        "properties": {
+          "client_confirmed": {
+            "$ref": "#/components/schemas/ReviewGroupResponse"
+          },
+          "pending": {
+            "$ref": "#/components/schemas/ReviewGroupResponse"
+          },
+          "ready": {
+            "$ref": "#/components/schemas/ReviewGroupResponse"
+          }
+        },
+        "required": [
+          "ready",
+          "client_confirmed",
+          "pending"
+        ],
+        "title": "ReviewGroupsResponse",
+        "type": "object"
+      },
+      "ReviewItemResponse": {
+        "description": "One transaction on the board.",
+        "properties": {
+          "account_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Code"
+          },
+          "account_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Name"
+          },
+          "amount_cents": {
+            "title": "Amount Cents",
+            "type": "integer"
+          },
+          "bank_account_nickname": {
+            "title": "Bank Account Nickname",
+            "type": "string"
+          },
+          "confidence": {
+            "title": "Confidence",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "posted_on": {
+            "format": "date",
+            "title": "Posted On",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "transaction_id": {
+            "title": "Transaction Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "transaction_id",
+          "posted_on",
+          "amount_cents",
+          "description",
+          "bank_account_nickname",
+          "account_code",
+          "account_name",
+          "source",
+          "confidence",
+          "state"
+        ],
+        "title": "ReviewItemResponse",
+        "type": "object"
+      },
+      "ReviewStatementResponse": {
+        "description": "A statement received in the month. The closing balance is only what the bank says\n(D-G): there is no \"balance matches\" here.",
+        "properties": {
+          "ai_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Enabled"
+          },
+          "bank_account_nickname": {
+            "title": "Bank Account Nickname",
+            "type": "string"
+          },
+          "classification": {
+            "title": "Classification",
+            "type": "string"
+          },
+          "closing_balance_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closing Balance Cents"
+          },
+          "origin": {
+            "title": "Origin",
+            "type": "string"
+          },
+          "received_at": {
+            "format": "date-time",
+            "title": "Received At",
+            "type": "string"
+          },
+          "statement_id": {
+            "title": "Statement Id",
+            "type": "string"
+          },
+          "transaction_count": {
+            "title": "Transaction Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "statement_id",
+          "bank_account_nickname",
+          "origin",
+          "received_at",
+          "transaction_count",
+          "closing_balance_cents",
+          "classification",
+          "ai_enabled"
+        ],
+        "title": "ReviewStatementResponse",
         "type": "object"
       },
       "SessionIdentity": {
@@ -2344,6 +2660,261 @@
           }
         },
         "summary": "Register Partner"
+      }
+    },
+    "/api/v1/clients/{client_id}/review": {
+      "get": {
+        "description": "The month of the client in three groups, with statements, accounts and notices\n(REV-01, c1, c8).",
+        "operationId": "get_review_board_api_v1_clients__client_id__review_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "title": "Client Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "period",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Period"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewBoardResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Get Review Board"
+      }
+    },
+    "/api/v1/clients/{client_id}/review/accept": {
+      "post": {
+        "description": "Accept several transactions at once, all or nothing (REV-01, c5, c7).",
+        "operationId": "accept_many_api_v1_clients__client_id__review_accept_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "title": "Client Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptManyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcceptManyResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Accept Many"
+      }
+    },
+    "/api/v1/clients/{client_id}/transactions/{transaction_id}/review": {
+      "post": {
+        "description": "Accept, change or leave one transaction pending; accept and change teach the history\n(REV-01, c2, c3, c4, c6).",
+        "operationId": "review_transaction_api_v1_clients__client_id__transactions__transaction_id__review_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "transaction_id",
+            "required": true,
+            "schema": {
+              "title": "Transaction Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "title": "Client Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewActionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewItemResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Review Transaction"
       }
     },
     "/api/v1/clients/{client_id}/transitory-account": {
