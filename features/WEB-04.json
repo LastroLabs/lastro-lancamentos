@@ -11,7 +11,7 @@
   "prioridade": "must",
   "onda": 3,
   "essencial": false,
-  "estado": "in_progress",
+  "estado": "passing",
   "responsavel": "camposs04",
   "depende_de": [
     "ENV-01"
@@ -82,5 +82,35 @@
       "comando": "pytest tests/web/test_web04_tela_do_cliente.py::test_web04_sem_sessao_so_rotas_do_link -q"
     }
   ],
-  "evidencia": null
+  "evidencia": {
+    "verificado_em": "2026-12-03T06:57:05Z",
+    "commit": "5121ce019536",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/web/test_web04_tela_do_cliente.py::test_web04_link_mostra_cliente_competencia_e_contas -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/web/test_web04_tela_do_cliente.py::test_web04_link_invalido_sem_formulario -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/web/test_web04_tela_do_cliente.py::test_web04_envio_mostra_resultado_e_tenta_de_novo -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/web/test_web04_tela_do_cliente.py::test_web04_exige_conta_e_arquivo_e_mostra_recusa -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c5",
+        "comando": "pytest tests/web/test_web04_tela_do_cliente.py::test_web04_sem_sessao_so_rotas_do_link -q",
+        "resultado": "ok"
+      }
+    ]
+  }
 }
