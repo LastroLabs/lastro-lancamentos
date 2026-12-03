@@ -25,6 +25,8 @@ ERROR_HANDLERS: dict[
 ] = {}
 
 PERIOD_DETAIL = "Informe a competência no formato MM/AAAA."
+CLASSIFY_FAILED_TITLE = "Não conseguimos classificar este extrato"
+CLASSIFY_FAILED_DETAIL = "Tente classificar de novo em alguns minutos."
 _PERIOD = re.compile(r"(\d{2})/(\d{4})")
 
 
@@ -84,14 +86,19 @@ async def list_statements(
 @router.post(
     "/clients/{client_id}/statements/{statement_id}/classify",
     response_model=ClassifyResponse,
-    responses={401: {"model": Problem}, 403: {"model": Problem}, 404: {"model": Problem}},
+    responses={
+        401: {"model": Problem},
+        403: {"model": Problem},
+        404: {"model": Problem},
+        500: {"model": Problem},
+    },
 )
 async def classify(
     request: Request,
     access: AuthorizedClient,
     statement_id: str,
     db: Annotated[AsyncSession, Depends(get_session)],
-) -> ClassifyResponse:
+) -> ClassifyResponse | JSONResponse:
     lines = await uploads.list_transactions(
         db, access.firm_id, access.client_id, statement_id=statement_id
     )
@@ -107,4 +114,6 @@ async def classify(
         access.client_id,
         lines[0].statement_id,
     )
+    if counts is None:  # already logged (error type only) and marked `falhou`
+        return problem(500, CLASSIFY_FAILED_TITLE, CLASSIFY_FAILED_DETAIL)
     return ClassifyResponse(**counts)

@@ -1576,6 +1576,13 @@ def cmd_demo_smoke(args: argparse.Namespace, raiz: Path) -> int:
             motivo=f"falta {PDF_DA_DEMO.as_posix()}",
             correcao="rode hx demo pdf e tente de novo",
         )
+    ofx = Path(PASTA_FIXTURES) / "ofx" / f"{CLIENTE_DA_DEMO}-01.ofx"
+    if not (raiz / ofx).is_file():
+        raise HarnessErro(
+            erro="o extrato da demo não foi gerado",
+            motivo=f"falta {ofx.as_posix()}",
+            correcao="rode hx fixtures build e tente de novo",
+        )
     api = demo.UrllibApi(os.environ.get(demo.VARIAVEL_API, demo.API_PADRAO))
     try:
         linhas, codigo = demo.smoke(

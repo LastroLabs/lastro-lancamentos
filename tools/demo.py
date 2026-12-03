@@ -431,18 +431,24 @@ def _completar(
     pasta_fixtures: Path,
     forcar_contas: bool,
 ) -> list[str]:
-    """Load the chart of every client that has none, then write the rule accounts.
+    """Load the chart of every client that has none and write the rule accounts of EMP-1.
 
-    Returns the lines of what changed; empty when the plans were all there and
+    No route reads the rule accounts yet (CAD-09), so "ready" is judged by the charts alone.
+    That is why the rule accounts are written while at least one chart is still missing: the
+    EMP-1 chart goes first and the accounts right after it (or before any chart, when the EMP-1
+    one is already there). If writing them fails, a chart is still missing, so the next run is
+    not "ready" and writes them again (the command is idempotent).
+
+    Returns the lines of what changed; empty when the charts were all there and
     `forcar_contas` is false (nothing was written).
     """
-    linhas: list[str] = []
-    carregados = 0
+    faltando: list[tuple[str, str, Mapping, str]] = []  # (chefe, client_id, cliente, caminho)
     for escritorio in cadastro["escritorios"]:
         chefe = _chefe(escritorio)
         ids = _ids_dos_clientes(montagem, chefe)
         for cliente in escritorio["clientes"]:
-            caminho = f"/clients/{ids[cliente['nome']]}/chart-of-accounts"
+            client_id = ids[cliente["nome"]]
+            caminho = f"/clients/{client_id}/chart-of-accounts"
             plano = montagem.chamar(
                 f"conferir o plano de contas do {cliente['id']}",
                 "GET",
@@ -450,30 +456,22 @@ def _completar(
                 200,
                 como=cliente["responsavel"],
             )
-            if plano:
-                continue
-            arquivo = pasta_fixtures / cliente["plano_txt"]
-            corpo, tipo = multipart(arquivo.name, arquivo.read_bytes())
-            montagem.chamar(
-                f"carregar o plano de contas do {cliente['id']}",
-                "POST",
-                caminho,
-                201,
-                como=cliente["responsavel"],
-                bruto=corpo,
-                tipo_conteudo=tipo,
-            )
-            carregados += 1
-    if carregados:
-        linhas.append(f"Plano de contas carregado em {carregados} cliente(s).")
-    if gravar_conta_da_regra is not None and (carregados or forcar_contas):
+            if not plano:
+                faltando.append((chefe, client_id, cliente, caminho))
+    faltando.sort(key=lambda item: item[2]["id"] != CLIENTE_DA_DEMO)  # EMP-1 first
+
+    linhas: list[str] = []
+    escrever = gravar_conta_da_regra is not None and (bool(faltando) or forcar_contas)
+
+    def gravar_contas() -> None:
+        assert gravar_conta_da_regra is not None
         for escritorio in cadastro["escritorios"]:
-            chefe = _chefe(escritorio)
             cliente = next(
                 (c for c in escritorio["clientes"] if c["id"] == CLIENTE_DA_DEMO), None
             )
             if cliente is None:
                 continue
+            chefe = _chefe(escritorio)
             firm_id = montagem.chamar(
                 f"ler o escritório de {chefe}", "GET", "/session", 200, como=chefe
             )["firm_id"]
@@ -481,6 +479,25 @@ def _completar(
             for tipo_da_regra, conta in CONTAS_DAS_REGRAS:
                 gravar_conta_da_regra(firm_id, client_id, tipo_da_regra, conta)
             linhas.append(f"Contas das regras do {CLIENTE_DA_DEMO} gravadas.")
+
+    if escrever and not any(c["id"] == CLIENTE_DA_DEMO for _, _, c, _ in faltando):
+        gravar_contas()
+    for _, _, cliente, caminho in faltando:
+        arquivo = pasta_fixtures / cliente["plano_txt"]
+        corpo, tipo = multipart(arquivo.name, arquivo.read_bytes())
+        montagem.chamar(
+            f"carregar o plano de contas do {cliente['id']}",
+            "POST",
+            caminho,
+            201,
+            como=cliente["responsavel"],
+            bruto=corpo,
+            tipo_conteudo=tipo,
+        )
+        if escrever and cliente["id"] == CLIENTE_DA_DEMO:
+            gravar_contas()
+    if faltando:
+        linhas.insert(0, f"Plano de contas carregado em {len(faltando)} cliente(s).")
     return linhas
 
 

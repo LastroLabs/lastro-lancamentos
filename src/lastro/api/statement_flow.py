@@ -50,14 +50,14 @@ async def classify_statement(
     firm_id: str,
     client_id: str,
     statement_id: str,
-) -> dict[str, int]:
+) -> dict[str, int] | None:
     """Classify the statement's movements not yet reviewed and record the result.
 
     Returns:
-        The count of current suggestions by source: regra, historico, ia, nenhuma.
-        All zero when the classification failed (the statement is then marked `falhou`).
+        The count of the new suggestions by source: regra, historico, ia, nenhuma.
+        None when the classification failed (the statement is then marked `falhou`), so a
+        caller that answers the accountant does not mistake a failure for "nothing to do".
     """
-    counts = {source.value: 0 for source in _SOURCES}
     try:
         async with database.sessionmaker() as db:
             await use_firm(db, UUID(firm_id))
@@ -97,6 +97,7 @@ async def classify_statement(
     except Exception as error:  # noqa: BLE001 - nothing here may reach the upload
         logger.error("Statement classification failed (%s)", type(error).__name__)
         await _mark_failed(database, firm_id, client_id, statement_id)
+        return None
     return counts
 
 
