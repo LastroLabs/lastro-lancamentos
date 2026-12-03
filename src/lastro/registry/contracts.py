@@ -259,3 +259,10 @@ class RuleKind(StrEnum):
     TAX = "imposto"
     IOF = "iof"
     INVESTMENT = "aplicacao"
+
+class InvalidRuleAccountError(Exception):
+    """The chosen code is not an analytic account of the current chart."""
+
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+        self.message = message

@@ -301,3 +301,16 @@ Na indicação, `repository.lock_client` usa `FOR UPDATE` na linha do cliente, c
 Os corpos 404 são idênticos para inexistente, outra carteira e outro escritório. O chefe do mesmo escritório sem atribuição recebe 403 antes da validação da classificação (P-09). A rota `GET /clients/{client_id}` conserva o contrato da CAD-07; a tela pode chamar a rota específica para mostrar a transitória.
 
 Mensagens 422: classificação ausente ou vazia → `Informe a classificação da conta transitória.`; classificação `X` ausente ou sem plano → `A conta X não existe no plano de contas deste cliente.`; grupo `X` → `A conta X é um grupo. Escolha uma conta analítica.`
+
+## Contas das regras e leituras internas (CLA-01)
+
+`list_ledger_accounts` e `partner_names` leem o plano atual e os sócios ativos para
+chamadores que já autorizaram o cliente. A sessão mantém o escopo do escritório.
+
+`set_rule_account` grava um código de conta analítica por cliente e tipo de regra.
+`get_rule_accounts` retorna os códigos que continuam analíticos no plano atual. Um
+código ausente fica fora da resposta enquanto não estiver em um plano atual.
+
+Para configurar pelo terminal, use
+`python -m lastro.registry.rule_accounts --escritorio-id <id> --cliente-id <id> --tipo imposto --conta 2102`.
+O comando usa `DATABASE_URL`, define o escritório da sessão e valida o cliente nesse escopo.
