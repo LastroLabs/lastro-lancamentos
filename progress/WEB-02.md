@@ -16,7 +16,7 @@ Como preencher (agente, ao encerrar a sessão):
 Entregar a entrada, carteira, cliente com contas e link do mês, além dos componentes de envio e revisão, com a identidade visual fornecida no Pacote_Design.zip.
 
 ## Próxima ação
-Registrar os resultados finais em commit, atualizar a evidência da ficha para esse commit e abrir o PR para `developer`.
+Acompanhar a CI e a revisão do PR #133. Corrigir qualquer falha apontada antes do merge.
 
 ## Bloqueios e perguntas
 - Nenhum bloqueio conhecido. A responsável autorizou concluir a implementação e os ajustes necessários de prova, pediu as capturas antes do PR e apontou a diferença da entrada em relação à referência; a entrada foi revista e mostrada novamente.
@@ -28,6 +28,7 @@ Registrar os resultados finais em commit, atualizar a evidência da ficha para e
 - 02/12 · S1 · Entrada, carteira, cliente/contas, link, componentes de envio/revisão, tema e tipografia implementados. Texto de tela espelhado em microcopy.
 - 02/12 · S2 · Dois testes c2 passaram a aguardar o formulário; a prova legada de microcopy passou a ler a AST TSX e tem autocontrole positivo para texto fixo.
 - 02/12 · S2 · Entrada revista conforme o protótipo: composição, forma geométrica, retorno, mostrar senha e orientação de acesso. Capturas desktop e celular entregues à responsável antes do PR.
+- 02/12 · S2 · Branch publicada e PR #133 aberto para `developer`, com critério → teste e alterações de prova explicadas.
 
 ## Rodei
 - 02/12 · S1 · `python tools/harness.py feature start WEB-02` → ficha in_progress e progress criado; a confirmação interativa recusou a branch sugerida.
@@ -41,6 +42,8 @@ Registrar os resultados finais em commit, atualizar a evidência da ficha para e
 - 02/12 · S2 · `hx feature verify WEB-02` → c1–c9 OK; ficha atualizada pelo harness.
 - 02/12 · S2 · `hx verify` na branch alinhada com `origin/developer` → ruff e pytest OK.
 - 02/12 · S2 · `hx check-clean` → 0 achados; variável local `LASTRO_NOMES_PROIBIDOS` não definida, então a varredura por nomes foi pulada.
+- 02/12 · S2 · `hx feature verify WEB-02` repetido após o último ajuste de código → c1–c9 OK; evidência atualizada pelo harness.
+- 02/12 · S2 · `git push -u origin feat/WEB-02-telas-do-contador` e `gh pr create --base developer` → PR #133.
 
 ## Falhou
 - 02/12 · S1 · O primeiro `feature start` não criou a branch porque a confirmação interativa recebeu a resposta padrão não; a branch foi criada em seguida, antes dos testes.
