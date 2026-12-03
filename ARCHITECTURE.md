@@ -125,7 +125,8 @@ Regras que a estrutura precisa garantir. As de negócio e de dados (centavos, sa
 | parsing → validation | `ExtratoLido` |
 | parsing → classification | `MovimentacaoLida` |
 | validation → review, export | `ResultadoConferencia` |
-| classification → review | `Sugestao` |
+| registry → classification, api, review (CLA-01) | `LedgerAccountSummary`, `RuleKind`, `list_ledger_accounts`, `partner_names`, `get_rule_accounts`, `set_rule_account` e `lock_client`. O chamador autoriza o cliente e passa a sessão do escritório. |
+| classification → api, review (CLA-01) | `TransactionToClassify`, `Suggestion`, `ClassificationOutcome`, `classify_transactions`, `current_suggestions` e `learn`. A revisão controla a transação de `learn`. `current_suggestions` ignora ids malformados. |
 | questions → review | `RespostaCliente` |
 | review → export | `ItemRevisado` |
 | access → api e módulos com rota protegida | `SignedInMember` (`access/contracts.py`, ACE-01): quem está conectado, com `member_id`, `firm_id` e `role` |

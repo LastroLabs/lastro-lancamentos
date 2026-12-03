@@ -6,6 +6,7 @@ accounts import, and the API layer).
 """
 
 from dataclasses import dataclass
+from enum import StrEnum
 from typing import Literal
 
 
@@ -245,6 +246,22 @@ class TransitoryAccountSummary:
 
 class InvalidTransitoryAccountError(Exception):
     """The chosen classification is absent from the current chart or is a group."""
+
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+        self.message = message
+
+
+class RuleKind(StrEnum):
+    """Identify the rule whose account is configured for a client."""
+
+    BANK_FEE = "tarifa_bancaria"
+    TAX = "imposto"
+    IOF = "iof"
+    INVESTMENT = "aplicacao"
+
+class InvalidRuleAccountError(Exception):
+    """The chosen code is not an analytic account of the current chart."""
 
     def __init__(self, message: str) -> None:
         super().__init__(message)
