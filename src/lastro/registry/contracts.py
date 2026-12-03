@@ -6,6 +6,7 @@ accounts import, and the API layer).
 """
 
 from dataclasses import dataclass
+from enum import StrEnum
 from typing import Literal
 
 
@@ -249,3 +250,12 @@ class InvalidTransitoryAccountError(Exception):
     def __init__(self, message: str) -> None:
         super().__init__(message)
         self.message = message
+
+
+class RuleKind(StrEnum):
+    """Identify the rule whose account is configured for a client."""
+
+    BANK_FEE = "tarifa_bancaria"
+    TAX = "imposto"
+    IOF = "iof"
+    INVESTMENT = "aplicacao"

@@ -65,8 +65,10 @@ __all__ = [
     "list_bank_accounts",
     "list_chart_of_accounts",
     "list_clients",
+    "list_ledger_accounts",
     "list_partners",
     "load_chart_of_accounts",
+    "partner_names",
     "read_chart_of_accounts",
     "register_client",
     "register_partner",
@@ -617,7 +619,34 @@ async def list_chart_of_accounts(
     firm_id, parsed_client = await _own_client(
         db, membership, client_id, find_responsibles
     )
-    rows = await repository.list_current_chart_accounts(db, firm_id, parsed_client)
+    return await _current_ledger_summaries(db, firm_id, parsed_client)
+
+
+async def list_ledger_accounts(
+    db: AsyncSession, firm_id: str, client_id: str
+) -> list[LedgerAccountSummary]:
+    """Read the current chart for a caller that already authorized the client."""
+    try:
+        parsed_firm, parsed_client = UUID(firm_id), UUID(client_id)
+    except ValueError:
+        return []
+    return await _current_ledger_summaries(db, parsed_firm, parsed_client)
+
+
+async def partner_names(db: AsyncSession, firm_id: str, client_id: str) -> list[str]:
+    """Read active partner names for a caller that already authorized the client."""
+    try:
+        parsed_firm, parsed_client = UUID(firm_id), UUID(client_id)
+    except ValueError:
+        return []
+    partners = await repository.list_partners(db, parsed_firm, parsed_client)
+    return [partner.name for partner in partners]
+
+
+async def _current_ledger_summaries(
+    db: AsyncSession, firm_id: UUID, client_id: UUID
+) -> list[LedgerAccountSummary]:
+    rows = await repository.list_current_chart_accounts(db, firm_id, client_id)
     code_by_id = {row.account_id: row.classification for row in rows}
     return [
         LedgerAccountSummary(
