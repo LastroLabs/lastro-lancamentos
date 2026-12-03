@@ -13,28 +13,42 @@ Como preencher (agente, ao encerrar a sessão):
 -->
 
 ## Objetivo
-(1 a 2 linhas: o comportamento que esta feature entrega)
+O cliente abre `/enviar/$token` no celular, sem login, vê de quem é o pedido e até quando vale, escolhe a conta, envia o OFX e vê a resposta do servidor, podendo tentar de novo ou enviar outro extrato.
 
 ## Próxima ação
-(a primeira coisa a fazer ao retomar; de preferência um comando ou um arquivo)
+Push da branch e PR para a `developer` com o template de `.github/`, depois da confirmação da responsável.
 
 ## Bloqueios e perguntas
 - (nenhum)
 
 ## Feito
-- DD/MM · S1 ·
+- 03/12 · S1 · `hx feature start WEB-04` (a ficha estava `not_started`; responsável passou a camposs04).
+- 03/12 · S1 · Testes primeiro, commit só de testes `5ad1b3b`: `web/tests/web04_cliente.test.tsx` (17 testes Vitest com API falsa, c1 a c5 e os estados: carregando, sem contas, 404 ao abrir, ao listar e ao enviar, 409, 413, 422 de PDF, de banco errado e com `detail` em lista, falha de rede ao abrir e ao enviar, botão desabilitado durante o envio) e `tests/web/test_web04_tela_do_cliente.py` (um teste por critério, com os nomes da ficha).
+- 03/12 · S1 · Implementação `5121ce0`: `ClientUpload.tsx` usa as rotas públicas (`GET /publico/{code}`, `GET .../bank-accounts`, `POST .../statements` em multipart com `bank_account_id` e `file`); `router.tsx` passa `apiClient` e o token; textos em `copy/client.json` e `docs/design/microcopy.md`; `UploadForm` mostra a opção como "apelido · banco" e liga o erro ao campo (`aria-invalid`, `aria-describedby`).
+- 03/12 · S1 · Percurso real com Playwright (Chrome headless, viewport 390×844), Vite no host e no contêiner `dev`, contra a API reconstruída e um escritório sintético `ESC-WEB04` criado pelo comando ADM-01 e pelas rotas. Capturas em `/tmp/web04/` (fora do repositório).
 
 ## Rodei
-- DD/MM · S1 · `comando` → resultado resumido
+- 03/12 · S1 · `pnpm exec vitest run tests/web04_cliente.test.tsx` sem a implementação → 17 falharam, todos por texto/campo ausente na tela (sem erro de import nem timeout).
+- 03/12 · S1 · No contêiner (`--user`): `pnpm run lint` → OK (3 avisos antigos em `base.css`); `pnpm run test` → 61/61; `pnpm run build` → OK.
+- 03/12 · S1 · `docker compose run --rm dev pytest tests/web -q` → 20 passed.
+- 03/12 · S1 · Playwright no host (`localhost:5173`) e no contêiner (`localhost:5174`, proxy `api:8000`), mesmo resultado nos dois: contas 200; sem conta e sem arquivo barrados no front sem POST; PDF 422; OFX do banco 077 na conta 001 422; arquivo de 22 MB 413; OFX válido 201 (30 movimentações); reenvio 409; link inexistente 404; cliente sem contas mostra o aviso; API parada (`docker compose stop api`, depois `start`) → 502 do proxy e a mensagem de conexão, ao enviar e ao abrir.
+- 03/12 · S1 · `GET /clients/{id}/review?period=10/2026` como chefe sintético → 1 extrato e 30 movimentações em cada cliente usado no percurso.
+- 03/12 · S1 · `hx verify` → 1ª execução: 1 falha em `tests/web/test_web_foundation.py::test_web01_front_instala_lint_testes_e_build_no_conteiner`; 2ª e 3ª execuções → RESULTADO: OK (ruff OK, pytest OK).
+- 03/12 · S1 · `hx check-clean` com `LASTRO_NOMES_PROIBIDOS` → 0 achados.
+- 03/12 · S1 · `hx feature verify WEB-04` → c1 a c5 OK; ficha commitada em `70de6cc`.
 
 ## Falhou
-- DD/MM · S1 · o que falhou e a causa, se souber
+- 03/12 · S1 · Rascunho do teste usava `getByRole` no título logo após o `render`; o TanStack Router monta a rota de forma assíncrona. Trocado por `findByRole` antes do commit de testes, com aprovação.
+- 03/12 · S1 · `hx verify` falhou uma vez em `test_web01_front_instala_lint_testes_e_build_no_conteiner` logo depois de apagar `web/dist` e `.ruff_cache` do root; não reproduziu nas duas execuções seguintes. Causa não confirmada (o log da 1ª execução não foi guardado).
 
 ## Decisões
-- DD/MM · S1 · decisão e o porquê (se for D-xx, registre também em `docs/decisoes/DECISIONS.md`)
+- 03/12 · S1 · Sem barrar tamanho no front: o limite é configurável no servidor (`LASTRO_ENVIO_MB`, padrão 20) e não está na OpenAPI; a tela mostra o 413 como vem. Tipo: `accept=".ofx"` no campo e a recusa de PDF vem do servidor (422).
+- 03/12 · S1 · `UploadForm` mudou o texto da opção para "apelido · banco" (c1) sem prop nova: o grep mostrou que nenhuma tela o usava, só o teste de componentes da WEB-02.
+- 03/12 · S1 · 404 em qualquer chamada pública (inclusive no envio) vira o estado "link não vale mais", sem formulário.
+- 03/12 · S1 · No jsdom, o `File` do jsdom não entra no `FormData` do Node; os testes criam arquivos com o `File` de `node:buffer` e o c5 confere o multipart pelo corpo bruto (`content-type` e os dois campos). O conteúdo do arquivo foi provado no navegador real.
 
 ## Fim de sessão
-- [ ] `hx verify` verde, ou a falha está descrita em "Falhou"
-- [ ] Nada quebrado nem pela metade na branch; commit feito
-- [ ] "Próxima ação" atualizada
-- [ ] Nenhum dado real nem segredo nas anotações
+- [x] `hx verify` verde, ou a falha está descrita em "Falhou"
+- [x] Nada quebrado nem pela metade na branch; commit feito
+- [x] "Próxima ação" atualizada
+- [x] Nenhum dado real nem segredo nas anotações
