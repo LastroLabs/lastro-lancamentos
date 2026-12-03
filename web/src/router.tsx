@@ -7,6 +7,7 @@ import { ClientUpload } from "./pages/client/ClientUpload";
 import { Home } from "./pages/Home";
 import { Invitation } from "./pages/Invitation";
 import { ManagerHome } from "./pages/manager/ManagerHome";
+import { Team } from "./pages/manager/Team";
 import { NotFound } from "./pages/NotFound";
 import { SignIn } from "./pages/SignIn";
 
@@ -43,11 +44,17 @@ export function createAppRouter({ history, apiClient, now = new Date() }: AppRou
     path: "/enviar/$token",
     component: () => <ClientUpload apiClient={client} code={uploadRoute.useParams().token} />,
   });
+  const inviteRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/convite/$token",
+    component: () => <Invitation apiClient={client} code={inviteRoute.useParams().token} />,
+  });
   const routeTree = rootRoute.addChildren([
     route("/", () => <Home apiClient={client} />),
     route("/entrar", () => <SignIn apiClient={client} />),
-    route("/convite/$token", Invitation),
+    inviteRoute,
     route("/chefe", () => <ManagerHome apiClient={client} />),
+    route("/chefe/equipe", () => <Team apiClient={client} />),
     route("/contador", () => <AccountantHome apiClient={client} />),
     clientRoute,
     reviewRoute,

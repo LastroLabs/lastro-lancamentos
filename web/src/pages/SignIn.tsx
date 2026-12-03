@@ -10,6 +10,7 @@ export function SignIn({ apiClient }: { apiClient: ApiClient }) {
   const navigate = useNavigate();
   const navState = useRouterState({ select: (state) => state.location.state });
   const reason = typeof navState.motivo === "string" ? navState.motivo : "";
+  const notice = typeof navState.aviso === "string" ? navState.aviso : "";
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -66,6 +67,11 @@ export function SignIn({ apiClient }: { apiClient: ApiClient }) {
           {(error || reason) && (
             <p className="alert" role="alert">
               {error || reason}
+            </p>
+          )}
+          {!error && !reason && notice && (
+            <p className="alert success" role="status">
+              {notice}
             </p>
           )}
           <form onSubmit={handleSubmit}>
