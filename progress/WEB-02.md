@@ -16,7 +16,7 @@ Como preencher (agente, ao encerrar a sessão):
 Entregar a entrada, carteira, cliente com contas e link do mês, além dos componentes de envio e revisão, com a identidade visual fornecida no Pacote_Design.zip.
 
 ## Próxima ação
-Acompanhar a CI e a revisão do PR #133. Corrigir qualquer falha apontada antes do merge.
+Acompanhar a CI e a revisão do PR #133. Confirmar a licença das fontes (Archivo, Public Sans) e obter autorização do líder para as edições de prova pós-commit `71e2b37`. Rodar `hx feature verify WEB-02` ao final para regravar a evidência.
 
 ## Bloqueios e perguntas
 - Nenhum bloqueio conhecido. A responsável autorizou concluir a implementação e os ajustes necessários de prova, pediu as capturas antes do PR e apontou a diferença da entrada em relação à referência; a entrada foi revista e mostrada novamente.
@@ -29,6 +29,9 @@ Acompanhar a CI e a revisão do PR #133. Corrigir qualquer falha apontada antes 
 - 02/12 · S2 · Dois testes c2 passaram a aguardar o formulário; a prova legada de microcopy passou a ler a AST TSX e tem autocontrole positivo para texto fixo.
 - 02/12 · S2 · Entrada revista conforme o protótipo: composição, forma geométrica, retorno, mostrar senha e orientação de acesso. Capturas desktop e celular entregues à responsável antes do PR.
 - 02/12 · S2 · Branch publicada e PR #133 aberto para `developer`, com critério → teste e alterações de prova explicadas.
+- 02/12 · S3 · Revisão do PR: motivo de sessão vencida passou da URL (`?motivo=`) para o estado do roteador (`web/src/router-state.d.ts`), evitando mensagem forjada em `/entrar`.
+- 02/12 · S3 · Plano ajustado com adendos (motivo fora da URL, registro do `@types/node`, nota das fontes) e aprovado pelo responsável da revisão.
+- 02/12 · S3 · Refino visual das telas (marca, tema, entrada, base.css, Home de exemplo) e textos espelhados em `docs/design/microcopy.md`; base visual (DESIGN.md, MIV, protótipos) adicionada em `docs/design/base-visual/`.
 
 ## Rodei
 - 02/12 · S1 · `python tools/harness.py feature start WEB-02` → ficha in_progress e progress criado; a confirmação interativa recusou a branch sugerida.
@@ -44,6 +47,8 @@ Acompanhar a CI e a revisão do PR #133. Corrigir qualquer falha apontada antes 
 - 02/12 · S2 · `hx check-clean` → 0 achados; variável local `LASTRO_NOMES_PROIBIDOS` não definida, então a varredura por nomes foi pulada.
 - 02/12 · S2 · `hx feature verify WEB-02` repetido após o último ajuste de código → c1–c9 OK; evidência atualizada pelo harness.
 - 02/12 · S2 · `git push -u origin feat/WEB-02-telas-do-contador` e `gh pr create --base developer` → PR #133.
+- 02/12 · S3 · `tsc --noEmit` → sem erros; Vitest completo → 5 arquivos, 30 testes passaram; `check-copy` → sem achados.
+- 02/12 · S3 · Biome `src` → 3 avisos de especificidade de CSS (sem erro).
 
 ## Falhou
 - 02/12 · S1 · O primeiro `feature start` não criou a branch porque a confirmação interativa recebeu a resposta padrão não; a branch foi criada em seguida, antes dos testes.
@@ -56,6 +61,8 @@ Acompanhar a CI e a revisão do PR #133. Corrigir qualquer falha apontada antes 
 - 02/12 · S1 · Uma única conta bancária é selecionada inicialmente no componente de envio; múltiplas contas exigem escolha explícita.
 - 02/12 · S2 · A entrada usa `username`, não e-mail, conforme a API; não mostra ações de recuperação/cadastro sem fluxo implementado. O link de retorno leva à rota inicial existente.
 - 02/12 · S2 · A verificação de texto visível lê a AST TSX com o TypeScript já instalado, preservando a regra de centralizar microcopy sem falsos positivos de sintaxe.
+- 02/12 · S3 · Estado do histórico do roteador, não query string, carrega o motivo do 401 até a entrada.
+- 02/12 · S3 · `@types/node` registrado no plan (MIT, só tipos). Licença das fontes fica a confirmar.
 
 ## Fim de sessão
 - [x] `hx verify` verde, ou a falha está descrita em "Falhou"

@@ -27,3 +27,13 @@ Rodar os nove comandos da ficha, testes WEB-01, `pnpm run lint`, `pnpm run test`
 ## Limites
 
 WEB-04 liga o envio à API; WEB-05 liga a revisão à API. A WEB-02 entrega os componentes visuais dessas telas com dados de exemplo, conforme c5. Não introduzir biblioteca nova nem alterar contrato do backend.
+
+## Adendos (acrescentados na revisão do PR; nada acima foi alterado)
+
+1. **Motivo de sessão vencida fora da URL.** O 401 leva à entrada com o texto no estado do histórico do roteador (`navigate({ to: "/entrar", state: { motivo } })`), não em `?motivo=`. Assim, um link externo `/entrar?motivo=...` não exibe mensagem forjada. O tipo do estado fica em `web/src/router-state.d.ts`. O comportamento visível do c3 não muda.
+2. **Dependência `@types/node` (regra 12).** Adicionada em `web/package.json` (devDependency) para tipar `node:fs`/`node:path` nos scripts e testes de `web/`. Licença MIT; só tipos, não entra no bundle. Alternativa descartada: declarar tipos à mão (mais frágil). Motivo da escolha: já é o padrão do ecossistema TypeScript. A frase "Não introduzir biblioteca nova" em Limites vale para código de runtime.
+3. **Fontes em `web/public/fonts/`.** Archivo (700/800) e Public Sans (500/600/700) vieram do `Pacote_Design`. Licença esperada: SIL Open Font License 1.1, **a confirmar pela responsável** antes do MVP; a licença não está registrada no pacote.
+
+## Aprovação (só um humano marca)
+
+- [x] Plano aprovado por: João em 02/12
