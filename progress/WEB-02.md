@@ -24,7 +24,7 @@ Alinhar a branch com `origin/developer`, rodar `hx feature verify WEB-02` e `hx 
 ## Feito
 - 02/12 · S1 · Ficha iniciada pelo harness; responsável atualizado para RaissaOliveira19; branch isolada criada.
 - 02/12 · S1 · Pacote visual inspecionado (DESIGN.md, MIV e HTML); plano e tarefas escritos.
-- 02/12 · S1 · Testes c1–c9 escritos antes do código e isolados no commit `02e2936`; falha inicial dos nove critérios confirmada.
+- 02/12 · S1 · Testes c1–c9 escritos antes do código e isolados no commit `71e2b37`; falha inicial dos nove critérios confirmada.
 - 02/12 · S1 · Entrada, carteira, cliente/contas, link, componentes de envio/revisão, tema e tipografia implementados. Texto de tela espelhado em microcopy.
 - 02/12 · S2 · Dois testes c2 passaram a aguardar o formulário; a prova legada de microcopy passou a ler a AST TSX e tem autocontrole positivo para texto fixo.
 - 02/12 · S2 · Entrada revista conforme o protótipo: composição, forma geométrica, retorno, mostrar senha e orientação de acesso. Capturas desktop e celular entregues à responsável antes do PR.

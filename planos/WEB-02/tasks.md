@@ -9,7 +9,7 @@
 
 - [x] Escrever os nove testes Python da ficha e os testes Vitest correspondentes.
 - [x] Rodar contra a implementação atual e registrar as falhas esperadas.
-- [x] Commit só de testes (`02e2936`); os dois ajustes de sincronização e o verificador de microcopy foram feitos depois, após a orientação explícita da responsável para concluir.
+- [x] Commit só de testes (`71e2b37`); os dois ajustes de sincronização e o verificador de microcopy foram feitos depois, após a orientação explícita da responsável para concluir.
 
 ## T3 · Base visual e componentes
 
