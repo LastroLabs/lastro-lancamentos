@@ -63,9 +63,10 @@ def anonymize(
 ) -> list[str]:
     """Anonymize the descriptions of one client, as one batch.
 
-    CPF, CNPJ, branch and account become `[CPF]`, `[CNPJ]`, `[AGENCIA]` and `[CONTA]` in every
-    level. Unless the level is `desligado`, each counterparty becomes `PESSOA_nnn` or
-    `EMPRESA_nnn`, the same for the same name within this call.
+    CPF, CNPJ, phone, e-mail, random Pix key (EVP), branch and account become `[CPF]`, `[CNPJ]`,
+    `[TELEFONE]`, `[EMAIL]`, `[CHAVE_PIX]`, `[AGENCIA]` and `[CONTA]` in every level (IA-01,
+    IA-03, RF-SEG-03/A1–A2). Unless the level is `desligado`, each counterparty becomes
+    `PESSOA_nnn` or `EMPRESA_nnn`, the same for the same name within this call.
 
     Args:
         descriptions: descriptions of a single client, in any order.
@@ -178,7 +179,10 @@ def build_llm_client(settings: Settings) -> LLMClient | None:
     missing = [
         name
         for name, filled in (
-            ("LASTRO_LLM_API_KEY", key is not None and bool(key.get_secret_value().strip())),
+            (
+                "LASTRO_LLM_API_KEY",
+                key is not None and bool(key.get_secret_value().strip()),
+            ),
             ("LASTRO_LLM_BASE_URL", bool(base_url)),
             ("LASTRO_LLM_MODEL", bool(model)),
         )

@@ -1,8 +1,9 @@
-# Módulo `ai`: anonimização antes da IA (IA-01)
+# Módulo `ai`: anonimização antes da IA (IA-01, IA-03)
 
 `src/lastro/ai/` é o único lugar que chama um LLM (ARQ-06). Antes de qualquer envio, o texto
 passa por `anonymize()`. Os documentos antigos chamam essa função de `anonimizar()`; no código o
-nome é em inglês (CODING_STANDARDS §1). Decisões em `planos/IA-01/plan.md`.
+nome é em inglês (CODING_STANDARDS §1). Decisões em `planos/IA-01/plan.md` e
+`planos/IA-03/plan.md`.
 
 ## Uso
 
@@ -26,9 +27,20 @@ anonymize(descricoes_do_cliente, partners=nomes_dos_socios)
 | CNPJ numérico ou alfanumérico, DV certo ou errado | `[CNPJ]` | todos |
 | `AG 1234`, `AGENCIA:0001` | `[AGENCIA]` | todos |
 | `C/C 56789-0`, `CC:1122-3`, `CONTA 98765-4` | `[CONTA]` | todos |
+| Telefone com forma de telefone: `+55` (`+55 11 90000-0000`, `+5511900000000`), DDD entre parênteses (`(11) 90000-0000`, `(011) 3000-0000`) ou 8/9 dígitos com hífen antes dos 4 últimos (`90000-0000`, `3000-0000`) | `[TELEFONE]` | todos |
+| E-mail (`exemplo.teste@exemplo.com`, `Fulano_Teste+loja@exemplo.com.br`) | `[EMAIL]` | todos |
+| Chave Pix aleatória (EVP, UUID `8-4-4-4-12` hex, maiúscula ou minúscula) | `[CHAVE_PIX]` | todos |
 | Contraparte (pessoa ou empresa) | `PESSOA_nnn` ou `EMPRESA_nnn` | `estrito`, `pessoas_protegidas` |
 | Palavra de atividade (`POSTO`, `FARMACIA`) | em claro | só `pessoas_protegidas` |
 | Palavra de operação, número, data, valor | em claro | todos |
+
+- **Precedência de chave Pix (`RF-SEG-03/A2`):** quando a chave Pix é CPF, CNPJ, telefone ou
+  e-mail (ex.: `PIX CHAVE (11) 90000-0000`, `PIX CHAVE exemplo@exemplo.com`), entra o marcador
+  específico (`[CPF]`, `[CNPJ]`, `[TELEFONE]` ou `[EMAIL]`). `[CHAVE_PIX]` fica só para chave
+  aleatória (EVP/UUID).
+- **Fronteira de telefone:** códigos sem forma de telefone (ex.: `DOC 900000000`, `BOLETO
+  12345-678`, `DOC 12-90000-0000`, `DOC 90000-0000-1`) permanecem inalterados; 11 dígitos soltos
+  seguem como `[CPF]`.
 
 ## Configuração
 
@@ -63,6 +75,11 @@ nomes do IBGE (se aparecer, vai para `conflito`) e rode
   `SLU`, `CIA`) ou palavra de atividade. `ME`, `MEI`, `EPP` e `EI` saem do nome e não decidem.
   Se o mesmo nome aparece sozinho em outra descrição do lote, ele é pessoa em todas.
 - **Palavra colada** (`POSTOTESTE`) nunca casa com a lista: vira pseudônimo inteiro.
+- **Telefone com DDD sem parênteses e sem `+55`** (ex.: `PIX 11 90000-0000`): os 8 ou 9 dígitos
+  com hífen viram `[TELEFONE]`, ficando apenas o DDD de 2 dígitos (que sozinho não identifica a
+  pessoa), para evitar engolir números de dia ou lote antes de códigos.
+- **Palavra colada a marcador** (ex.: `EMAIL:a@b.com` → `EMAIL:[EMAIL]`): o identificador sai na
+  etapa 1, mas o token colado é convertido em pseudônimo na etapa 2 (não vaza dado pessoal).
 - **Sem log:** este módulo não registra o texto original. Log do que vai à IA só com o texto já
   anonimizado (SECURITY.md §5).
 
@@ -97,10 +114,10 @@ sugestoes = suggest_accounts(
 
 | Campo | Conteúdo |
 |---|---|
-| `entries[].description` | descrição já anonimizada (IA-01): sem CPF, CNPJ, agência, conta; nomes como `PESSOA_nnn`/`EMPRESA_nnn` |
+| `entries[].description` | descrição já anonimizada (IA-01, IA-03): sem CPF, CNPJ, telefone, e-mail, chave Pix, agência e conta; nomes como `PESSOA_nnn`/`EMPRESA_nnn` |
 | `entries[].amount_cents` | valor **exato** em centavos, com sinal (D8) |
 | `accounts[].code` | código da conta, sem alteração |
-| `accounts[].name` | nome da conta sem documentos, agência, conta e sem nomes de sócios cadastrados (D7, opção B) |
+| `accounts[].name` | nome da conta sem documentos, telefone, e-mail, chave Pix, agência, conta e sem nomes de sócios cadastrados (D7, opção B; IA-03) |
 
 **Fica de fora:** id de escritório e de cliente, texto original, qualquer outro campo.
 

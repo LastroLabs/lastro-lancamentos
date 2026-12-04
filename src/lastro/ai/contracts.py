@@ -17,7 +17,8 @@ class NameProtectionLevel(StrEnum):
         STRICT: every counterparty name, person or company, becomes a pseudonym (default).
         PEOPLE_PROTECTED: operation and activity words stay in clear; the rest of the
             counterparty becomes a pseudonym.
-        OFF: names stay in clear. CPF, CNPJ, branch and account are still replaced.
+        OFF: names stay in clear. CPF, CNPJ, phone, e-mail, random Pix key (EVP), branch and
+            account are still replaced.
     """
 
     STRICT = "estrito"
@@ -113,7 +114,8 @@ class LLMRequest:
 
     Attributes:
         entries: anonymized descriptions with their amounts, in the order of the batch.
-        accounts: candidate accounts, names without documents nor partner names (D7).
+        accounts: candidate accounts, names without documents, contacts, Pix keys nor partner
+            names (D7, IA-03).
     """
 
     entries: tuple[RequestEntry, ...]
