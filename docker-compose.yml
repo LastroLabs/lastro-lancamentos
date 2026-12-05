@@ -22,6 +22,12 @@ services:
       NAME_PROTECTION_LEVEL: ${NAME_PROTECTION_LEVEL:-estrito}
       # ACE-02: validade do convite de contador, em horas.
       LASTRO_CONVITE_HORAS: ${LASTRO_CONVITE_HORAS:-48}
+      # ACE-05: validade do link do cliente, em dias.
+      LASTRO_LINK_DIAS: ${LASTRO_LINK_DIAS:-7}
+      # ACE-05: tentativas por IP antes de bloquear o link do cliente.
+      LASTRO_LINK_TENTATIVAS: ${LASTRO_LINK_TENTATIVAS:-20}
+      # ENV-01: tamanho maximo do envio, em MB.
+      LASTRO_ENVIO_MB: ${LASTRO_ENVIO_MB:-20}
       # IA-05: provedor de IA. Sem chave, endereço ou modelo, a IA fica desligada.
       LASTRO_LLM_BASE_URL: ${LASTRO_LLM_BASE_URL:-}
       LASTRO_LLM_MODEL: ${LASTRO_LLM_MODEL:-}
