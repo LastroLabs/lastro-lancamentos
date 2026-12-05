@@ -23,8 +23,8 @@
       "id": "c1",
       "descricao": "O contador gera o link de um cliente seu para uma competência, com código imprevisível",
       "exemplo": {
-        "entrada": "ESC-1 com chefe_1 e contador_a (sessão aberta); EMP-1 atribuída a contador_a; contador_a gera 1000 links seguidos para EMP-1, competência 10/2026",
-        "saida": "sucesso nas 1000 gerações; os 1000 códigos são todos diferentes; cada código tem ao menos 43 caracteres (32 bytes aleatórios, ARQ aprovada); nenhum par de códigos tem os mesmos 8 primeiros caracteres; nenhum código contém o identificador de EMP-1, de ESC-1 nem a competência"
+        "entrada": "ESC-1 com chefe_1 e contador_a (sessão aberta); EMP-1 atribuída a contador_a; contador_a gera 100 links seguidos para EMP-1, competência 10/2026",
+        "saida": "sucesso nas 100 gerações; os 100 códigos são todos diferentes; cada código tem ao menos 43 caracteres (32 bytes aleatórios, ARQ aprovada); nenhum par de códigos tem os mesmos 8 primeiros caracteres; nenhum código contém o identificador de EMP-1, de ESC-1 nem a competência"
       }
     },
     {

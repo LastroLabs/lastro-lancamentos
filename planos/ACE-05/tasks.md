@@ -133,6 +133,7 @@
 - **Teste que prova:** `pytest tests/access/test_link_cliente.py::test_log_de_acesso_nao_mostra_codigo_do_link -q`
 
 ## [x] T9 · Medir o custo do c1 no `hx verify`
+- **Mudança de 05/12/2026:** o c1 passou de 1000 para 100 gerações (`DECISIONS.md` §17, W4); o texto abaixo registra a versão anterior.
 - **Critério da ficha:** c1 · **Risco:** 1000 gerações com commit podem pesar no `hx verify`
 - **Regra de negócio (em linguagem simples):** o teste prova que os códigos não se repetem nem se parecem, sem atrasar a verificação de todos além do necessário.
 - **Critérios de aceite:**

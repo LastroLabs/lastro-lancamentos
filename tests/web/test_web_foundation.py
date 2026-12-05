@@ -22,7 +22,6 @@ MICROCOPY = REPO_ROOT / "docs" / "design" / "microcopy.md"
 OPENAPI_JSON = REPO_ROOT / "docs" / "api" / "openapi.json"
 SCHEMA_TS = SRC / "api" / "schema.d.ts"
 
-INSTALL_TIMEOUT = 900
 COMMAND_TIMEOUT = 600
 
 PAGE_TEXTS = (
@@ -93,38 +92,15 @@ def _read_json(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def _install():
-    """Install the front dependencies from the lockfile (idempotent)."""
-    assert (WEB / "package.json").is_file(), "web/package.json does not exist"
-    result = _run(["pnpm", "install", "--frozen-lockfile"], timeout=INSTALL_TIMEOUT)
-    _require_ok(result, "pnpm install --frozen-lockfile")
-
-
-def _run_component_tests(test_file, report_dir):
-    """Run one Vitest file through `pnpm run test`; return the report entries of its tests."""
-    report = report_dir / "vitest-report.json"
-    result = _run(
-        [
-            "pnpm",
-            "run",
-            "test",
-            f"tests/{test_file}",
-            "--reporter=json",
-            f"--outputFile={report}",
-        ]
-    )
-    assert report.is_file(), (
-        f"Vitest wrote no report for tests/{test_file} (does the file exist?):\n"
-        f"{result.stdout[-1500:]}\n{result.stderr[-1500:]}"
-    )
-    data = json.loads(report.read_text(encoding="utf-8"))
-    files = [f for f in data["testResults"] if f["name"].endswith(f"tests/{test_file}")]
-    assert len(files) == 1, f"tests/{test_file} did not run"
-    tests = files[0]["assertionResults"]
+def _component_tests(vitest_run, test_file):
+    """Report entries of one Vitest file; every one of them must have passed."""
+    run = vitest_run(test_file)
+    entry = run.file(test_file)
+    tests = entry["assertionResults"]
     failed = [t["fullName"] for t in tests if t["status"] != "passed"]
     assert not failed, f"Component tests not passing in tests/{test_file}: {failed}"
-    assert files[0]["status"] == "passed", f"tests/{test_file} did not pass as a file"
-    assert result.returncode == 0, f"pnpm run test exited with {result.returncode}"
+    assert entry["status"] == "passed", f"tests/{test_file} did not pass as a file"
+    run.assert_no_unexplained_error()
     return tests
 
 
@@ -153,7 +129,7 @@ def _copy_texts():
 # ---------------------------------------------------------------------------
 
 
-def test_web01_front_instala_lint_testes_e_build_no_conteiner():
+def test_web01_front_instala_lint_testes_e_build_no_conteiner(web_install, vitest_run):
     package_path = WEB / "package.json"
     assert package_path.is_file(), "web/package.json does not exist"
     package = _read_json(package_path)
@@ -199,10 +175,12 @@ def test_web01_front_instala_lint_testes_e_build_no_conteiner():
     ), 'TypeScript must be strict (tsconfig with "strict": true)'
 
     # The four commands of the sheet.
-    _install()
+    web_install()
     shutil.rmtree(WEB / "dist", ignore_errors=True)
-    for script in ("lint", "test", "build"):
-        _require_ok(_run(["pnpm", "run", script]), f"pnpm run {script}")
+    _require_ok(_run(["pnpm", "run", "lint"]), "pnpm run lint")
+    tests = vitest_run()  # the full `pnpm run test`, shared with the other web tests
+    assert tests.returncode == 0, f"pnpm run test failed:\n{tests.output}"
+    _require_ok(_run(["pnpm", "run", "build"]), "pnpm run build")
     assert (WEB / "dist" / "index.html").is_file(), (
         "the build did not create web/dist/index.html"
     )
@@ -216,8 +194,7 @@ def test_web01_front_instala_lint_testes_e_build_no_conteiner():
 # ---------------------------------------------------------------------------
 
 
-def test_web01_rotas_dos_tres_papeis_e_pagina_nao_encontrada(tmp_path):
-    _install()
+def test_web01_rotas_dos_tres_papeis_e_pagina_nao_encontrada(vitest_run):
     folders = (
         "api",
         "components",
@@ -233,7 +210,7 @@ def test_web01_rotas_dos_tres_papeis_e_pagina_nao_encontrada(tmp_path):
         "routes need TanStack Router"
     )
 
-    tests = _run_component_tests("routes.test.tsx", tmp_path)
+    tests = _component_tests(vitest_run, "routes.test.tsx")
     names = " ".join(t["fullName"] for t in tests)
     for path in ROUTE_PATHS:
         assert path in names, f"No component test opened the route {path}"
@@ -244,8 +221,8 @@ def test_web01_rotas_dos_tres_papeis_e_pagina_nao_encontrada(tmp_path):
 # ---------------------------------------------------------------------------
 
 
-def test_web01_cliente_da_api_gerado_do_openapi_e_estavel():
-    _install()
+def test_web01_cliente_da_api_gerado_do_openapi_e_estavel(web_install):
+    web_install()
     script = _read_json(WEB / "package.json").get("scripts", {}).get("gerar:api", "")
     assert script, "web/package.json has no script gerar:api"
     assert "openapi-typescript" in script, "gerar:api must run openapi-typescript"
@@ -301,9 +278,8 @@ def test_web01_cliente_da_api_gerado_do_openapi_e_estavel():
 # ---------------------------------------------------------------------------
 
 
-def test_web01_pagina_inicial_mostra_saude_da_api(tmp_path):
-    _install()
-    tests = _run_component_tests("home.test.tsx", tmp_path)
+def test_web01_pagina_inicial_mostra_saude_da_api(vitest_run):
+    tests = _component_tests(vitest_run, "home.test.tsx")
     names = " ".join(t["fullName"] for t in tests)
     for case in HEALTH_CASES:
         assert case in names, f"No component test covers the health case {case!r}"
@@ -314,7 +290,7 @@ def test_web01_pagina_inicial_mostra_saude_da_api(tmp_path):
 # ---------------------------------------------------------------------------
 
 
-def test_web01_textos_de_tela_centralizados_no_microcopy(tmp_path):
+def test_web01_textos_de_tela_centralizados_no_microcopy(web_install, tmp_path):
     assert (COPY_DIR / "index.ts").is_file(), "web/src/copy/index.ts does not exist"
     texts = _copy_texts()
     assert texts, "web/src/copy/ has no text"
@@ -346,7 +322,7 @@ def test_web01_textos_de_tela_centralizados_no_microcopy(tmp_path):
         for path in sorted((SRC / folder).rglob("*.tsx"))
     ]
     assert any((SRC / "pages").rglob("*.tsx")), "web/src/pages/ has no page yet"
-    _install()
+    web_install()
     sample = tmp_path / "literal-check.tsx"
     sample.write_text(
         '<><span>Texto fixo</span><span>{copy.general.brand}</span>'

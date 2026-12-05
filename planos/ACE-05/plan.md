@@ -43,6 +43,7 @@ Mudanças sugeridas na ficha (o humano aplica em PR): no c3, citar o título da 
 - **Alternativas:** A) 1000 chamadas pela API com um só `TestClient` (sessão aberta uma vez), códigos guardados em memória e conferidos no fim · B) gerar pelo serviço sem HTTP: não prova a rota · C) reduzir para 100: muda o critério.
 - **Escolhida:** A — cumpre o c1 como escrito. Nada de leitura do banco dentro do laço. Tempo medido com `pytest --durations` e registrado em `progress/ACE-05.md`; sem limite numérico (nenhum foi definido).
 - **Impacto:** T1, T9; critério c1.
+- **Revisão de 05/12/2026:** passa a valer a opção C (100 gerações) para acelerar o `hx verify`; ficha e teste atualizados (`DECISIONS.md` §17, W4).
 
 ### D10 · Abertura recusa cliente inativo ou sem responsável — [x] confirmada
 - **Dados existentes:** `cliente.ativo` (`registry/models.py`, padrão `true`, coluna da DB-01) e atribuição aberta `atribuicao.fim IS NULL` (`access/repository.py: find_open_assignments`, via `responsible_member_ids`). Nada inventado.

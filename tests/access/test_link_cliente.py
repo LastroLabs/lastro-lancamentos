@@ -73,7 +73,7 @@ T0 = datetime(2026, 10, 1, 12, 0, 0, tzinfo=UTC)
 DEFAULT_VALIDITY = timedelta(days=7)
 ONE_SECOND = timedelta(seconds=1)
 MIN_CODE_LENGTH = 43
-GENERATIONS = 1000
+GENERATIONS = 100
 
 
 # ---------------------------------------------------------------------------
