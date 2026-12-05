@@ -1,11 +1,11 @@
 # Tasks — NUC-05 · Fundação: leitura de PDF, dependências e migração
 
 **Plan:** planos/NUC-05/plan.md · **Ficha:** features/NUC-05.json
-**Ordem:** T1 → revisão humana dos testes → commit só-de-testes (anotar o hash) → T2 em diante (sessão nova, sem editar `tests/`)
+**Ordem:** T1 → revisão humana dos testes → commit só-de-testes (`f2aaa34`) → T2 em diante (sessão nova, sem editar `tests/`)
 
 ---
 
-## [ ] T1 · Escrever os testes dos critérios (inclui R16)
+## [x] T1 · Escrever os testes dos critérios (inclui R16) — commit só de testes `f2aaa34`
 - **Critérios da ficha:** c1 a c7
 - **Regra de negócio:** o sistema passa a aceitar PDF pela mesma porta do OFX: OFX continua igual; PDF desconhecido, imagem ou corrompido é recusado com uma frase que diz o que fazer. O banco ganha as tabelas de perguntas e de exportação, isoladas por escritório como as outras.
 - **Critérios de aceite:**
@@ -94,7 +94,7 @@
 
 ## [ ] T7 · Verificação final
 - **Critérios de aceite:**
-  - [ ] `git diff <hash-dos-testes> -- tests/` vazio
+  - [ ] `git diff f2aaa34 -- tests/` vazio
   - [ ] `ruff check .` limpo
   - [ ] `hx check-clean` e `hx verify` em OK (PowerShell, fora do `dev`)
   - [ ] `hx feature verify NUC-05` grava `passing`

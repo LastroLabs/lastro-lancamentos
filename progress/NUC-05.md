@@ -13,25 +13,29 @@ Como preencher (agente, ao encerrar a sessão):
 -->
 
 ## Objetivo
-(1 a 2 linhas: o comportamento que esta feature entrega)
+Fundação da onda 4: `pdfplumber` e `openpyxl`, `read_statement` com as recusas de PDF, gerador de PDF sintético e a migração `0010` (perguntas e exportação).
 
 ## Próxima ação
-(a primeira coisa a fazer ao retomar; de preferência um comando ou um arquivo)
+Sessão nova: T2 de `planos/NUC-05/tasks.md` (dependências). Não editar `tests/`; conferir com `git diff f2aaa34 -- tests/`.
 
 ## Bloqueios e perguntas
 - (nenhum)
 
 ## Feito
-- DD/MM · S1 ·
+- 05/12 · S1 · Plan e tasks aprovados (`8137f79`).
+- 05/12 · S1 · T1: testes de c1 a c7 e R16, commit só de testes **`f2aaa34`** (`f2aaa34033392bb57d6ba8418c03bae7001f3f95`).
 
 ## Rodei
-- DD/MM · S1 · `comando` → resultado resumido
+- 05/12 · S1 · `docker compose run --rm dev ruff check tests/` → limpo
+- 05/12 · S1 · `docker compose run --rm dev pytest` (testes novos, R16, `test_parsing_ofx.py`, `test_demo_smoke.py`) → 11 falham pelo motivo esperado (sem 0010, sem `read_statement`, sem `pdfplumber`, sem `pdf_sintetico`), 33 passam
+- 05/12 · S1 · `uv lock --locked` no contêiner `dev` → código 0 (funciona sem ajuste; pergunta 4 do plan)
 
 ## Falhou
-- DD/MM · S1 · o que falhou e a causa, se souber
+- (nada além das falhas esperadas da T1)
 
 ## Decisões
-- DD/MM · S1 · decisão e o porquê (se for D-xx, registre também em `docs/decisoes/DECISIONS.md`)
+- 05/12 · S1 · D1 a D5 e perguntas 1 a 5 do plan confirmadas por caio-nascime.
+- 05/12 · S1 · c5 sem o caso "PDF cortado pela metade": conforme o corte, viraria `PDF_NO_TEXT` em vez de `PDF_UNKNOWN`; o corrompido segue coberto por dois outros arquivos.
 
 ## Fim de sessão
 - [ ] `hx verify` verde, ou a falha está descrita em "Falhou"
