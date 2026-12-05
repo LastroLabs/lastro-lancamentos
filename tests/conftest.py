@@ -18,11 +18,13 @@ import importlib
 import importlib.util
 import os
 import secrets
+import socket
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
+from _pytest.nodeid import coerce_node_id
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 TOOLS_DIR = REPO_ROOT / "tools"
@@ -64,6 +66,33 @@ def pytest_collection_modifyitems(items):
             item.add_marker(pytest.mark.xdist_group(WEB_GROUP))
 
 
+@pytest.hookimpl(trylast=True, specname="pytest_collection_modifyitems")
+def pytest_apply_xdist_group(items):
+    """Make `--dist loadgroup` work with pytest 9.2 (DECISIONS §17).
+
+    pytest-xdist 3.8 writes the `@group` suffix to `item._nodeid`, which pytest 9.2 no longer
+    reads: without this, the grouped tests spread over the processes. Runs after xdist's hook
+    and is a no-op when the node id already has the suffix.
+    """
+    for item in items:
+        grouped = getattr(item, "_nodeid", None)  # set only by pytest-xdist
+        if grouped and grouped != item.nodeid:
+            item._id = coerce_node_id(grouped)
+
+
+def _own_network(container):
+    """Compose network of the container running the tests; None outside a container.
+
+    Inside the `dev` service the host name is the container id, which the docker-proxy lets us
+    inspect.
+    """
+    if not Path("/.dockerenv").exists():
+        return None
+    client = container.get_docker_client().client
+    networks = client.containers.get(socket.gethostname()).attrs["NetworkSettings"]["Networks"]
+    return next(iter(networks), None)
+
+
 @pytest.fixture(scope="session")
 def postgres_server():
     postgres_module = _CORE._require("testcontainers.postgres", "plan D1")
@@ -75,10 +104,19 @@ def postgres_server():
         dbname="postgres",
         driver=None,
     )
+    # Thrown away at the end of the session: no need to survive a crash (DECISIONS §17).
+    container.with_command(
+        "postgres -c fsync=off -c synchronous_commit=off -c full_page_writes=off"
+    )
     # The finally also covers a failed start or wait: with Ryuk disabled (plan D1), nothing
     # else would remove a container that was created but never became ready.
     try:
         try:
+            # On the same network, each query skips the round trip through the Docker host
+            # (about ten times faster on Docker Desktop; DECISIONS §17).
+            network = _own_network(container)
+            if network:
+                container.with_kwargs(network=network)
             container.start()
         except Exception as error:  # noqa: BLE001 (docker, proxy or timeout: all become one clear failure)
             pytest.fail(
@@ -86,9 +124,13 @@ def postgres_server():
                 "running and that the 'docker-proxy' service (profile 'dev') is up and allows "
                 f"creating containers. Cause: {type(error).__name__}: {error}"
             )
+        if network:
+            host, port = container.get_wrapped_container().name, 5432
+        else:
+            host, port = container.get_container_host_ip(), int(container.get_exposed_port(5432))
         server = _CORE.PostgresServer(
-            host=container.get_container_host_ip(),
-            port=int(container.get_exposed_port(5432)),
+            host=host,
+            port=port,
             superuser_password=admin_pw,
             owner_password=_CORE._new_pw(),
             app_password=_CORE._new_pw(),
