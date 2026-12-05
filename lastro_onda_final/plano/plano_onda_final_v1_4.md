@@ -449,9 +449,9 @@ O teste `test_api_demo_base.py:175` compara os caminhos com o `openapi.json` ver
 | 15 | WEB-08 | Tela de exportação | must | web | 4–6 | NUC-07 | Raissa | Seg 08–14h |
 | 16 | HAR-07 | Material da demo final | must | harness | 5–7 | NUC-05 | Thomaz | Seg 08–14h |
 | 17 | CLA-04 | Sócio, transferência, maquininha e regra por operação | should | classification | 9–14 | NUC-06 | Júlia | Dom 18h → seg 18h |
-| 18 | CAD-09 | Contas das regras e dos sócios, e a resposta reaplicada | should | registry | 6–9 | NUC-06, NUC-07 | Guilherme | Seg, até 18h |
+| 18 | CAD-09 | Contas das regras e dos sócios, e a resposta reaplicada | should | registry | 6–9 | NUC-06, NUC-07, PER-01, REV-02 | Guilherme | Seg, até 18h |
 | 19 | CAD-10 | Cadastro do cliente na tela: sócios, contas bancárias, editar e inativar | should | web | 7–11 | NUC-07 | João | Seg, até 18h |
-| 20 | ENV-06 | Situação do mês na carteira | should | api | 6–8 | NUC-06, NUC-07 | Thomaz | Seg 14–18h |
+| 20 | ENV-06 | Situação do mês na carteira | should | api | 6–8 | NUC-06, NUC-07, EXP-01 | Thomaz | Seg 14–18h |
 | R1 | EXP-02 | Layout final do Domínio | could* | export | 4–6 | NUC-05 | Caio (seg manhã) ou Júlia (seg tarde) | Seg 08–18h, só com a resposta da contadora |
 | R2 | IA-08 | Lotes e `max_tokens` | could | ai | 2–3 | — | sobra | — |
 | — | IA-09 | Candidatas da IA nas perguntas | could | ai | 4–8 | NUC-06 | sobra (sem ficha) | — |
@@ -461,7 +461,7 @@ O teste `test_api_demo_base.py:175` compara os caminhos com o `openapi.json` ver
 
 \* A EXP-02 depende de resposta externa; sem ela, a EXP-01 é a entrega. **R1 e R2 são reserva:** as fichas existem (pasta `reserva/` do pacote) mas não entram no PR de sábado; entram num PR curto se a contadora responder (EXP-02) ou se sobrar tempo (IA-08). As linhas "—" não têm ficha.
 
-**Dependências que o `hx` não vê** (o `hx` exige `passing` no arquivo local; colocar todas travaria o `start`): HAR-07 precisa de LEI-02, LEI-03, EXP-01, **CLA-02, CLA-03 e PER-01** mergeadas antes do merge dela (não do `start`; as que tiverem sido cortadas ficam de fora); ENV-06 precisa de PER-01, EXP-01 e REV-02 no merge; EXP-02 precisa da EXP-01; PER-01 e REV-02 só mergeiam depois da NUC-06; REV-02 mergeia **de preferência** depois da PER-01 (não é regra do `hx`); WEB-08 testa com API falsa e só fica útil depois da EXP-01; WEB-06 monta a `ClientQuestions`, que a REV-02 preenche; CAD-09 só mergeia depois da PER-01 (a `reapply_answers` usa o que a PER-01 grava). O revisor do PR confere essas dependências (seção 12).
+**Dependências que o `hx` não vê** (o `hx` exige `passing` no arquivo local; colocar todas travaria o `start`): HAR-07 precisa de LEI-02, LEI-03, EXP-01, **CLA-02, CLA-03 e PER-01** mergeadas antes do merge dela (não do `start`; as que tiverem sido cortadas ficam de fora); ENV-06 precisa de PER-01 e REV-02 no merge (a EXP-01 está no `depende_de`); EXP-02 precisa da EXP-01; PER-01 e REV-02 só mergeiam depois da NUC-06; REV-02 mergeia **de preferência** depois da PER-01 (não é regra do `hx`); WEB-08 testa com API falsa e só fica útil depois da EXP-01; WEB-06 monta a `ClientQuestions`, que a REV-02 preenche; CAD-09 tem PER-01 e REV-02 no `depende_de` (conferência no código, 05/12). O revisor do PR confere essas dependências (seção 12).
 
 **Total das 20 fichas:** 121 a 174 h, mais 1 a 1,5 h de processo por ficha: cerca de 141 a 204 h (a v1.2, com 25 fichas, dava 151 a 219 h). **Só as 16 `must`:** 93 a 132 h, ou 109 a 156 h com o processo, contra cerca de 133 h de capacidade (seção 11). As 4 `should` (CLA-04, CAD-09, CAD-10, ENV-06) são o colchão.
 
@@ -475,7 +475,7 @@ NUC-07 ─────────────┬─ WEB-06 · WEB-08 · CAD-10
 NUC-05 ──┬─ NUC-06 ─┼─ PER-01 ───────────────────────┐
          │          ├─ REV-02 (PER-01 antes, se der)  ┤
          │          ├─ CLA-02 · CLA-03 · CLA-04       │
-         │          ├─ CAD-09 (merge depois da PER-01)│
+         │          ├─ CAD-09 (depois PER-01 e REV-02)│
          │          └─ EXP-01 ──┬─────────────────────┤
          ├─ LEI-02 ─────────────┤                     ▼
          ├─ LEI-03 ─────────────┤                ENV-06 (merge)
@@ -883,7 +883,7 @@ Passo a passo: `ReviewItem.client_answer` por `questions.answers_for` e `ReviewI
 
 ### 9.14 CAD-09 — Contas das regras e dos sócios, e a resposta reaplicada (junta o "reaplicar" da PER-02)
 
-- **Módulos:** api, web. **Requisitos:** RF-CLA-02a, RF-CLA-02c, RF-CLA-10, RF-MAQ-01, RF-PER-05 (mapeamento do tipo respondido configurável pelo contador). **Depende de:** NUC-06, NUC-07; **no merge:** PER-01. **Esforço:** 6–9 h (os serviços de conta já existem: `set_rule_account` ✔ e `set_partner_account` da NUC-06). **Dono:** guin409. **Janela:** segunda, até 18h (merge até 20h). **Prioridade:** should.
+- **Módulos:** api, web. **Requisitos:** RF-CLA-02a, RF-CLA-02c, RF-CLA-10, RF-MAQ-01, RF-PER-05 (mapeamento do tipo respondido configurável pelo contador). **Depende de:** NUC-06, NUC-07, PER-01, REV-02. **Esforço:** 6–9 h (os serviços de conta já existem: `set_rule_account` ✔ e `set_partner_account` da NUC-06). **Dono:** guin409. **Janela:** segunda, até 18h (merge até 20h). **Prioridade:** should.
 - **Objetivo:** o contador configura, pela tela, a conta de cada tipo de regra e de cada direção do sócio; com isso, as respostas do cliente que estavam sem conta passam a virar sugestão.
 - **Escopo:** corpo das rotas da seção 7 com P-09 e as mensagens de `InvalidRuleAccountError` ✔; `RuleAccountsSection` com uma linha por tipo (nomes simples: "Tarifas bancárias", "Impostos (DARF, DAS, GPS, FGTS)", "IOF", "Aplicações e resgates", "Vendas na maquininha de cartão", "Transferências entre contas da empresa", "Vendas e recebimentos de clientes", "Despesas gerais (resposta do cliente)", "Empréstimos e financiamentos", "Entrada de dinheiro do sócio", "Retirada do sócio"), seletor só de analíticas, "Não indicada" quando vazio; regra cujo código saiu do plano atual → "Não indicada (a conta <código> saiu do plano)" `[planejar]`; sem plano → aviso e seletores desabilitados.
 - **Reaplicar** (`questions/reapply.py::reapply_answers`, stub da NUC-06, que já a chama no `statement_flow` depois da `create_questions`): para cada linha de pergunta respondida, sem revisão e sem sugestão `cliente`, se o tipo respondido agora tem conta analítica do plano atual → `set_client_suggestion`. "Não sei" nunca é reaplicado. Ao salvar uma conta, a tela diz: "Vale para as próximas classificações. Para aplicar às respostas que o cliente já deu, use Classificar de novo na revisão."
@@ -1012,7 +1012,7 @@ Passo a passo: `ReviewItem.client_answer` por `questions.answers_for` e `ReviewI
 
 ### 9.19 ENV-06 — Situação do mês na carteira
 
-- **Módulos:** api, review, access, web. **Requisitos:** RF-ENV-03 (com "parcial", D-S). **Depende de** (hx): NUC-06, NUC-07; **no merge:** PER-01, EXP-01, REV-02. **Esforço:** 6–8 h. **Dono:** marrathomaz. **Janela:** segunda 14–18h (merge até 20h).
+- **Módulos:** api, review, access, web. **Requisitos:** RF-ENV-03 (com "parcial", D-S). **Depende de** (hx): NUC-06, NUC-07, EXP-01; **no merge:** PER-01, REV-02. **Esforço:** 6–8 h. **Dono:** marrathomaz. **Janela:** segunda 14–18h (merge até 20h).
 
 **Etapas** (a primeira que valer, de cima para baixo):
 

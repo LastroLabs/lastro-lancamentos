@@ -17,8 +17,8 @@ Situação do mês na carteira.
 
 ## 2. Dependências
 
-- **`depende_de` (`passing` para o `start`):** NUC-06, NUC-07.
-- **Dependências que o `hx` não vê (conferidas pelo revisor no PR):** ENV-06 precisa de PER-01, EXP-01 e REV-02 no merge;
+- **`depende_de` (`passing` para o `start`):** NUC-06, NUC-07, EXP-01 (o c1 usa `export.check_readiness`, que só a EXP-01 cria).
+- **Dependências que o `hx` não vê (conferidas pelo revisor no PR):** ENV-06 precisa de PER-01 e REV-02 no merge;
 - **Sequência do dono (WIP=1):** LEI-02 → EXP-01 → HAR-07 → ENV-06.
 
 ## 3. O que já existe (conferido em `85e3101` pelo plano e pelas auditorias)
@@ -55,7 +55,7 @@ Contratos novos ou alterados abrem issue `contrato:` antes do código (regra 11)
 
 ### ENV-06 — Situação do mês na carteira
 
-- **Módulos:** api, review, access, web. **Requisitos:** RF-ENV-03 (com "parcial", D-S). **Depende de** (hx): NUC-06, NUC-07; **no merge:** PER-01, EXP-01, REV-02. **Esforço:** 6–8 h. **Dono:** marrathomaz. **Janela:** segunda 14–18h (merge até 20h).
+- **Módulos:** api, review, access, web. **Requisitos:** RF-ENV-03 (com "parcial", D-S). **Depende de** (hx): NUC-06, NUC-07, EXP-01; **no merge:** PER-01, REV-02. **Esforço:** 6–8 h. **Dono:** marrathomaz. **Janela:** segunda 14–18h (merge até 20h).
 
 **Etapas** (a primeira que valer, de cima para baixo):
 
