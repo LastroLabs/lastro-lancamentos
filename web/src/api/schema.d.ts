@@ -97,7 +97,11 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Patch Client
+         * @description Reserve client editing for CAD-10.
+         */
+        patch: operations["patch_client_api_v1_clients__client_id__patch"];
         trace?: never;
     };
     "/api/v1/clients/{client_id}/assignment": {
@@ -172,6 +176,26 @@ export interface paths {
         patch: operations["update_bank_account_api_v1_clients__client_id__bank_accounts__account_id__patch"];
         trace?: never;
     };
+    "/api/v1/clients/{client_id}/bank-accounts/{account_id}/ledger-account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Bank Ledger Account
+         * @description Reserve bank ledger-account selection for EXP-01.
+         */
+        put: operations["put_bank_ledger_account_api_v1_clients__client_id__bank_accounts__account_id__ledger_account_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/clients/{client_id}/chart-of-accounts": {
         parameters: {
             query?: never;
@@ -190,6 +214,90 @@ export interface paths {
          * @description Load a new published chart of accounts from a fixed-width TXT file (CAD-05).
          */
         post: operations["load_chart_of_accounts_api_v1_clients__client_id__chart_of_accounts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clients/{client_id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Deactivate Client
+         * @description Reserve client deactivation for a manager.
+         */
+        post: operations["deactivate_client_api_v1_clients__client_id__deactivate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clients/{client_id}/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Exports
+         * @description Reserve export history for EXP-01.
+         */
+        get: operations["list_exports_api_v1_clients__client_id__exports_get"];
+        put?: never;
+        /**
+         * Create Export
+         * @description Reserve export generation for EXP-01.
+         */
+        post: operations["create_export_api_v1_clients__client_id__exports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clients/{client_id}/exports/readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Export Readiness
+         * @description Reserve the readiness check for EXP-01.
+         */
+        get: operations["get_export_readiness_api_v1_clients__client_id__exports_readiness_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clients/{client_id}/exports/{export_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Export
+         * @description Reserve the immutable export download for EXP-01.
+         */
+        get: operations["download_export_api_v1_clients__client_id__exports__export_id__file_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -238,6 +346,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/clients/{client_id}/partner-accounts/{direction}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Partner Account
+         * @description Reserve the partner-account write route for CAD-09.
+         */
+        put: operations["put_partner_account_api_v1_clients__client_id__partner_accounts__direction__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/clients/{client_id}/partners": {
         parameters: {
             query?: never;
@@ -257,6 +385,26 @@ export interface paths {
          *     (CAD-07, c1, c2, c4, c5; P-01, P-09).
          */
         post: operations["register_partner_api_v1_clients__client_id__partners_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clients/{client_id}/questions/{question_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Question
+         * @description Reserve the cancellation route after authorizing the responsible member.
+         */
+        post: operations["cancel_question_api_v1_clients__client_id__questions__question_id__cancel_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -298,6 +446,46 @@ export interface paths {
          * @description Accept several transactions at once, all or nothing (REV-01, c5, c7).
          */
         post: operations["accept_many_api_v1_clients__client_id__review_accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clients/{client_id}/rule-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Rule Accounts
+         * @description Reserve the read route for CAD-09.
+         */
+        get: operations["get_rule_accounts_api_v1_clients__client_id__rule_accounts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clients/{client_id}/rule-accounts/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Rule Account
+         * @description Reserve the rule-account write route for CAD-09.
+         */
+        put: operations["put_rule_account_api_v1_clients__client_id__rule_accounts__kind__put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -423,6 +611,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/portfolio/situation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Portfolio Situation
+         * @description Reserve the session-scoped portfolio status for ENV-06.
+         */
+        get: operations["get_portfolio_situation_api_v1_portfolio_situation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/publico/{code}": {
         parameters: {
             query?: never;
@@ -458,6 +666,46 @@ export interface paths {
         get: operations["list_bank_accounts_api_v1_publico__code__bank_accounts_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/publico/{code}/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Questions
+         * @description Expose the authenticated link contract until PER-01 implements the listing.
+         */
+        get: operations["list_questions_api_v1_publico__code__questions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/publico/{code}/questions/{question_id}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer Question
+         * @description Expose the authenticated answer contract until PER-01 implements it.
+         */
+        post: operations["answer_question_api_v1_publico__code__questions__question_id__answer_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -542,6 +790,14 @@ export interface components {
             accepted: number;
         };
         /**
+         * AccountCodeRequest
+         * @description Code selected from the client's current chart.
+         */
+        AccountCodeRequest: {
+            /** Account Code */
+            account_code: string;
+        };
+        /**
          * AccountOptionResponse
          * @description Analytic account of the current chart, for the change.
          */
@@ -552,6 +808,16 @@ export interface components {
             name: string;
         };
         /**
+         * AccountSelectionResponse
+         * @description Selected account as shown to the accountant.
+         */
+        AccountSelectionResponse: {
+            /** Account Code */
+            account_code: string;
+            /** Account Name */
+            account_name: string;
+        };
+        /**
          * AccountantRequest
          * @description Name and login typed by the manager; emptiness is checked by the access module.
          */
@@ -560,6 +826,35 @@ export interface components {
             name: string;
             /** Username */
             username: string;
+        };
+        /**
+         * AnswerOptionResponse
+         * @description One fixed option shown to the client.
+         */
+        AnswerOptionResponse: {
+            /** Kind */
+            kind: string;
+            /** Label */
+            label: string;
+        };
+        /**
+         * AnswerRequest
+         * @description A fixed answer; free text is outside the current contract.
+         */
+        AnswerRequest: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "receita" | "despesa" | "socio" | "transferencia" | "emprestimo" | "nao_sei";
+        };
+        /**
+         * AnswerResponse
+         * @description Number of statement lines updated by an answer.
+         */
+        AnswerResponse: {
+            /** Updated */
+            updated: number;
         };
         /**
          * AssignmentRequest
@@ -622,6 +917,18 @@ export interface components {
             id: string;
             /** Last Month */
             last_month: string | null;
+            /** Nickname */
+            nickname: string;
+        };
+        /**
+         * BankExportAccountResponse
+         * @description Bank account and its current ledger-account code.
+         */
+        BankExportAccountResponse: {
+            /** Account Code */
+            account_code: string | null;
+            /** Bank Account Id */
+            bank_account_id: string;
             /** Nickname */
             nickname: string;
         };
@@ -707,6 +1014,14 @@ export interface components {
             responsible: components["schemas"]["ResponsibleResponse"] | null;
         };
         /**
+         * ClientPatchRequest
+         * @description Client name chosen by the responsible member.
+         */
+        ClientPatchRequest: {
+            /** Name */
+            name: string;
+        };
+        /**
          * ClientRequest
          * @description Name and CNPJ typed by the manager. Emptiness and format are checked by the registry,
          *     so the user gets the message of the ficha, not a validation text in English.
@@ -728,6 +1043,59 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+        };
+        /**
+         * ExportReadinessResponse
+         * @description Checks shown before the accountant creates an export.
+         */
+        ExportReadinessResponse: {
+            /** Bank Accounts */
+            bank_accounts: components["schemas"]["BankExportAccountResponse"][];
+            /** Missing */
+            missing: string[];
+            /** Ready */
+            ready: boolean;
+            /** To Review */
+            to_review: number;
+        };
+        /**
+         * ExportRequest
+         * @description Month selected by the accountant.
+         */
+        ExportRequest: {
+            /** Period */
+            period: string;
+        };
+        /**
+         * ExportSummaryResponse
+         * @description Immutable export metadata, excluding the file content.
+         */
+        ExportSummaryResponse: {
+            /** Export Id */
+            export_id: string;
+            /** Filename */
+            filename: string;
+            /** Format */
+            format: string;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Generated By Name */
+            generated_by_name: string;
+            /** Inflow Cents */
+            inflow_cents: number;
+            /** Lines */
+            lines: number;
+            /** Month */
+            month: string;
+            /** Outflow Cents */
+            outflow_cents: number;
+            /** Sha256 */
+            sha256: string;
+            /** Transitory Lines */
+            transitory_lines: number;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -811,6 +1179,32 @@ export interface components {
             message: string;
         };
         /**
+         * MonthSituationResponse
+         * @description One visible client's progress for a month.
+         */
+        MonthSituationResponse: {
+            /** Bank Accounts */
+            bank_accounts: number;
+            /** Client Id */
+            client_id: string;
+            /** Coverage Partial */
+            coverage_partial: boolean;
+            /** Exported At */
+            exported_at: string | null;
+            /** Month */
+            month: string;
+            /** Open Questions */
+            open_questions: number;
+            /** Reviewed */
+            reviewed: number;
+            /** Stage */
+            stage: string;
+            /** Statements Received */
+            statements_received: number;
+            /** Total */
+            total: number;
+        };
+        /**
          * OpenedLinkResponse
          * @description What the client sees from a valid link: never the CNPJ or any id (ACE-05, c8).
          */
@@ -824,6 +1218,16 @@ export interface components {
             expires_at: string;
             /** Period */
             period: string;
+        };
+        /**
+         * PartnerAccountsResponse
+         * @description Configured partner inflow and outflow codes.
+         */
+        PartnerAccountsResponse: {
+            /** Inflow */
+            inflow: string | null;
+            /** Outflow */
+            outflow: string | null;
         };
         /**
          * PartnerRequest
@@ -890,6 +1294,52 @@ export interface components {
             bank_name: string;
             /** Nickname */
             nickname: string;
+        };
+        /**
+         * PublicQuestionLineResponse
+         * @description One statement line belonging to a question.
+         */
+        PublicQuestionLineResponse: {
+            /** Amount Cents */
+            amount_cents: number;
+            /** Bank Account Nickname */
+            bank_account_nickname: string;
+            /** Description */
+            description: string;
+            /**
+             * Posted On
+             * Format: date
+             */
+            posted_on: string;
+        };
+        /**
+         * PublicQuestionResponse
+         * @description A question grouping unresolved lines of the same type.
+         */
+        PublicQuestionResponse: {
+            /** Description */
+            description: string;
+            /** Lines */
+            lines: components["schemas"]["PublicQuestionLineResponse"][];
+            /** Options */
+            options: components["schemas"]["AnswerOptionResponse"][];
+            /** Question Id */
+            question_id: string;
+            /** Total Cents */
+            total_cents: number;
+        };
+        /**
+         * QuestionsViewResponse
+         * @description Open questions or the classification waiting state.
+         */
+        QuestionsViewResponse: {
+            /** Questions */
+            questions: components["schemas"]["PublicQuestionResponse"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "classificando" | "pronto";
         };
         /**
          * ResponsibleResponse
@@ -1005,6 +1455,29 @@ export interface components {
             statement_id: string;
             /** Transaction Count */
             transaction_count: number;
+        };
+        /**
+         * RuleAccountResponse
+         * @description One configurable rule, including a code missing from the current chart.
+         */
+        RuleAccountResponse: {
+            /** Account Code */
+            account_code: string | null;
+            /** Account Name */
+            account_name: string | null;
+            /** Kind */
+            kind: string;
+            /** Missing Code */
+            missing_code: string | null;
+        };
+        /**
+         * RuleAccountsResponse
+         * @description All configured rule and partner accounts for the client.
+         */
+        RuleAccountsResponse: {
+            partner_accounts: components["schemas"]["PartnerAccountsResponse"];
+            /** Rules */
+            rules: components["schemas"]["RuleAccountResponse"][];
         };
         /**
          * SessionIdentity
@@ -1484,6 +1957,50 @@ export interface operations {
             };
         };
     };
+    patch_client_api_v1_clients__client_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClientPatchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Not Implemented */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     get_assignment_api_v1_clients__client_id__assignment_get: {
         parameters: {
             query?: never;
@@ -1876,6 +2393,51 @@ export interface operations {
             };
         };
     };
+    put_bank_ledger_account_api_v1_clients__client_id__bank_accounts__account_id__ledger_account_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountSelectionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Not Implemented */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     list_chart_of_accounts_api_v1_clients__client_id__chart_of_accounts_get: {
         parameters: {
             query?: never;
@@ -1990,6 +2552,213 @@ export interface operations {
             };
             /** @description Unprocessable Content */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deactivate_client_api_v1_clients__client_id__deactivate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Not Implemented */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_exports_api_v1_clients__client_id__exports_get: {
+        parameters: {
+            query: {
+                period: string;
+            };
+            header?: never;
+            path: {
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportSummaryResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Not Implemented */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    create_export_api_v1_clients__client_id__exports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportSummaryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Not Implemented */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_export_readiness_api_v1_clients__client_id__exports_readiness_get: {
+        parameters: {
+            query: {
+                period: string;
+            };
+            header?: never;
+            path: {
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportReadinessResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Not Implemented */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    download_export_api_v1_clients__client_id__exports__export_id__file_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                export_id: string;
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Not Implemented */
+            501: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2118,6 +2887,51 @@ export interface operations {
             };
         };
     };
+    put_partner_account_api_v1_clients__client_id__partner_accounts__direction__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                direction: string;
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountSelectionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Not Implemented */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     list_partners_api_v1_clients__client_id__partners_get: {
         parameters: {
             query?: never;
@@ -2229,6 +3043,45 @@ export interface operations {
             };
             /** @description Unprocessable Content */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    cancel_question_api_v1_clients__client_id__questions__question_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Not Implemented */
+            501: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2351,6 +3204,91 @@ export interface operations {
             };
             /** @description Unprocessable Content */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_rule_accounts_api_v1_clients__client_id__rule_accounts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleAccountsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Not Implemented */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    put_rule_account_api_v1_clients__client_id__rule_accounts__kind__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountSelectionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Not Implemented */
+            501: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2742,6 +3680,46 @@ export interface operations {
             };
         };
     };
+    get_portfolio_situation_api_v1_portfolio_situation_get: {
+        parameters: {
+            query: {
+                period: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonthSituationResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Not Implemented */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     open_client_link_api_v1_publico__code__get: {
         parameters: {
             query?: never;
@@ -2831,6 +3809,127 @@ export interface operations {
             };
             /** @description Too Many Requests */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_questions_api_v1_publico__code__questions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionsViewResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Implemented */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    answer_question_api_v1_publico__code__questions__question_id__answer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswerRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnswerResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Implemented */
+            501: {
                 headers: {
                     [name: string]: unknown;
                 };

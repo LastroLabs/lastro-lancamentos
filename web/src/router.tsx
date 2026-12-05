@@ -2,6 +2,7 @@ import { createRootRoute, createRoute, createRouter, Outlet, type RouterHistory 
 import { type ApiClient, createApiClient } from "./api/client";
 import { AccountantHome } from "./pages/accountant/AccountantHome";
 import { ClientDetails } from "./pages/accountant/ClientDetails";
+import { ExportPage } from "./pages/accountant/ExportPage";
 import { ReviewPage } from "./pages/accountant/ReviewPage";
 import { ClientUpload } from "./pages/client/ClientUpload";
 import { Home } from "./pages/Home";
@@ -39,6 +40,17 @@ export function createAppRouter({ history, apiClient, now = new Date() }: AppRou
       />
     ),
   });
+  const exportRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/contador/clientes/$clientId/exportacao/$period",
+    component: () => (
+      <ExportPage
+        apiClient={client}
+        clientId={exportRoute.useParams().clientId}
+        period={exportRoute.useParams().period}
+      />
+    ),
+  });
   const uploadRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "/enviar/$token",
@@ -58,6 +70,7 @@ export function createAppRouter({ history, apiClient, now = new Date() }: AppRou
     route("/contador", () => <AccountantHome apiClient={client} />),
     clientRoute,
     reviewRoute,
+    exportRoute,
     uploadRoute,
   ]);
   return createRouter({ routeTree, ...(history ? { history } : {}) });
