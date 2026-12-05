@@ -93,7 +93,8 @@ def test_env02_arquivo_errado_e_nova_tentativa(demo_world, synthetic_fixtures_di
         assert refused.json()["title"] == "Arquivo não aceito"
         assert (
             refused.json()["detail"]
-            == "Ainda não lemos PDF. Envie o extrato em OFX, que o banco oferece no internet banking."
+            == "Não reconhecemos este PDF. Envie o extrato em OFX ou o PDF do extrato mensal do Inter"
+            " ou do Santander."
         )
         assert counts(world) == (0, 0, 0)
         accepted = send(
