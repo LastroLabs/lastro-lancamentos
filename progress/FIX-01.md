@@ -13,25 +13,34 @@ Como preencher (agente, ao encerrar a sessão):
 -->
 
 ## Objetivo
-(1 a 2 linhas: o comportamento que esta feature entrega)
+Corrigir três pendências herdadas: leituras do `registry` que devolvem vazio quando o id não é texto (c1), três variáveis do `.env` que chegam ao contêiner `api` (c2) e WEB-05 estável no mesmo processo (c3).
 
 ## Próxima ação
-(a primeira coisa a fazer ao retomar; de preferência um comando ou um arquivo)
+Commitar `features/FIX-01.json` (estado `passing` gravado pelo `hx feature verify`) e atualizar este arquivo; dar push de `ae438bd`; rodar `hx check-clean`; abrir o PR com o template de `.github/`. Se der tempo, fechar a T4 com 3 `hx verify` completos (como usuário, não root).
 
 ## Bloqueios e perguntas
-- (nenhum)
+- (nenhum). Pendência de prova do c3: as 20 execuções de `pytest tests/web -q` não foram feitas como o `hx verify` roda (ver Falhou).
 
 ## Feito
-- DD/MM · S1 ·
+- 05/12 · S1 · c1: cherry-pick de `c16e44c` (`9b4d4f6`), só `registry/service.py`, 4 linhas.
+- 05/12 · S1 · c2: três variáveis no `environment` do `api` em `docker-compose.yml` (`ae438bd`), com padrões 7, 20 e 20.
+- 05/12 · S1 · `d6ccd83`: lint e formatação do teste do c2 (RUF100, PERF102, `ruff format`), só forma, autorizado pelo responsável.
+- 05/12 · S1 · c3: nenhuma mudança de código; sem falha da WEB-05 reproduzida.
 
 ## Rodei
-- DD/MM · S1 · `comando` → resultado resumido
+- 05/12 · S1 · testes do c1, c2 e `test_ambiente.py` → 7 passed.
+- 05/12 · S1 · `pytest tests/web -q` ×9 (como root) → 9 de 9 verdes, 26 testes cada.
+- 05/12 · S1 · `pytest -q` completo ×10 (como root) → 806 passed em todas, 2min20 a 2min52.
+- 05/12 · S1 · `pytest -q` e `ruff check .` com `--user`, após `git pull origin developer` (já atualizada) → 806 passed, ruff limpo.
+- 05/12 · S1 · `hx feature verify FIX-01` (rodado pelo dev) → gravou `passing` na ficha, commit `ae438bd`.
 
 ## Falhou
-- DD/MM · S1 · o que falhou e a causa, se souber
+- 05/12 · S1 · `hx verify` (2×, rodado pelo dev): `test_web01_front_instala_lint_testes_e_build_no_conteiner` com `pnpm run build` exit 1. Causa: `web/dist` ficou com dono root porque eu rodei `docker compose run` sem `--user`; o `hx verify` roda como o usuário e o `rmtree(ignore_errors=True)` do teste não apaga. Removi `web/dist` (ignorado pelo git). Não é a instabilidade da WEB-05.
+- 05/12 · S1 · por isso as execuções como root não provam o c3. Falta repetir como usuário (`--user "$(id -u):$(id -g)"`).
 
 ## Decisões
-- DD/MM · S1 · decisão e o porquê (se for D-xx, registre também em `docs/decisoes/DECISIONS.md`)
+- 05/12 · S1 · editar `tests/harness/test_compose_env.py` só para lint e formatação, por pedido explícito do responsável (exceção pontual à regra 3), em commit separado.
+- 05/12 · S1 · rodar o contêiner sempre com `--user uid:gid` (como o `hx`) para não criar arquivos de root em `web/`.
 
 ## Fim de sessão
 - [ ] `hx verify` verde, ou a falha está descrita em "Falhou"

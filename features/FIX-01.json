@@ -6,7 +6,7 @@
   "prioridade": "must",
   "onda": 4,
   "essencial": false,
-  "estado": "in_progress",
+  "estado": "passing",
   "responsavel": "jvsauma",
   "depende_de": [],
   "bloqueada_por": null,
@@ -51,5 +51,25 @@
       "comando": "pytest tests/web -q"
     }
   ],
-  "evidencia": null
+  "evidencia": {
+    "verificado_em": "2026-12-05T21:56:47Z",
+    "commit": "ae438bdda915",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/registry/test_registry_reads_for_modules.py -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/harness/test_compose_env.py::test_fix01_c2_variaveis_chegam_conteiner -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/web -q",
+        "resultado": "ok"
+      }
+    ]
+  }
 }
