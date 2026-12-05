@@ -13,28 +13,40 @@ Como preencher (agente, ao encerrar a sessão):
 -->
 
 ## Objetivo
-(1 a 2 linhas: o comportamento que esta feature entrega)
+Publicar as rotas e os modelos finais da onda 4 com autorização, limitador e recusa de link, respondendo 501 até cada ficha dona assumir. Preparar as seções e páginas do front sem mudar os fluxos atuais.
 
 ## Próxima ação
-(a primeira coisa a fazer ao retomar; de preferência um comando ou um arquivo)
+Revisar e integrar o PR da NUC-07 em `developer`; depois os donos das fichas dependentes podem iniciar suas implementações.
 
 ## Bloqueios e perguntas
-- (nenhum)
+- Nenhum bloqueio técnico conhecido. A revisão do PR é a próxima etapa.
 
 ## Feito
-- DD/MM · S1 ·
+- 05/12 · S1 · `hx feature start NUC-07` criou a branch, o progress e a ficha em andamento.
+- 05/12 · S1 · Plano e decisões D1–D3 aprovados pela responsável no chat.
+- 05/12 · S1 · Testes c1–c5 escritos e revisados por delegação da responsável antes do código; commits só de testes `97a044a` e `e51c370` (correção do caminho parametrizado no OpenAPI).
+- 05/12 · S1 · Seis roteadores 501 com contratos e autorização, OpenAPI e tipos gerados, `ClientDetails` separada em seções e páginas de perguntas e exportação preparadas; commit `dcaee5a`.
 
 ## Rodei
-- DD/MM · S1 · `comando` → resultado resumido
+- 05/12 · S1 · Testes novos antes do código → 3 falhas de API e 2 de web pelo comportamento ausente.
+- 05/12 · S1 · `docker compose run --rm dev pytest tests/api/test_api_final_stubs.py -q` → 3 passaram.
+- 05/12 · S1 · `docker compose run --rm dev pytest tests/web/test_web_final_base.py -q` → 2 passaram.
+- 05/12 · S1 · `pnpm --dir web run build` e `pnpm --dir web run lint` no contêiner → OK; lint com 13 avisos já existentes em CSS.
+- 05/12 · S1 · `python tools/harness.py verify` no clone Git comum → ruff e pytest OK; arquitetura e E2E ainda não implementados pelo harness.
+- 05/12 · S1 · `python tools/harness.py feature verify NUC-07` → c1, c2, c3, c4 e c5 OK; ficha atualizada pelo harness.
+- 05/12 · S1 · `python tools/harness.py check-clean` → 0 achados; conferência de nomes pulada porque a variável não está definida.
+- 05/12 · S1 · `git diff --check` e `git diff -- tests web/tests` → sem erros e sem edição dos testes após o commit de correção.
 
 ## Falhou
-- DD/MM · S1 · o que falhou e a causa, se souber
+- 05/12 · S1 · `hx verify` no worktree Windows: 806 testes passaram; 2 testes de versionamento falharam porque o `.git` do worktree aponta para um caminho Windows inacessível no contêiner Linux. Repetido com sucesso em clone Git comum.
+- 05/12 · S1 · O teste inicial do OpenAPI esperava segmentos literais onde o contrato usa `{kind}` e `{direction}`; corrigido em commit só de testes antes de retomar a implementação.
 
 ## Decisões
-- DD/MM · S1 · decisão e o porquê (se for D-xx, registre também em `docs/decisoes/DECISIONS.md`)
+- 05/12 · S1 · Reaproveitar `AuthorizedClient`/sessão e `live_scope` para as novas rotas, preservando as recusas atuais.
+- 05/12 · S1 · Extrair a apresentação da ficha do cliente para componentes com estado e handlers na página, evitando novas chamadas à API.
 
 ## Fim de sessão
-- [ ] `hx verify` verde, ou a falha está descrita em "Falhou"
-- [ ] Nada quebrado nem pela metade na branch; commit feito
-- [ ] "Próxima ação" atualizada
-- [ ] Nenhum dado real nem segredo nas anotações
+- [x] `hx verify` verde, ou a falha está descrita em "Falhou"
+- [x] Nada quebrado nem pela metade na branch; commit feito
+- [x] "Próxima ação" atualizada
+- [x] Nenhum dado real nem segredo nas anotações

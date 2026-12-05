@@ -11,7 +11,7 @@
   "prioridade": "must",
   "onda": 4,
   "essencial": false,
-  "estado": "in_progress",
+  "estado": "passing",
   "responsavel": "RaissaOliveira19",
   "depende_de": [],
   "bloqueada_por": null,
@@ -84,5 +84,40 @@
       "comando": "pytest tests/web/test_web_final_base.py::test_nuc07_c5_paginas_novas_abrem -q"
     }
   ],
-  "evidencia": null
+  "evidencia": {
+    "verificado_em": "2026-12-05T22:26:45Z",
+    "commit": "dcaee5a53ce3",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/api/test_api_final_stubs.py::test_nuc07_c1_rotas_existem_respondem_501 -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/api/test_api_final_stubs.py::test_nuc07_c2_rotas_publicas_novas_passam_pelo_limitador -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/api/test_api_final_stubs.py::test_nuc07_c3_portfolio_situation_alcancavel -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/web/test_web_final_base.py::test_nuc07_c4_telas_atuais_inalteradas -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/web -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c5",
+        "comando": "pytest tests/web/test_web_final_base.py::test_nuc07_c5_paginas_novas_abrem -q",
+        "resultado": "ok"
+      }
+    ]
+  }
 }
