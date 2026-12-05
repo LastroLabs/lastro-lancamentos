@@ -1,9 +1,9 @@
 # Plan — IA-07 · Vocabulário real na anonimização
 
-**Status:** aprovado por Guilherme na retomada da implementação em 05/12/2026  
-**Branch prevista:** `feat/IA-07-vocabulario-real-na-anonimizacao`  
-**Data:** 05/12/2026 · **Responsável:** guin409  
-**Tasks:** `planos/IA-07/tasks.md`
+- **Status:** aprovado por Guilherme na retomada da implementação em 05/12/2026
+- **Branch:** `feat/IA-07-vocabulario-real-na-anonimizacao`
+- **Data:** 05/12/2026 · **Responsável:** guin409
+- **Tasks:** `planos/IA-07/tasks.md`
 
 ## 1. A decidir
 
