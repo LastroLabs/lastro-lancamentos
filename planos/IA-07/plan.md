@@ -36,6 +36,7 @@ Preservar as palavras que descrevem operações bancárias para permitir a class
 | Achado | Gravidade | Critério |
 |---|---|---|
 | `P/` é um token completo, mas pode ser pseudonimizado junto de `VALOR`. | Atenção | c1 |
+| A suíte existente exige que as operações tenham apenas letras ASCII. `P/` fica em `conector` para preservar a abreviação na fronteira da operação e manter o agrupamento quando ela estiver dentro de um nome. | Resolvido | c1 e c4 |
 | Usar aspas em `"NO"` para evitar a entrada `FALSE`. | Atenção | c5 |
 | A demonstração da ficha inclui um formato de número. A prova repetirá o formato com um número inventado. | Atenção | c3 |
 

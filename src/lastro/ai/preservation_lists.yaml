@@ -375,9 +375,6 @@ operacao:
   - palavra: FEDERAIS
     fonte: "https://www.planalto.gov.br/ccivil_03/leis/l9430.htm (acesso em 05/12/2026)"
     revisado: pendente
-  - palavra: P/
-    fonte: "https://www.paranaeducacao.pr.gov.br/sites/parana-educacao/arquivos_restritos/files/documento/2024-03/Manual%20de%20Tom%20e%20Voz%20Preduc.pdf#page=36 (acesso em 05/12/2026)"
-    revisado: pendente
 
 atividade:
   - palavra: PADARIA
@@ -891,7 +888,8 @@ conflito:
     cnae: "CNAE 4291-0/00"
 
 # Conectores: dentro de um nome fazem parte dele; na borda ficam em claro.
-conector: [DE, DA, DO, DAS, DOS, E, "NO", NA, EM]
+# P/ abrevia "para": https://www.paranaeducacao.pr.gov.br/sites/parana-educacao/arquivos_restritos/files/documento/2024-03/Manual%20de%20Tom%20e%20Voz%20Preduc.pdf#page=36 (acesso em 05/12/2026).
+conector: [DE, DA, DO, DAS, DOS, E, "NO", NA, EM, "P/"]
 # Sufixos que marcam empresa (decidem o tipo EMPRESA).
 sufixo_empresa: [LTDA, SA, EIRELI, SLU, CIA]
 # Sufixos de empresário individual: saem do nome e não decidem o tipo (c8).

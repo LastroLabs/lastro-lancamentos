@@ -14,7 +14,7 @@
 
 - **Critérios:** c1, c2 e c5.
 - **Regra de negócio:** termos de operação ficam legíveis. Conectores pertencem à contraparte quando estão dentro do nome.
-- **Aceite:** completar `operacao` com os termos ausentes da onda, cada um com fonte e revisão. Adicionar `P/` se o teste demonstrar a substituição. Cadastrar `"NO"`, `NA` e `EM` em `conector`. Preservar as regras de `CAIXA`, `VALOR` e `TITULAR`.
+- **Aceite:** completar `operacao` com os termos ausentes da onda, cada um com fonte e revisão. Cadastrar `"NO"`, `NA`, `EM` e `P/` em `conector`. Preservar as regras de `CAIXA`, `VALOR` e `TITULAR`.
 - **Exemplo:** `TARIFA AVULSA ENVIO PIX` permanece legível. Uma contraparte fictícia com `NO` recebe um pseudônimo.
 - **Arquivo:** `src/lastro/ai/preservation_lists.yaml`. Usar o carregador e o tokenizador existentes.
 - **Verificação:** `pytest tests/ai/test_ai_preservation_real_banks.py -q`.
