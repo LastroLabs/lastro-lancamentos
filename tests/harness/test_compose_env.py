@@ -22,7 +22,7 @@ VARIABLES = {
 }
 REFERENCE = re.compile(r"\$\{(?P<name>[A-Z_][A-Z0-9_]*)(?::?-(?P<default>[^}]*))?\}")
 # Fake values, only to let Settings be built; they are never a real address or password.
-FAKE_DATABASE_URL = "driver://user:senha-falsa@host-falso/banco_falso"  # noqa: S105
+FAKE_DATABASE_URL = "driver://user:senha-falsa@host-falso/banco_falso"
 
 
 def _api_environment():
@@ -48,7 +48,8 @@ def _interpolate(value, ambiente):
 def _settings_do_conteiner(monkeypatch, ambiente):
     """Settings as the api container would build it, given the .env map `ambiente`."""
     resolvido = {
-        chave: _interpolate(valor, ambiente) for chave, valor in _api_environment().items()
+        chave: _interpolate(valor, ambiente)
+        for chave, valor in _api_environment().items()
     }
     for nome in VARIABLES:
         monkeypatch.delenv(nome, raising=False)
@@ -74,15 +75,20 @@ def test_fix01_c2_variaveis_chegam_conteiner(monkeypatch):
         assert nomes == [chave], f"{chave} referencia {nomes}"
 
     # Values of the .env reach Settings.
-    assert _settings_do_conteiner(monkeypatch, {"LASTRO_ENVIO_MB": "1"}).upload_max_mb == 1
+    assert (
+        _settings_do_conteiner(monkeypatch, {"LASTRO_ENVIO_MB": "1"}).upload_max_mb == 1
+    )
     assert _settings_do_conteiner(monkeypatch, {"LASTRO_LINK_DIAS": "3"}).link_days == 3
     assert (
-        _settings_do_conteiner(monkeypatch, {"LASTRO_LINK_TENTATIVAS": "5"}).link_attempts == 5
+        _settings_do_conteiner(
+            monkeypatch, {"LASTRO_LINK_TENTATIVAS": "5"}
+        ).link_attempts
+        == 5
     )
 
     # Without them, the defaults hold and nothing arrives blank.
     vazio = _settings_do_conteiner(monkeypatch, {})
-    for _nome, (campo, padrao) in VARIABLES.items():
+    for campo, padrao in VARIABLES.values():
         assert getattr(vazio, campo) == padrao
 
 
