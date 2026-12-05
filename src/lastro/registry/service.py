@@ -664,7 +664,7 @@ async def list_ledger_accounts(
     """Read the current chart for a caller that already authorized the client."""
     try:
         parsed_firm, parsed_client = UUID(firm_id), UUID(client_id)
-    except ValueError:
+    except TypeError, ValueError, AttributeError:
         return []
     return await _current_ledger_summaries(db, parsed_firm, parsed_client)
 
@@ -673,7 +673,7 @@ async def partner_names(db: AsyncSession, firm_id: str, client_id: str) -> list[
     """Read active partner names for a caller that already authorized the client."""
     try:
         parsed_firm, parsed_client = UUID(firm_id), UUID(client_id)
-    except ValueError:
+    except TypeError, ValueError, AttributeError:
         return []
     partners = await repository.list_partners(db, parsed_firm, parsed_client)
     return [partner.name for partner in partners]
@@ -766,7 +766,7 @@ async def lock_client(db: AsyncSession, firm_id: str, client_id: str) -> None:
     """
     try:
         firm, client = UUID(firm_id), UUID(client_id)
-    except ValueError:
+    except TypeError, ValueError, AttributeError:
         return
     await repository.lock_client(db, firm, client)
 
@@ -777,7 +777,7 @@ async def get_rule_accounts(
     """Return rule-account codes still available to an authorized caller."""
     try:
         firm, client = UUID(firm_id), UUID(client_id)
-    except ValueError:
+    except TypeError, ValueError, AttributeError:
         return {}
     return await repository.list_rule_accounts(db, firm, client)
 
