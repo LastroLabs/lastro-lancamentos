@@ -27,7 +27,7 @@ Documento para orientar o código da leitura de PDF (E1) e para registrar o que 
 | Inter PDF, 05/11 a 05/12/2026 | Extrato PDF, 3 páginas | 57 | Igual ao OFX em data, valor e descrição |
 | Inter OFX, CSV e PDF, 30/09 a 30/10/2026 | Os três formatos de um **segundo mês**, que já estavam na sessão | 78 | Igual entre si; dá um mês a mais de Inter |
 | Santander PDF "Extrato Consolidado Inteligente" PJ, outubro/2026 | Extrato mensal oficial, 7 páginas | 124 | Totais impressos conferem com a leitura |
-| Santander `comprovante_78.pdf` | Lista do Internet Banking Empresarial, 2 páginas | 30 | **Não suportado** (§7) |
+| Santander `comprovante_78.pdf` | Lista do internet banking para empresas, 2 páginas | 30 | **Não suportado** (§7) |
 
 ---
 
@@ -180,7 +180,7 @@ Regras:
 
 ## 7. Santander `comprovante_78` (recusar)
 
-É uma lista do Internet Banking Empresarial, não um extrato mensal:
+É uma lista do internet banking para empresas, não um extrato mensal:
 - cada linha traz só o tipo e o valor (`PIX ENVIADO DEBITO R$ 100,00`), **sem o nome da contraparte**;
 - as datas são cabeçalhos em extenso (`Quinta, 12 de novembro de 2026`) e **pulam dias**, indo de 8/10 a 12/11, ou seja, **não é um mês fechado**;
 - **não tem saldo nem totais**;
@@ -248,7 +248,7 @@ Mensagens (no estilo das que o `ofx.py` já usa; a primeira substitui a `MSG_PDF
 |---|---|
 | Inter PDF | `Instituição: Banco Inter` e `Saldo do dia:` |
 | Santander consolidado PJ | `EXTRATO CONSOLIDADO INTELIGENTE` e `Extrato_PJ_A4_Inteligente` |
-| Santander comprovante | `Internet Banking Empresarial` e linhas terminadas em `DEBITO` ou `CREDITO` e `R$` |
+| Santander comprovante | O nome do canal de internet banking no cabeçalho e linhas terminadas em `DEBITO` ou `CREDITO` e `R$` |
 
 ---
 

@@ -329,7 +329,7 @@ Responsável: caio-nascime. Origem: `lastro_onda_final/` (plano v1.4). As propos
 
 **Nota de 05/12:** o PR #150 foi mergeado na `developer` (`345f6fb`) depois de o plano ser escrito. O que a D-U e o plano dizem sobre ele ficar para depois da entrega está superado; vale o código.
 
-**Ainda não aplicado:** as observações nos requisitos, as setas no `ARCHITECTURE.md` §6 e a nota no `SECURITY.md`, listadas no fim desta seção.
+**Aplicado em 05/12:** as observações nos requisitos (`requisitos-v0.2.md`), as setas no `ARCHITECTURE.md` §6 e a nota no `SECURITY.md`, listadas no fim desta seção. O JSON de requisitos não foi regerado: `gerar-requisitos.mjs` já falhava na `developer`.
 
 ### Onda final · 2.1 Já decididas (Caio, 04 e 05/12; incorporam a auditoria)
 
