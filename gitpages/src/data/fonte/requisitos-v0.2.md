@@ -7,6 +7,13 @@ Fonte: **Requisitos funcionais v0.2, 07/11/2026**. É a fonte de verdade do esco
 
 Ajuste posterior à v0.2: o RF-CAD-01 foi relido em 18/11/2026 pela decisão P-02a (só o chefe cadastra cliente), registrada no `docs/decisoes/DECISIONS.md` e em [Decisão: acesso e cadastro](/lastro-lancamentos/decisoes/acesso-e-cadastro/). O RF-AUT-02 e o RF-AUT-03 foram ajustados em 22/11/2026 pela decisão P-09 (o chefe vê a lista do escritório, acessa só os clientes atribuídos a ele e pode se atribuir um cliente), no mesmo registro.
 
+Ajuste posterior à v0.2, para a onda final (05/12/2026, `docs/decisoes/DECISIONS.md`, seção 17). As tabelas abaixo mantêm o texto original, e estas restrições valem sobre ele:
+
+- **RF-LEI-03** (D-H, atualiza a D-04): os PDFs lidos são do **Inter e do Santander** (Extrato Consolidado Inteligente PJ). O Banco do Brasil fica fora desta onda.
+- **RF-PER-02** (D-J): não há a opção "outro" com texto livre.
+- **RF-CLA-02b** (D-R): a transferência própria é reconhecida pelo texto, não por par de movimentações de mesmo valor e data.
+- **RF-ENV-03** (D-S): "parcial" é o extrato aceito com aviso de cobertura incompleta.
+
 - **Selos:** NOVO e AJUSTADO marcam o que mudou na v0.2.
 - **Origem:** v2 (proposta v2), Esc.1 e Esc.2 (escritórios-piloto), Ata, Proposta e Equipe, como estão no documento.
 - **[definir]:** valor ainda aberto. A lista está em [Escopo do MVP](/lastro-lancamentos/visao/escopo-mvp/#valores-a-definir).

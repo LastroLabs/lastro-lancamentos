@@ -1,0 +1,88 @@
+{
+  "id": "NUC-07",
+  "titulo": "Fundação: rotas 501, páginas e copy",
+  "modulo": "api",
+  "requisitos": [
+    "RF-PER-01",
+    "RF-EXP-01",
+    "RF-ENV-03",
+    "RF-AVI-02"
+  ],
+  "prioridade": "must",
+  "onda": 4,
+  "essencial": false,
+  "estado": "not_started",
+  "responsavel": "RaissaOliveira19",
+  "depende_de": [],
+  "bloqueada_por": null,
+  "tipo_verificacao": "comando",
+  "criterios": [
+    {
+      "id": "c1",
+      "descricao": "Rotas existem, com os modelos finais",
+      "exemplo": {
+        "entrada": "Cada rota nova privada sem sessão; cada rota pública nova com link inválido",
+        "saida": "401; 404 do link; o openapi.json regerado tem cada rota e os modelos finais (o teste não exige 501)"
+      }
+    },
+    {
+      "id": "c2",
+      "descricao": "Rotas públicas novas passam pelo limitador e pela recusa de link",
+      "exemplo": {
+        "entrada": "21 códigos inválidos em /publico/{code}/questions → 429 na 21ª; link vencido",
+        "saida": "404 \"Este link não vale mais…\""
+      }
+    },
+    {
+      "id": "c3",
+      "descricao": "/portfolio/situation é alcançável",
+      "exemplo": {
+        "entrada": "GET /api/v1/portfolio/situation com sessão",
+        "saida": "nem 404, nem 405, nem 422 (não é capturada por outra rota)"
+      }
+    },
+    {
+      "id": "c4",
+      "descricao": "Telas atuais inalteradas",
+      "exemplo": {
+        "entrada": "Telas atuais inalteradas",
+        "saida": "Testes atuais do front verdes; ClientDetails mostra o mesmo conteúdo"
+      }
+    },
+    {
+      "id": "c5",
+      "descricao": "Páginas novas abrem",
+      "exemplo": {
+        "entrada": "Páginas novas abrem",
+        "saida": "As rotas novas renderizam o título; test_web_foundation (copy no microcopy.md) verde"
+      }
+    }
+  ],
+  "verificacao": [
+    {
+      "criterio": "c1",
+      "comando": "pytest tests/api/test_api_final_stubs.py::test_nuc07_c1_rotas_existem_respondem_501 -q"
+    },
+    {
+      "criterio": "c2",
+      "comando": "pytest tests/api/test_api_final_stubs.py::test_nuc07_c2_rotas_publicas_novas_passam_pelo_limitador -q"
+    },
+    {
+      "criterio": "c3",
+      "comando": "pytest tests/api/test_api_final_stubs.py::test_nuc07_c3_portfolio_situation_alcancavel -q"
+    },
+    {
+      "criterio": "c4",
+      "comando": "pytest tests/web/test_web_final_base.py::test_nuc07_c4_telas_atuais_inalteradas -q"
+    },
+    {
+      "criterio": "c4",
+      "comando": "pytest tests/web -q"
+    },
+    {
+      "criterio": "c5",
+      "comando": "pytest tests/web/test_web_final_base.py::test_nuc07_c5_paginas_novas_abrem -q"
+    }
+  ],
+  "evidencia": null
+}

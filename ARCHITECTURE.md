@@ -140,6 +140,21 @@ Regras que a estrutura precisa garantir. As de negócio e de dados (centavos, sa
 | review → api, INT-01 e REV-01 (costura) | `reviewed_transaction_ids(db, firm_id, client_id, transaction_ids) -> set[str]` (`lastro.review.service`): as movimentações com alguma linha em `revisao`, **inclusive `pendente`**. Detalhes em `docs/modulos/review.md` |
 | review → api (`REV-01`) | `ReviewAction`, `ReviewState`, `ReviewGroup`, `ReviewItem`, `ReviewBoard`, `ReviewRefusedError`, `TransactionNotFoundError` (`lastro.review.contracts`); `get_board`, `review_transaction`, `accept_many` (`lastro.review.service`). Rotas `GET /clients/{client_id}/review`, `POST /clients/{client_id}/transactions/{transaction_id}/review` e `POST /clients/{client_id}/review/accept`, consumidas pela WEB-05 pelos tipos gerados. O `review` consome `uploads` (`list_transactions`, `list_uploads`), `classification` (`current_suggestions`, `learn`) e `registry` (`list_ledger_accounts`, `lock_client`, `find_client_bank_account`). Detalhes em `docs/modulos/review.md` |
 | api → rotas fora de `routes.py` (costura) | `ClientAccess`, `AuthorizedClient`, `require_client_access` (`lastro.api.client_access`): a P-09 para `statement_routes.py` e `review_routes.py`; a dependência responde 401, 404 ou 403 antes de validar o corpo. Guia: `docs/contexto/costura-INT-01-REV-01.md` |
+| parsing → uploads (onda final) | leitura de PDF |
+| registry → api, classification (onda final) | contas das regras e dos sócios |
+| review → questions (onda final) | somente leitura |
+| questions → classification (onda final) | pelo `service` |
+| questions → registry (onda final) | pelo `service` |
+| questions → uploads (onda final) | pelo `service` |
+| export → uploads (onda final) | pelo `service` |
+| api → questions (onda final) | rotas das perguntas |
+| api → classification (onda final) | classificação do extrato |
+| api → export (onda final) | rotas de exportação |
+| export → review (onda final) | via `get_board` |
+| export → registry (onda final) | plano de contas e contas do cliente |
+| export → access (onda final) | nome do membro |
+
+**Onda final (05/12/2026, `DECISIONS.md`, seção 17):** as setas marcadas "(onda final)" são planejadas; os contratos estão no plano v1.4, seção 6 (`lastro_onda_final/plano/`), e entram com as fichas. `questions` **nunca** importa `review` (R17).
 
 **`registry` (`CnpjValidationResult` / `validate_cnpj`, versão 0):**
 - **Assinatura:** `validate_cnpj(cnpj: str) -> CnpjValidationResult` (`src/lastro/registry/service.py`).

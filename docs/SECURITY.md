@@ -94,6 +94,7 @@ Detalhe nos requisitos (RF-SEG) e nas regras do `AGENTS.md`; aqui só o lembrete
 - **Isolamento no servidor, em toda requisição:** escritório não vê outro escritório; contador só vê clientes atribuídos.
 - **Link do cliente imprevisível e com expiração.** Cliente final não tem login.
 - **Nada é exportado sem revisão do contador.**
+- **A planilha exportada leva dados de terceiros** (onda final, ainda não implementado): as descrições saem com nomes, CPF/CNPJ, agência e conta de contraparte. A confirmar com a contadora (8ª pergunta da EXP-02).
 - **Dinheiro e dados do cliente em logs:** logs não registram valores, descrições de lançamentos nem identificadores. Política exata de logs e retenção no produto: **[definir]**.
 - Retenção e descarte de extratos no produto, e pedido de exclusão pelo titular (LGPD): **[definir]**.
 
