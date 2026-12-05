@@ -1623,7 +1623,7 @@ def cmd_demo_setup(args: argparse.Namespace, raiz: Path) -> int:
 
 
 def cmd_demo_pdf(args: argparse.Namespace, raiz: Path) -> int:
-    """Grava o PDF sintético que mostra a recusa ("Ainda não lemos PDF...") (c5)."""
+    """Grava o PDF sintético que mostra a recusa ("Não reconhecemos este PDF...") (c5)."""
     demo, _ = _modulos_da_demo()
     _exigir_pasta_fixtures(raiz / PASTA_FIXTURES)
     demo.escrever_pdf(raiz / PDF_DA_DEMO)

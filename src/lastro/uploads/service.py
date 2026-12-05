@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from lastro.core.config import Settings
 from lastro.parsing.contracts import UnreadableStatementError
-from lastro.parsing.service import read_ofx
+from lastro.parsing.service import read_statement
 from lastro.registry import service as registry
 from lastro.uploads import repository
 from lastro.uploads.contracts import (
@@ -72,7 +72,7 @@ async def receive_statement(
         raise StatementRefusedError(RefusalKind.WRONG_ACCOUNT, WRONG_ACCOUNT)
 
     try:
-        parsed = read_ofx(data)
+        parsed = read_statement(data)
     except UnreadableStatementError as error:
         raise StatementRefusedError(RefusalKind.UNREADABLE, error.message) from error
 

@@ -29,6 +29,8 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Protocol, TextIO
 
+import pdf_sintetico  # tools/pdf_sintetico.py: same folder, standard library only
+
 API_PREFIX = "/api/v1"
 VARIAVEL_DE_ACESSO = "LASTRO_DEMO_SENHA"
 VARIAVEL_API = "LASTRO_DEMO_API"
@@ -42,8 +44,11 @@ SAIDA_USO = 2
 MSG_SEM_SENHA = "Defina a senha da demo na variável LASTRO_DEMO_SENHA."
 MSG_PRONTO = "O ambiente já está pronto. Nada foi alterado."
 MSG_FALHA = "Não consegui {passo} (erro {status}). Nada mais foi feito."
+# The same text as `lastro.parsing.service.PDF_UNKNOWN` (NUC-05): copied, because this file
+# runs without the `lastro` package.
 MSG_PDF_RECUSADO = (
-    "Ainda não lemos PDF. Envie o extrato em OFX, que o banco oferece no internet banking."
+    "Não reconhecemos este PDF. Envie o extrato em OFX ou o PDF do extrato mensal do Inter"
+    " ou do Santander."
 )
 CLIENTE_DA_DEMO = "EMP-1"
 COMPETENCIA_DA_DEMO = "10/2026"
@@ -756,28 +761,16 @@ _PDF_LINHAS = (
 )
 
 
-def _texto_pdf(texto: str) -> str:
-    """WinAnsi bytes as octal escapes, so the whole file stays ASCII."""
-    saida = []
-    for byte in texto.encode("cp1252"):
-        caractere = chr(byte)
-        if caractere in "()\\":
-            saida.append("\\" + caractere)
-        elif 32 <= byte < 127:
-            saida.append(caractere)
-        else:
-            saida.append(f"\\{byte:03o}")
-    return "".join(saida)
-
-
 def pdf_de_demonstracao() -> bytes:
-    """A one-page PDF 1.4 written by hand: no library, no date, no random ID (c5)."""
-    linhas = []
+    """A one-page PDF 1.4 written by hand: no library, no date, no random ID (c5).
+
+    The pieces come from `tools/pdf_sintetico.py` (NUC-05); the bytes are the same as before.
+    """
+    itens = []
     altura = 770
     for tamanho, texto in _PDF_LINHAS:
-        linhas.append(f"BT /F1 {tamanho} Tf 72 {altura} Td ({_texto_pdf(texto)}) Tj ET")
+        itens.append((72, altura, tamanho, texto))
         altura -= 2 * tamanho
-    conteudo = "\n".join(linhas).encode("ascii")
     objetos = [
         b"<< /Type /Catalog /Pages 2 0 R >>",
         b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
@@ -786,20 +779,9 @@ def pdf_de_demonstracao() -> bytes:
             b"/Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>"
         ),
         b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
-        b"<< /Length %d >>\nstream\n" % len(conteudo) + conteudo + b"\nendstream",
+        pdf_sintetico.fluxo(pdf_sintetico.conteudo_de_texto(itens)),
     ]
-    arquivo = bytearray(b"%PDF-1.4\n")
-    posicoes = []
-    for numero, objeto in enumerate(objetos, start=1):
-        posicoes.append(len(arquivo))
-        arquivo += b"%d 0 obj\n" % numero + objeto + b"\nendobj\n"
-    inicio_xref = len(arquivo)
-    arquivo += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objetos) + 1)
-    for posicao in posicoes:
-        arquivo += b"%010d 00000 n \n" % posicao
-    arquivo += b"trailer\n<< /Size %d /Root 1 0 R >>\n" % (len(objetos) + 1)
-    arquivo += b"startxref\n%d\n%%%%EOF\n" % inicio_xref
-    return bytes(arquivo)
+    return pdf_sintetico.montar_pdf(objetos)
 
 
 def escrever_pdf(destino: Path) -> None:

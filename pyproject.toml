@@ -12,6 +12,10 @@ dependencies = [
     # IA-05, plan D1: HTTP client of the AI adapter (no provider SDK).
     # DB-05, plan D1: the API receives files (UploadFile/Form) and uses httpx outside tests.
     "httpx>=0.28",
+    # NUC-05, plan D1: Domínio spreadsheet of the export (EXP-01; MIT).
+    "openpyxl>=3.1",
+    # NUC-05, plan D1: text of the bank PDF statements (MIT; brings pdfminer.six and pypdfium2).
+    "pdfplumber>=0.11",
     "psycopg[binary]>=3.3",
     "pydantic>=2.12",
     "pydantic-settings>=2.12",

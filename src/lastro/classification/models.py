@@ -1,9 +1,10 @@
-"""Tables of the suggested account and of what the firm learned (DB-05, migration 0009)."""
+"""Tables of the suggested account and of what the firm learned (DB-05, migrations 0009 and 0010)."""
 
 from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import (
+    ARRAY,
     CheckConstraint,
     DateTime,
     ForeignKeyConstraint,
@@ -24,7 +25,12 @@ import lastro.uploads.models  # noqa: F401
 from lastro.core.models import Base
 
 ACCOUNT_CODE = "^[0-9]{1,20}$"
-RULE_TYPES = "'tarifa_bancaria','imposto','iof','aplicacao'"
+# Widened by the 0010 (NUC-05): the rule types of the final wave and the origin `cliente`.
+RULE_TYPES = (
+    "'tarifa_bancaria','imposto','iof','aplicacao',"
+    "'maquininha','transferencia','receita','despesa','emprestimo'"
+)
+ORIGINS = "'regra','historico','parecidas','ia','nenhuma','cliente'"
 
 
 class SuggestionRow(Base):
@@ -44,10 +50,7 @@ class SuggestionRow(Base):
             onupdate="NO ACTION",
             deferrable=False,
         ),
-        CheckConstraint(
-            "origem IN ('regra','historico','parecidas','ia','nenhuma')",
-            name="ck_sugestao_origem",
-        ),
+        CheckConstraint(f"origem IN ({ORIGINS})", name="ck_sugestao_origem"),
         CheckConstraint(
             "confianca IN ('alta','media','baixa')", name="ck_sugestao_confianca"
         ),
@@ -84,6 +87,10 @@ class SuggestionRow(Base):
     tipo_regra_sem_conta: Mapped[str | None] = mapped_column(Text, nullable=True)
     atual: Mapped[bool]
     criada_em: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # Codes the AI hesitated between (IA-09, could); NULL when there is nothing to show.
+    candidates: Mapped[list[str] | None] = mapped_column(
+        "candidatas", ARRAY(Text), nullable=True
+    )
 
 
 class HistoryRule(Base):
