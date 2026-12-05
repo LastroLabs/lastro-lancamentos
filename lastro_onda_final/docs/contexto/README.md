@@ -48,9 +48,9 @@ Valem as R1 a R10 da demo. Acrescentam-se:
 | 15 | WEB-08 | Tela de exportação | must | web | 4–6 | NUC-07 | Raissa | Seg 08–14h |
 | 16 | HAR-07 | Material da demo final | must | harness | 5–7 | NUC-05 | Thomaz | Seg 08–14h |
 | 17 | CLA-04 | Sócio, transferência, maquininha e regra por operação | should | classification | 9–14 | NUC-06 | Júlia | Dom 18h → seg 18h |
-| 18 | CAD-09 | Contas das regras e dos sócios, e a resposta reaplicada | should | registry | 6–9 | NUC-06, NUC-07 | Guilherme | Seg, até 18h |
+| 18 | CAD-09 | Contas das regras e dos sócios, e a resposta reaplicada | should | registry | 6–9 | NUC-06, NUC-07, PER-01, REV-02 | Guilherme | Seg, até 18h |
 | 19 | CAD-10 | Cadastro do cliente na tela: sócios, contas bancárias, editar e inativar | should | web | 7–11 | NUC-07 | João | Seg, até 18h |
-| 20 | ENV-06 | Situação do mês na carteira | should | api | 6–8 | NUC-06, NUC-07 | Thomaz | Seg 14–18h |
+| 20 | ENV-06 | Situação do mês na carteira | should | api | 6–8 | NUC-06, NUC-07, EXP-01 | Thomaz | Seg 14–18h |
 | R1 | EXP-02 | Layout final do Domínio | could* | export | 4–6 | NUC-05 | Caio (seg manhã) ou Júlia (seg tarde) | Seg 08–18h, só com a resposta da contadora |
 | R2 | IA-08 | Lotes e `max_tokens` | could | ai | 2–3 | — | sobra | — |
 | — | IA-09 | Candidatas da IA nas perguntas | could | ai | 4–8 | NUC-06 | sobra (sem ficha) | — |
@@ -60,7 +60,7 @@ Valem as R1 a R10 da demo. Acrescentam-se:
 
 \* A EXP-02 depende de resposta externa; sem ela, a EXP-01 é a entrega. **R1 e R2 são reserva:** as fichas existem (pasta `reserva/` do pacote) mas não entram no PR de sábado; entram num PR curto se a contadora responder (EXP-02) ou se sobrar tempo (IA-08). As linhas "—" não têm ficha.
 
-**Dependências que o `hx` não vê** (o `hx` exige `passing` no arquivo local; colocar todas travaria o `start`): HAR-07 precisa de LEI-02, LEI-03, EXP-01, **CLA-02, CLA-03 e PER-01** mergeadas antes do merge dela (não do `start`; as que tiverem sido cortadas ficam de fora); ENV-06 precisa de PER-01, EXP-01 e REV-02 no merge; EXP-02 precisa da EXP-01; PER-01 e REV-02 só mergeiam depois da NUC-06; REV-02 mergeia **de preferência** depois da PER-01 (não é regra do `hx`); WEB-08 testa com API falsa e só fica útil depois da EXP-01; WEB-06 monta a `ClientQuestions`, que a REV-02 preenche; CAD-09 só mergeia depois da PER-01 (a `reapply_answers` usa o que a PER-01 grava). O revisor do PR confere essas dependências (seção 12).
+**Dependências que o `hx` não vê** (o `hx` exige `passing` no arquivo local; colocar todas travaria o `start`): HAR-07 precisa de LEI-02, LEI-03, EXP-01, **CLA-02, CLA-03 e PER-01** mergeadas antes do merge dela (não do `start`; as que tiverem sido cortadas ficam de fora); ENV-06 precisa de PER-01 e REV-02 no merge (a EXP-01 está no `depende_de`); EXP-02 precisa da EXP-01; PER-01 e REV-02 só mergeiam depois da NUC-06; REV-02 mergeia **de preferência** depois da PER-01 (não é regra do `hx`); WEB-08 testa com API falsa e só fica útil depois da EXP-01; WEB-06 monta a `ClientQuestions`, que a REV-02 preenche; CAD-09 tem PER-01 e REV-02 no `depende_de` (conferência no código, 05/12). O revisor do PR confere essas dependências (seção 12).
 
 **Total das 20 fichas:** 121 a 174 h, mais 1 a 1,5 h de processo por ficha: cerca de 141 a 204 h (a v1.2, com 25 fichas, dava 151 a 219 h). **Só as 16 `must`:** 93 a 132 h, ou 109 a 156 h com o processo, contra cerca de 133 h de capacidade (seção 11). As 4 `should` (CLA-04, CAD-09, CAD-10, ENV-06) são o colchão.
 
@@ -74,7 +74,7 @@ NUC-07 ─────────────┬─ WEB-06 · WEB-08 · CAD-10
 NUC-05 ──┬─ NUC-06 ─┼─ PER-01 ───────────────────────┐
          │          ├─ REV-02 (PER-01 antes, se der)  ┤
          │          ├─ CLA-02 · CLA-03 · CLA-04       │
-         │          ├─ CAD-09 (merge depois da PER-01)│
+         │          ├─ CAD-09 (depois PER-01 e REV-02)│
          │          └─ EXP-01 ──┬─────────────────────┤
          ├─ LEI-02 ─────────────┤                     ▼
          ├─ LEI-03 ─────────────┤                ENV-06 (merge)
