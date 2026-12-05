@@ -24,7 +24,7 @@
 - **Fora do escopo:** código de produção
 - **Pronto quando:** `docker compose run --rm dev pytest tests/core/test_core_final_schema.py tests/parsing/test_parsing_dispatch.py -q` mostra só falhas esperadas
 
-## [ ] T2 · Dependências
+## [x] T2 · Dependências
 - **Critérios da ficha:** c3
 - **Regra de negócio:** ler PDF e gerar planilha exigem duas bibliotecas; elas vão para a imagem que roda em produção, não só para a de desenvolvimento. É a única ficha da onda que acrescenta dependência (R15).
 - **Critérios de aceite:**
@@ -36,7 +36,7 @@
 - **Decisões relacionadas:** D1, D2
 - **Pronto quando:** `pytest tests/core/test_core_final_schema.py::test_nuc05_c3_dependencias -q` passa
 
-## [ ] T3 · `extract_lines`: texto do PDF, linha a linha
+## [x] T3 · `extract_lines`: texto do PDF, linha a linha
 - **Critérios da ficha:** c5 (parte), c6 (parte)
 - **Regra de negócio:** antes de reconhecer o banco, o sistema tira o texto de cada página. PDF que não abre (corrompido ou com senha) não é aceito; PDF que só tem imagem também não, mas com outra mensagem, porque o que fazer é diferente.
 - **Critérios de aceite:**
@@ -50,7 +50,7 @@
 - **Reaproveitar:** `UnreadableStatementError` · **Não criar:** detector de PDF novo
 - **Pronto quando:** T4 e T5 passam o c5 e o c6
 
-## [ ] T4 · `read_statement` e os leitores-esqueleto
+## [x] T4 · `read_statement` e os leitores-esqueleto
 - **Critérios da ficha:** c4, c5
 - **Regra de negócio:** uma porta só para o extrato. Se o arquivo é PDF, o sistema procura no texto a marca do Inter ou do Santander e chama o leitor daquele banco; sem marca, recusa dizendo quais arquivos aceita. Se não é PDF, segue o caminho do OFX de sempre. Nesta ficha os leitores do Inter e do Santander ainda recusam tudo; LEI-02 e LEI-03 os completam.
 - **Critérios de aceite:**
@@ -65,7 +65,7 @@
 - **Fora do escopo:** ler movimentações de PDF (LEI-02/03); `PDF_INCOMPLETE` só existe, não é usado
 - **Pronto quando:** `pytest tests/parsing/test_parsing_dispatch.py::test_nuc05_c4_ofx_continua_igual_pelo_despachante -q` e `pytest tests/parsing -q` passam
 
-## [ ] T5 · Envio usa o despachante; demo e gerador sintético
+## [x] T5 · Envio usa o despachante; demo e gerador sintético
 - **Critérios da ficha:** c4, c5, c6
 - **Regra de negócio:** o cliente que manda PDF pelo link passa a ver a recusa nova. A demo (`hx demo smoke`) espera essa mesma frase. Os leitores precisam de PDFs inventados para testar, com acentos corretos.
 - **Critérios de aceite:**
@@ -78,7 +78,7 @@
 - **Fora do escopo:** geradores por banco (`pdf_sintetico_inter.py` etc., LEI-02/03)
 - **Pronto quando:** `pytest tests/parsing/test_parsing_dispatch.py -q`, `pytest tests/uploads -q` e `pytest tests/harness/test_demo_smoke.py -q` passam
 
-## [ ] T6 · Migração `0010` e ORM
+## [x] T6 · Migração `0010` e ORM
 - **Critérios da ficha:** c1, c2, c7
 - **Regra de negócio:** perguntas ao cliente são guardadas em grupo (`pergunta`) com as linhas de extrato que cada uma cobre (`pergunta_movimentacao`); uma linha só pode estar em uma pergunta viva. Cada exportação fica registrada com o arquivo e seu hash. Tudo isolado por escritório, como as tabelas da demo. As regras ganham tipos novos (maquininha, transferência, receita, despesa, empréstimo) e a sugestão ganha a origem "cliente".
 - **Critérios de aceite:**
@@ -92,7 +92,7 @@
 - **Não criar:** função de apoio para RLS; contratos ou serviços de `questions`/`export` (NUC-06)
 - **Pronto quando:** `pytest tests/core/test_core_final_schema.py -q` e `pytest tests/core/test_core_demo_schema.py -q` passam
 
-## [ ] T7 · Verificação final
+## [x] T7 · Verificação final
 - **Critérios de aceite:**
   - [ ] `git diff f2aaa34 -- tests/` vazio
   - [ ] `ruff check .` limpo

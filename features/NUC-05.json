@@ -10,7 +10,7 @@
   "prioridade": "must",
   "onda": 4,
   "essencial": false,
-  "estado": "in_progress",
+  "estado": "passing",
   "responsavel": "caio-nascime",
   "depende_de": [],
   "bloqueada_por": null,
@@ -119,5 +119,65 @@
       "comando": "pytest tests/core/test_core_demo_schema.py -q"
     }
   ],
-  "evidencia": null
+  "evidencia": {
+    "verificado_em": "2026-12-05T23:58:47Z",
+    "commit": "d1440601c786",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/core/test_core_final_schema.py::test_nuc05_c1_0010_sobe_isola_desce -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/core/test_core_final_schema.py::test_nuc05_c2_restricoes_novas -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/core/test_core_final_schema.py::test_nuc05_c3_dependencias -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/parsing/test_parsing_dispatch.py::test_nuc05_c4_ofx_continua_igual_pelo_despachante -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/parsing -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/uploads -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c5",
+        "comando": "pytest tests/parsing/test_parsing_dispatch.py::test_nuc05_c5_recusas_pdf -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c5",
+        "comando": "pytest tests/harness/test_demo_smoke.py -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c6",
+        "comando": "pytest tests/parsing/test_parsing_dispatch.py::test_nuc05_c6_gerador_sintetico -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c7",
+        "comando": "pytest tests/core/test_core_final_schema.py::test_nuc05_c7_db_05_continua_valida -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c7",
+        "comando": "pytest tests/core/test_core_demo_schema.py -q",
+        "resultado": "ok"
+      }
+    ]
+  }
 }
