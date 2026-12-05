@@ -1,19 +1,18 @@
 # Plan — IA-07 · Vocabulário real na anonimização
 
-**Status:** pronto para revisão  
+**Status:** aprovado por Guilherme na retomada da implementação em 05/12/2026  
 **Branch prevista:** `feat/IA-07-vocabulario-real-na-anonimizacao`  
 **Data:** 05/12/2026 · **Responsável:** guin409  
 **Tasks:** `planos/IA-07/tasks.md`
 
 ## 1. A decidir
 
-- Aprovação deste plano por Guilherme antes de escrever os testes.
 - Mudanças sugeridas na ficha: nenhuma.
 
 ## 2. Decisões do agente
 
-- [ ] **D1 · Preservar `P/` como operação somente se o c1 confirmar a necessidade.** O tokenizador mantém a barra, mas `_classify()` ainda trata o token como parte de um nome quando ele está fora das listas. No caso da ficha, isso pode agrupar `P/` com `VALOR`. A lista de operações é o ajuste previsto pelo plano da onda e evita criar uma exceção em Python. Impacto: T1, T2 e c1.
-- [ ] **D2 · Usar identificadores inventados nas provas.** Reproduzir a estrutura `Cp :` e o separador seguido de um nome fictício. Verificar que a descrição conserva o contexto e que o nome e o número de teste somem. Impacto: T1 e c3.
+- [x] **D1 · Preservar `P/` como operação somente se o c1 confirmar a necessidade.** O tokenizador mantém a barra, mas `_classify()` ainda trata o token como parte de um nome quando ele está fora das listas. No caso da ficha, isso pode agrupar `P/` com `VALOR`. A lista de operações é o ajuste previsto pelo plano da onda e evita criar uma exceção em Python. Impacto: T1, T2 e c1.
+- [x] **D2 · Usar identificadores inventados nas provas.** Reproduzir a estrutura `Cp :` e o separador seguido de um nome fictício. Verificar que a descrição conserva o contexto e que o nome e o número de teste somem. Impacto: T1 e c3.
 
 ## 3. Resumo e abordagem
 
@@ -47,4 +46,4 @@ Preservar as palavras que descrevem operações bancárias para permitir a class
 
 ## 8. Aprovação
 
-- [ ] Confirmação das decisões do plano por Guilherme.
+- [x] Guilherme pediu a execução do fluxo de implementação em 05/12/2026.
