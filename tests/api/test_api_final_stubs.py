@@ -101,6 +101,10 @@ def test_nuc07_c1_rotas_existem_respondem_501(monkeypatch):
             route = route.replace("{account_id}", "{question_id}")
         if "/exports/{account_id}/file" in route:
             route = route.replace("{account_id}", "{export_id}")
+        if "/rule-accounts/income" in route:
+            route = route.replace("/rule-accounts/income", "/rule-accounts/{kind}")
+        if "/partner-accounts/entrada" in route:
+            route = route.replace("/partner-accounts/entrada", "/partner-accounts/{direction}")
         assert method.lower() in current["paths"][f"/api/v1{route}"]
     for path, method in [
         ("/api/v1/publico/{code}/questions", "get"),
