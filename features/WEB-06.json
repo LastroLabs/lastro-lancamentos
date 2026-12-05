@@ -1,0 +1,110 @@
+{
+  "id": "WEB-06",
+  "titulo": "Página do cliente responsiva e link público",
+  "modulo": "web",
+  "requisitos": [
+    "RF-ENV-01",
+    "RF-ENV-02",
+    "RF-AVI-01",
+    "RF-AVI-02"
+  ],
+  "prioridade": "must",
+  "onda": 4,
+  "essencial": false,
+  "estado": "not_started",
+  "responsavel": "jvsauma",
+  "depende_de": [
+    "NUC-07"
+  ],
+  "bloqueada_por": null,
+  "tipo_verificacao": "comando",
+  "criterios": [
+    {
+      "id": "c1",
+      "descricao": "Sem moldura",
+      "exemplo": {
+        "entrada": "Sem moldura",
+        "saida": "Nenhum elemento do PhoneShell"
+      }
+    },
+    {
+      "id": "c2",
+      "descricao": "Aceita OFX e PDF",
+      "exemplo": {
+        "entrada": "Aceita OFX e PDF",
+        "saida": "accept com .ofx e .pdf; ajuda visível"
+      }
+    },
+    {
+      "id": "c3",
+      "descricao": "Mostra os avisos",
+      "exemplo": {
+        "entrada": "API falsa 201 com um aviso",
+        "saida": "sucesso e aviso, na ordem"
+      }
+    },
+    {
+      "id": "c4",
+      "descricao": "Monta as perguntas",
+      "exemplo": {
+        "entrada": "Monta as perguntas",
+        "saida": "A ClientQuestions está na página depois do envio e ao abrir o link"
+      }
+    },
+    {
+      "id": "c5",
+      "descricao": "Link sem configuração, nada muda",
+      "exemplo": {
+        "entrada": "Sem VITE_PUBLIC_APP_URL",
+        "saida": "link http://localhost:5173/enviar/abc…"
+      }
+    },
+    {
+      "id": "c6",
+      "descricao": "Link com configuração",
+      "exemplo": {
+        "entrada": "https://exemplo.trycloudflare.com/",
+        "saida": "https://exemplo.trycloudflare.com/enviar/abc…; o convite usa o mesmo prefixo"
+      }
+    },
+    {
+      "id": "c7",
+      "descricao": "Variável documentada",
+      "exemplo": {
+        "entrada": "Variável documentada",
+        "saida": "web/.env.example com VITE_PUBLIC_APP_URL= vazio"
+      }
+    }
+  ],
+  "verificacao": [
+    {
+      "criterio": "c1",
+      "comando": "pytest tests/web/test_web_client_responsive.py::test_web06_c1_sem_moldura -q"
+    },
+    {
+      "criterio": "c2",
+      "comando": "pytest tests/web/test_web_client_responsive.py::test_web06_c2_aceita_ofx_pdf -q"
+    },
+    {
+      "criterio": "c3",
+      "comando": "pytest tests/web/test_web_client_responsive.py::test_web06_c3_mostra_avisos -q"
+    },
+    {
+      "criterio": "c4",
+      "comando": "pytest tests/web/test_web_client_responsive.py::test_web06_c4_monta_perguntas -q"
+    },
+    {
+      "criterio": "c5",
+      "comando": "pytest tests/web/test_web_public_link_url.py::test_web06_c5_link_sem_configuracao_nada_muda -q"
+    },
+    {
+      "criterio": "c6",
+      "comando": "pytest tests/web/test_web_public_link_url.py::test_web06_c6_link_configuracao -q"
+    },
+    {
+      "criterio": "c7",
+      "comando": "pytest tests/web/test_web_public_link_url.py::test_web06_c7_variavel_documentada -q"
+    }
+  ],
+  "evidencia": null
+}

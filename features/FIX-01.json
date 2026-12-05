@@ -1,0 +1,55 @@
+{
+  "id": "FIX-01",
+  "titulo": "Correções herdadas",
+  "modulo": "registry",
+  "requisitos": [],
+  "prioridade": "must",
+  "onda": 4,
+  "essencial": false,
+  "estado": "not_started",
+  "responsavel": "jvsauma",
+  "depende_de": [],
+  "bloqueada_por": null,
+  "tipo_verificacao": "comando",
+  "criterios": [
+    {
+      "id": "c1",
+      "descricao": "Leituras resistem a entrada inválida",
+      "exemplo": {
+        "entrada": "Leituras resistem a entrada inválida",
+        "saida": "O teste de 2a10ae6, sem edição, verde"
+      }
+    },
+    {
+      "id": "c2",
+      "descricao": "Variáveis chegam ao contêiner",
+      "exemplo": {
+        "entrada": ".env com LASTRO_ENVIO_MB=1",
+        "saida": "no contêiner api, Settings().upload_max_mb = 1 (core/config.py:52)"
+      }
+    },
+    {
+      "id": "c3",
+      "descricao": "WEB-05 estável no mesmo processo",
+      "exemplo": {
+        "entrada": "WEB-05 estável no mesmo processo",
+        "saida": "pytest tests/web -q verde, com os dois testes da WEB-05 no mesmo processo, como no hx verify"
+      }
+    }
+  ],
+  "verificacao": [
+    {
+      "criterio": "c1",
+      "comando": "pytest tests/registry/test_registry_reads_for_modules.py -q"
+    },
+    {
+      "criterio": "c2",
+      "comando": "pytest tests/harness/test_compose_env.py::test_fix01_c2_variaveis_chegam_conteiner -q"
+    },
+    {
+      "criterio": "c3",
+      "comando": "pytest tests/web -q"
+    }
+  ],
+  "evidencia": null
+}

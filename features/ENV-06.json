@@ -1,0 +1,72 @@
+{
+  "id": "ENV-06",
+  "titulo": "Situação do mês na carteira",
+  "modulo": "api",
+  "requisitos": [
+    "RF-ENV-03"
+  ],
+  "prioridade": "should",
+  "onda": 4,
+  "essencial": false,
+  "estado": "not_started",
+  "responsavel": "marrathomaz",
+  "depende_de": [
+    "NUC-06",
+    "NUC-07"
+  ],
+  "bloqueada_por": null,
+  "tipo_verificacao": "comando",
+  "criterios": [
+    {
+      "id": "c1",
+      "descricao": "Etapas",
+      "exemplo": {
+        "entrada": "Seis clientes, um por etapa",
+        "saida": "as seis etapas e textos"
+      }
+    },
+    {
+      "id": "c2",
+      "descricao": "Recorte",
+      "exemplo": {
+        "entrada": "contador_a → só os dele; contador_x",
+        "saida": "nenhum do ESC-1"
+      }
+    },
+    {
+      "id": "c3",
+      "descricao": "Parcial",
+      "exemplo": {
+        "entrada": "Extrato com inicio 05/10 em 10/2026 → \"· extrato parcial\"; extrato que declara o mês inteiro (01/10 a 31/10)",
+        "saida": "sem \"· extrato parcial\""
+      }
+    },
+    {
+      "id": "c4",
+      "descricao": "Tela",
+      "exemplo": {
+        "entrada": "Tela",
+        "saida": "Coluna \"Situação de 11/2026\" na carteira"
+      }
+    }
+  ],
+  "verificacao": [
+    {
+      "criterio": "c1",
+      "comando": "pytest tests/api/test_api_month_situation.py::test_env06_c1_etapas -q"
+    },
+    {
+      "criterio": "c2",
+      "comando": "pytest tests/api/test_api_month_situation.py::test_env06_c2_recorte -q"
+    },
+    {
+      "criterio": "c3",
+      "comando": "pytest tests/api/test_api_month_situation.py::test_env06_c3_parcial -q"
+    },
+    {
+      "criterio": "c4",
+      "comando": "pytest tests/web/test_web_situation_column.py::test_env06_c4_tela -q"
+    }
+  ],
+  "evidencia": null
+}
