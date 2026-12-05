@@ -329,6 +329,53 @@ operacao:
   - palavra: ENERGIA
     fonte: "CNAE 3514-0/00"
     revisado: pendente
+  # IA-07: termos de extrato bancário.
+  - palavra: MENSALIDADE
+    fonte: "https://www.santander.com.br/portal/wps/script/templates/GCMRequest.do?page=5415 (acesso em 05/12/2026)"
+    revisado: pendente
+  - palavra: AVULSA
+    fonte: "https://www.santander.com.br/portal/wps/script/templates/GCMRequest.do?page=5415 (acesso em 05/12/2026)"
+    revisado: pendente
+  - palavra: CANAIS
+    fonte: "https://www.itau.com.br/media/dam/m/6d3a9e687a8205c3/original/Termos-do-extrato-bancario.pdf (acesso em 05/12/2026)"
+    revisado: pendente
+  - palavra: CONTAMAX
+    fonte: "https://cms.santander.com.br/sites/WPS/documentos/arq-condicoes-gerais-de-contas-correntes-pf-private-janeiro2022/22-04-25_190608_anexo1-condicoes-gerais-de-contas-correntes-pfprivate-janeiro2022.pdf (acesso em 05/12/2026)"
+    revisado: pendente
+  - palavra: DEP
+    fonte: "https://www.santander.com.br/blog/para-voce/extrato-eletronico (acesso em 05/12/2026)"
+    revisado: pendente
+  - palavra: DINHEIRO
+    fonte: "https://www.santander.com.br/blog/para-voce/extrato-eletronico (acesso em 05/12/2026)"
+    revisado: pendente
+  - palavra: ATM
+    fonte: "https://www.santander.com.br/blog/para-voce/extrato-eletronico (acesso em 05/12/2026)"
+    revisado: pendente
+  - palavra: AG
+    fonte: "https://www.santander.com.br/blog/para-voce/extrato-eletronico (acesso em 05/12/2026)"
+    revisado: pendente
+  - palavra: CONTAS
+    fonte: "https://www.itau.com.br/media/dam/m/6d3a9e687a8205c3/original/Termos-do-extrato-bancario.pdf (acesso em 05/12/2026)"
+    revisado: pendente
+  - palavra: DIF
+    fonte: "https://www.itau.com.br/media/dam/m/6d3a9e687a8205c3/original/Termos-do-extrato-bancario.pdf (acesso em 05/12/2026)"
+    revisado: pendente
+  - palavra: OUTROS
+    fonte: "https://www.itau.com.br/media/dam/m/6d3a9e687a8205c3/original/Termos-do-extrato-bancario.pdf (acesso em 05/12/2026)"
+    revisado: pendente
+  - palavra: BANCOS
+    fonte: "https://www.itau.com.br/media/dam/m/6d3a9e687a8205c3/original/Termos-do-extrato-bancario.pdf (acesso em 05/12/2026)"
+    revisado: pendente
+  - palavra: DEVOLVIDO
+    fonte: "https://www.bcb.gov.br/meubc/faqs/p/apresentacao-de-cheques-devolvidos (acesso em 05/12/2026)"
+    revisado: pendente
+  - palavra: CDB
+    fonte: "https://cms.santander.com.br/sites/WPS/documentos/arq-condicoes-gerais-de-contas-correntes-pf-private-janeiro2022/22-04-25_190608_anexo1-condicoes-gerais-de-contas-correntes-pfprivate-janeiro2022.pdf (acesso em 05/12/2026)"
+    revisado: pendente
+  - palavra: FEDERAIS
+    fonte: "https://www.planalto.gov.br/ccivil_03/leis/l9430.htm (acesso em 05/12/2026)"
+    revisado: pendente
+
 atividade:
   - palavra: PADARIA
     fonte: "CNAE 4721-1/02"
@@ -841,7 +888,8 @@ conflito:
     cnae: "CNAE 4291-0/00"
 
 # Conectores: dentro de um nome fazem parte dele; na borda ficam em claro.
-conector: [DE, DA, DO, DAS, DOS, E]
+# P/ abrevia "para": https://www.paranaeducacao.pr.gov.br/sites/parana-educacao/arquivos_restritos/files/documento/2024-03/Manual%20de%20Tom%20e%20Voz%20Preduc.pdf#page=36 (acesso em 05/12/2026).
+conector: [DE, DA, DO, DAS, DOS, E, "NO", NA, EM, "P/"]
 # Sufixos que marcam empresa (decidem o tipo EMPRESA).
 sufixo_empresa: [LTDA, SA, EIRELI, SLU, CIA]
 # Sufixos de empresário individual: saem do nome e não decidem o tipo (c8).
