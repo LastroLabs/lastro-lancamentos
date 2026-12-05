@@ -36,6 +36,6 @@
 - **Reaproveitar:** `AppShell`, `PhoneShell`, tokens existentes. **Não criar:** fluxo real de exportação ou perguntas. **Fora:** novas escolhas de visual; referência à estrutura atual e `docs/design/base-visual/DESIGN.md`.
 - **Prova:** `pytest tests/web/test_web_final_base.py::test_nuc07_c5_paginas_novas_abrem -q` e `pytest tests/web -q`.
 
-## [ ] T5 · Verificar e entregar
+## [x] T5 · Verificar e entregar
 - **Critérios:** c1–c5. **Aceite:** testes de produção não foram alterados depois do commit de T1; OpenAPI e schema regenerados; `hx check-clean` e `hx verify` verdes; `hx feature verify NUC-07` grava `passing`; progress atualizado; PR para `developer`.
 - **Prova:** `python tools/harness.py check-clean`, `python tools/harness.py verify`, `python tools/harness.py feature verify NUC-07`.

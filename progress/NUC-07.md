@@ -16,7 +16,7 @@ Como preencher (agente, ao encerrar a sessão):
 Publicar as rotas e os modelos finais da onda 4 com autorização, limitador e recusa de link, respondendo 501 até cada ficha dona assumir. Preparar as seções e páginas do front sem mudar os fluxos atuais.
 
 ## Próxima ação
-Revisar e integrar o PR da NUC-07 em `developer`; depois os donos das fichas dependentes podem iniciar suas implementações.
+Revisar e integrar o PR #175 em `developer`; depois os donos das fichas dependentes podem iniciar suas implementações.
 
 ## Bloqueios e perguntas
 - Nenhum bloqueio técnico conhecido. A revisão do PR é a próxima etapa.
