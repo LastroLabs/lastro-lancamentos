@@ -9,7 +9,7 @@
   "prioridade": "must",
   "onda": 4,
   "essencial": false,
-  "estado": "not_started",
+  "estado": "passing",
   "responsavel": "guin409",
   "depende_de": [],
   "bloqueada_por": null,
@@ -78,5 +78,35 @@
       "comando": "pytest tests/ai/test_ai_preservation_real_banks.py::test_ia07_c5_yaml_le_conectores_certos -q"
     }
   ],
-  "evidencia": null
+  "evidencia": {
+    "verificado_em": "2026-12-05T21:37:05Z",
+    "commit": "cba89d677ae2",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/ai/test_ai_preservation_real_banks.py::test_ia07_c1_descricoes_bancarias_legiveis -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/ai/test_ai_preservation_real_banks.py::test_ia07_c2_nomes_inteiros -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/ai/test_ai_preservation_real_banks.py::test_ia07_c3_protegidos_continuam -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/ai -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c5",
+        "comando": "pytest tests/ai/test_ai_preservation_real_banks.py::test_ia07_c5_yaml_le_conectores_certos -q",
+        "resultado": "ok"
+      }
+    ]
+  }
 }
