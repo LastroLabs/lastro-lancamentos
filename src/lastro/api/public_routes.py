@@ -103,6 +103,10 @@ async def _live_scope(
         raise
 
 
+# Shared by the new public question router. Keep existing callers on the same implementation.
+live_scope = _live_scope
+
+
 class _BodyTooLarge(Exception):
     pass
 

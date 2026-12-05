@@ -9,6 +9,7 @@ import { type UploadAccount, UploadForm } from "../../components/UploadForm";
 import { UploadResult } from "../../components/UploadResult";
 import { copy } from "../../copy";
 import { formatDate } from "../../format/formatDate";
+import { ClientQuestions } from "./ClientQuestions";
 
 type OpenedLink = components["schemas"]["OpenedLinkResponse"];
 type StatementBody =
@@ -136,6 +137,7 @@ export function ClientUpload({ apiClient, code }: ClientUploadProps) {
           <UploadForm key={formKey} accounts={accounts} onSubmit={send} busy={busy} defaultAccountId={lastAccount} />
         </>
       )}
+      {opened && <ClientQuestions />}
     </PhoneShell>
   );
 }
