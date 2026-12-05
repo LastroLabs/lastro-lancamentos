@@ -3,7 +3,7 @@ title: Por que um harness
 description: Como o time vai construir o Lastro rápido e sem retrabalho.
 ---
 
-Sete pessoas, quatro semanas, uma demo ao vivo em 07/12. O **harness** é o conjunto de documentos, scripts e regras que mantém o time e os agentes de IA trabalhando na mesma direção. Ele evita que as pessoas esperem umas pelas outras e que alguém quebre o que já funciona.
+Sete pessoas, quatro semanas, duas demos: 03/12 e a demo ao vivo na banca em 07/12. O **harness** é o conjunto de documentos, scripts e regras que mantém o time e os agentes de IA trabalhando na mesma direção. Ele evita que as pessoas esperem umas pelas outras e que alguém quebre o que já funciona.
 
 O **repositório é a única fonte da verdade**. Se algo não está escrito nele, o agente não sabe e a próxima pessoa também não.
 
@@ -11,7 +11,7 @@ O **repositório é a única fonte da verdade**. Se algo não está escrito nele
 |---|---|
 | Pessoas, todas codando | 7 |
 | Semanas de sprint | 4 |
-| Demo ao vivo na banca | 07/12 |
+| Demos | 03/12 e 07/12 (ao vivo na banca) |
 | Fonte da verdade | 1: o repositório |
 
 ## Cinco coisas que costumam dar errado

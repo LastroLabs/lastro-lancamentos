@@ -1,0 +1,96 @@
+{
+  "id": "ACE-06",
+  "titulo": "Aceitar pedidos simultâneos da mesma sessão sem encerrá-la por engano",
+  "modulo": "access",
+  "requisitos": [
+    "RF-AUT-01"
+  ],
+  "prioridade": "must",
+  "onda": 3,
+  "essencial": false,
+  "estado": "passing",
+  "responsavel": "camposs04",
+  "depende_de": [
+    "ACE-01"
+  ],
+  "bloqueada_por": null,
+  "tipo_verificacao": "comando",
+  "criterios": [
+    {
+      "id": "c1",
+      "descricao": "Pedidos simultâneos com a mesma sessão válida são todos aceitos, sem 401 e sem apagar o cookie",
+      "exemplo": {
+        "entrada": "ESC-1 com contador_a e sessão aberta; 20 rodadas de 8 pedidos ao mesmo tempo com o mesmo cookie, metade GET /api/v1/session e metade GET /api/v1/clients",
+        "saida": "as 160 respostas com status 200; nenhuma com 401 'Sua sessão terminou. Entre de novo.' nem cabeçalho que apague o cookie lastro_session"
+      }
+    },
+    {
+      "id": "c2",
+      "descricao": "Sessão vencida continua recusada, e a resposta apaga o cookie",
+      "exemplo": {
+        "entrada": "contador_a com sessão aberta cujo expira_em já passou; GET /api/v1/session com o cookie",
+        "saida": "status 401; mensagem 'Sua sessão terminou. Entre de novo.'; Set-Cookie apagando lastro_session (Max-Age=0, Path=/api)"
+      }
+    },
+    {
+      "id": "c3",
+      "descricao": "Depois de sair, a sessão continua sem acesso, também com pedidos simultâneos",
+      "exemplo": {
+        "entrada": "contador_a sai (DELETE /api/v1/session); depois, 8 pedidos ao mesmo tempo com o mesmo cookie a GET /api/v1/session",
+        "saida": "os 8 com status 401 e a mensagem 'Sua sessão terminou. Entre de novo.'"
+      }
+    },
+    {
+      "id": "c4",
+      "descricao": "Pedidos simultâneos continuam renovando a expiração da sessão",
+      "exemplo": {
+        "entrada": "sessão de contador_a criada há 3 horas e com expira_em daqui a 5 minutos; uma rodada de 8 pedidos ao mesmo tempo",
+        "saida": "os 8 com status 200; expira_em passa a agora + 2 horas (tolerância de 1 minuto), nunca além de criada_em + 12 horas"
+      }
+    }
+  ],
+  "verificacao": [
+    {
+      "criterio": "c1",
+      "comando": "pytest tests/access/test_sessao_concorrente.py::test_pedidos_simultaneos_da_mesma_sessao_sao_aceitos -q"
+    },
+    {
+      "criterio": "c2",
+      "comando": "pytest tests/access/test_sessao_concorrente.py::test_sessao_vencida_recusada_e_cookie_apagado -q"
+    },
+    {
+      "criterio": "c3",
+      "comando": "pytest tests/access/test_sessao_concorrente.py::test_sessao_encerrada_recusada_com_pedidos_simultaneos -q"
+    },
+    {
+      "criterio": "c4",
+      "comando": "pytest tests/access/test_sessao_concorrente.py::test_pedidos_simultaneos_renovam_a_expiracao -q"
+    }
+  ],
+  "evidencia": {
+    "verificado_em": "2026-12-03T06:07:37Z",
+    "commit": "3fba8ad0afa4",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/access/test_sessao_concorrente.py::test_pedidos_simultaneos_da_mesma_sessao_sao_aceitos -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/access/test_sessao_concorrente.py::test_sessao_vencida_recusada_e_cookie_apagado -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/access/test_sessao_concorrente.py::test_sessao_encerrada_recusada_com_pedidos_simultaneos -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/access/test_sessao_concorrente.py::test_pedidos_simultaneos_renovam_a_expiracao -q",
+        "resultado": "ok"
+      }
+    ]
+  }
+}

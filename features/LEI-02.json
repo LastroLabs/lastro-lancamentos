@@ -1,0 +1,108 @@
+{
+  "id": "LEI-02",
+  "titulo": "Ler o PDF do Inter",
+  "modulo": "parsing",
+  "requisitos": [
+    "RF-LEI-03",
+    "RF-LEI-04"
+  ],
+  "prioridade": "must",
+  "onda": 4,
+  "essencial": false,
+  "estado": "not_started",
+  "responsavel": "marrathomaz",
+  "depende_de": [
+    "NUC-05"
+  ],
+  "bloqueada_por": null,
+  "tipo_verificacao": "comando",
+  "criterios": [
+    {
+      "id": "c1",
+      "descricao": "Lê o sintético",
+      "exemplo": {
+        "entrada": "3 páginas",
+        "saida": "bank_code 077, período, saldo final e N linhas iguais ao gabarito"
+      }
+    },
+    {
+      "id": "c2",
+      "descricao": "PDF = OFX",
+      "exemplo": {
+        "entrada": "PDF = OFX",
+        "saida": "As linhas do PDF e do OFX equivalente, comparadas como lista ordenada por (data, valor, descrição), são iguais"
+      }
+    },
+    {
+      "id": "c3",
+      "descricao": "Dia que atravessa a página",
+      "exemplo": {
+        "entrada": "Dia que atravessa a página",
+        "saida": "A primeira linha da página 2 recebe a data do último dia da página 1"
+      }
+    },
+    {
+      "id": "c4",
+      "descricao": "Integridade",
+      "exemplo": {
+        "entrada": "Valor trocado, linha removida ou \"Saldo total\" diferente",
+        "saida": "PDF_INCOMPLETE"
+      }
+    },
+    {
+      "id": "c5",
+      "descricao": "Saldo negativo no meio do dia",
+      "exemplo": {
+        "entrada": "Saldo negativo no meio do dia",
+        "saida": "Aceito"
+      }
+    },
+    {
+      "id": "c6",
+      "descricao": "Ponta a ponta",
+      "exemplo": {
+        "entrada": "Conta 077 do EMP-1, PDF de 10/2026 pelo link",
+        "saida": "201 com N movimentações"
+      }
+    },
+    {
+      "id": "c7",
+      "descricao": "Sem conteúdo em log",
+      "exemplo": {
+        "entrada": "Erro",
+        "saida": "log com tipo e contagem"
+      }
+    }
+  ],
+  "verificacao": [
+    {
+      "criterio": "c1",
+      "comando": "pytest tests/parsing/test_parsing_inter_pdf.py::test_lei02_c1_le_sintetico -q"
+    },
+    {
+      "criterio": "c2",
+      "comando": "pytest tests/parsing/test_parsing_inter_pdf.py::test_lei02_c2_pdf_ofx -q"
+    },
+    {
+      "criterio": "c3",
+      "comando": "pytest tests/parsing/test_parsing_inter_pdf.py::test_lei02_c3_dia_atravessa_pagina -q"
+    },
+    {
+      "criterio": "c4",
+      "comando": "pytest tests/parsing/test_parsing_inter_pdf.py::test_lei02_c4_integridade -q"
+    },
+    {
+      "criterio": "c5",
+      "comando": "pytest tests/parsing/test_parsing_inter_pdf.py::test_lei02_c5_saldo_negativo_meio_dia -q"
+    },
+    {
+      "criterio": "c6",
+      "comando": "pytest tests/parsing/test_parsing_inter_pdf.py::test_lei02_c6_ponta_ponta -q"
+    },
+    {
+      "criterio": "c7",
+      "comando": "pytest tests/parsing/test_parsing_inter_pdf.py::test_lei02_c7_sem_conteudo_log -q"
+    }
+  ],
+  "evidencia": null
+}

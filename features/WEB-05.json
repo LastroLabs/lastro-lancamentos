@@ -1,0 +1,116 @@
+{
+  "id": "WEB-05",
+  "titulo": "Tela da revisão: quadro em grupos, aceitar selecionadas, trocar a conta, deixar pendente e classificar de novo",
+  "modulo": "web",
+  "requisitos": [
+    "RF-REV-01",
+    "RF-REV-02",
+    "RF-CLA-06",
+    "RF-AVI-02"
+  ],
+  "prioridade": "must",
+  "onda": 3,
+  "essencial": false,
+  "estado": "passing",
+  "responsavel": "RaissaOliveira19",
+  "depende_de": [
+    "WEB-01"
+  ],
+  "bloqueada_por": null,
+  "tipo_verificacao": "comando",
+  "criterios": [
+    {
+      "id": "c1",
+      "descricao": "A tela mostra o quadro do mês com os grupos, o progresso, o extrato e os avisos",
+      "exemplo": {
+        "entrada": "/contador/clientes/{id}/revisao/2026-10 com API falsa do quadro: 13 prontas, 0 confirmadas, 17 pendentes, 0 de 30 revisadas, extrato da Conta movimento com saldo final -1000033 e IA ligada, e um aviso",
+        "saida": "'Prontas (13)', 'Confirmadas pelo cliente (0)', 'Pendentes (17)', 'Revisadas 0 de 30', 'Conta movimento: 30 movimentações · saldo final segundo o banco R$ -10.000,33', 'IA ligada' e o texto do aviso; nenhuma frase dizendo que o saldo confere"
+      }
+    },
+    {
+      "id": "c2",
+      "descricao": "Aceitar as selecionadas manda um lote só e recarrega o quadro",
+      "exemplo": {
+        "entrada": "filtrar a origem regra em Prontas, selecionar todas e clicar em Aceitar selecionadas",
+        "saida": "1 POST /api/v1/clients/{id}/review/accept com os 13 ids; depois um novo GET do quadro"
+      }
+    },
+    {
+      "id": "c3",
+      "descricao": "Trocar a conta só oferece analíticas, e deixar pendente marca a linha",
+      "exemplo": {
+        "entrada": "na PAGTO ALUGUEL, abrir a troca e escolher '4102 Aluguel'; em outra linha, clicar em Deixar pendente",
+        "saida": "o seletor tem só as contas do campo accounts do quadro, nenhuma de grupo; 1 POST .../transactions/{tid}/review com {action: 'trocar', account_code: '4102'}; depois 1 com {action: 'pendente'}; o quadro recarrega"
+      }
+    },
+    {
+      "id": "c4",
+      "descricao": "Classificar de novo chama a rota do extrato e recarrega o quadro",
+      "exemplo": {
+        "entrada": "clicar em Classificar de novo no cabeçalho da Conta movimento",
+        "saida": "1 POST /api/v1/clients/{id}/statements/{statement_id}/classify; a mensagem 'Classificação refeita: 16 pela IA, 0 sem sugestão.' com os números da resposta; novo GET do quadro"
+      }
+    },
+    {
+      "id": "c5",
+      "descricao": "Erros da API aparecem em português, sem termo técnico",
+      "exemplo": {
+        "entrada": "422 na troca com detail 'A conta 41 é um grupo. Escolha uma conta analítica do plano do cliente.'; 403 no quadro; falha de rede ao aceitar",
+        "saida": "o texto do detail; 'Atribua este cliente a você para fazer isso.'; 'Não foi possível falar com o Lastro. Confira sua conexão e tente de novo.'"
+      }
+    }
+  ],
+  "verificacao": [
+    {
+      "criterio": "c1",
+      "comando": "pytest tests/web/test_web05_tela_da_revisao.py::test_web05_quadro_com_grupos_progresso_e_avisos -q"
+    },
+    {
+      "criterio": "c2",
+      "comando": "pytest tests/web/test_web05_tela_da_revisao.py::test_web05_aceitar_selecionadas_em_lote -q"
+    },
+    {
+      "criterio": "c3",
+      "comando": "pytest tests/web/test_web05_tela_da_revisao.py::test_web05_trocar_so_analiticas_e_pendente -q"
+    },
+    {
+      "criterio": "c4",
+      "comando": "pytest tests/web/test_web05_tela_da_revisao.py::test_web05_classificar_de_novo -q"
+    },
+    {
+      "criterio": "c5",
+      "comando": "pytest tests/web/test_web05_tela_da_revisao.py::test_web05_erros_em_portugues -q"
+    }
+  ],
+  "evidencia": {
+    "verificado_em": "2026-12-03T13:20:57Z",
+    "commit": "66f07d07690f",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/web/test_web05_tela_da_revisao.py::test_web05_quadro_com_grupos_progresso_e_avisos -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/web/test_web05_tela_da_revisao.py::test_web05_aceitar_selecionadas_em_lote -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/web/test_web05_tela_da_revisao.py::test_web05_trocar_so_analiticas_e_pendente -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/web/test_web05_tela_da_revisao.py::test_web05_classificar_de_novo -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c5",
+        "comando": "pytest tests/web/test_web05_tela_da_revisao.py::test_web05_erros_em_portugues -q",
+        "resultado": "ok"
+      }
+    ]
+  }
+}

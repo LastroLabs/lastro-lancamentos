@@ -1,0 +1,254 @@
+{
+  "id": "ENV-01",
+  "titulo": "Receber o extrato que o cliente envia pelo link: conferir o arquivo, gravar as movimentações e responder em português",
+  "modulo": "uploads",
+  "requisitos": [
+    "RF-ENV-02",
+    "RF-LEI-05",
+    "RF-AVI-01",
+    "RF-AVI-02",
+    "RF-SEG-01"
+  ],
+  "prioridade": "must",
+  "onda": 3,
+  "essencial": false,
+  "estado": "passing",
+  "responsavel": "camposs04",
+  "depende_de": [
+    "HAR-03",
+    "CAD-04"
+  ],
+  "bloqueada_por": null,
+  "tipo_verificacao": "comando",
+  "criterios": [
+    {
+      "id": "c1",
+      "descricao": "O extrato aceito é gravado com envio, extrato e movimentações numa transação só",
+      "exemplo": {
+        "entrada": "demo_world; competência 10/2026 e link do EMP-1; receive_statement com escopo do link, a Conta movimento e ofx/EMP-1-01.ofx, às 02/12/2026 14:05 (horário de Brasília)",
+        "saida": "new_count 30; extrato com banco 001, início 01/10/2026, fim 31/10/2026, saldo_final_centavos -1000033, soma_centavos -2021425 e classificação aguardando; envio com origem link, o link_id do link, sha256 do arquivo e tamanho em bytes; mensagem 'Recebemos o extrato da Conta movimento de 10/2026: 30 movimentações. Obrigado!'"
+      }
+    },
+    {
+      "id": "c2",
+      "descricao": "O saldo do arquivo é só informação: na demo, extrato com linha faltando é recebido (limitação da D-G, conferência é da VAL-01)",
+      "exemplo": {
+        "entrada": "EMP-1-01.ofx sem o bloco LEDGERBAL; em outro teste, EMP-1-01.ofx sem a transação F220920002, montado em tmp_path",
+        "saida": "o primeiro é recebido com saldo_final_centavos nulo e sem aviso; o segundo é recebido com 29 movimentações"
+      }
+    },
+    {
+      "id": "c3",
+      "descricao": "O mesmo arquivo enviado de novo não duplica nada",
+      "exemplo": {
+        "entrada": "depois de c1, o mesmo EMP-1-01.ofx para a Conta movimento",
+        "saida": "recusa duplicate_file com 'Este arquivo já foi recebido em 02/12/2026 às 14:05. Nada foi duplicado.'; continuam 1 envio, 1 extrato e 30 movimentações"
+      }
+    },
+    {
+      "id": "c4",
+      "descricao": "Outro arquivo da mesma conta e mês é recusado (um extrato por conta e mês)",
+      "exemplo": {
+        "entrada": "depois de c1, um OFX diferente de 10/2026 para a Conta movimento (EMP-1-01 sem a última transação)",
+        "saida": "recusa already_received com 'Já recebemos o extrato de 10/2026 da Conta movimento. Se precisar trocar, fale com o seu contador.'; nada gravado"
+      }
+    },
+    {
+      "id": "c5",
+      "descricao": "O banco do arquivo tem de ser o banco da conta escolhida",
+      "exemplo": {
+        "entrada": "ofx/EMP-1-02.ofx (banco 077) para a Conta movimento (001) do EMP-1; depois EMP-1-01.ofx sem BANKID para a Conta movimento",
+        "saida": "recusa wrong_bank com 'Este extrato é do banco 077, mas a conta escolhida é do banco 001. Escolha a conta certa.'; o sem BANKID é recebido com o aviso 'O arquivo não diz de que banco é. Conferimos só o mês e as movimentações.'"
+      }
+    },
+    {
+      "id": "c6",
+      "descricao": "As movimentações do arquivo têm de ser do mês da competência",
+      "exemplo": {
+        "entrada": "EMP-1-01.ofx (outubro) com escopo da competência 11/2026",
+        "saida": "recusa wrong_period com 'Este extrato tem movimentações de 10/2026, mas o envio é para 11/2026. Exporte o mês certo.'"
+      }
+    },
+    {
+      "id": "c7",
+      "descricao": "Arquivo ilegível, grande demais ou de conta fora da lista é recusado sem gravar nada",
+      "exemplo": {
+        "entrada": "um PDF sintético; um arquivo de 21 MiB; a Conta movimento do EMP-2 (mesmo escritório) no escopo do EMP-1",
+        "saida": "unreadable com a mensagem da LEI-01 ('Ainda não lemos PDF. ...'); too_large com 'O arquivo passa de 20 MB. Exporte um período menor.'; wrong_account com 'Escolha uma das contas bancárias da lista.'; nos três, nenhuma linha em envio, extrato nem movimentacao"
+      }
+    },
+    {
+      "id": "c8",
+      "descricao": "As listagens do envio servem à revisão e à integração, só do próprio escritório",
+      "exemplo": {
+        "entrada": "depois de c1: list_transactions(statement_id=...), list_uploads(EMP-1, 10/2026) e set_classification_state(..., 'concluida', ai_enabled=True); depois list_uploads numa sessão do ESC-2",
+        "saida": "30 StoredTransaction na ordem do arquivo; 1 UploadSummary com a Conta movimento, origem link, 30 linhas, saldo final -1000033 e classificação aguardando, que depois vira concluida com ai_enabled True; no ESC-2, lista vazia"
+      }
+    },
+    {
+      "id": "c9",
+      "descricao": "Pelo link, o cliente vê só as contas bancárias em uso no mês, sem dado sensível",
+      "exemplo": {
+        "entrada": "GET /api/v1/publico/{code}/bank-accounts com o link do EMP-1 de 10/2026",
+        "saida": "200 com [{bank_account_id, nickname 'Conta movimento', bank_code '001', bank_name 'Banco do Brasil S.A.'}, {... 'Conta reserva', '077', 'Banco Inter S.A.'}]; nenhum firm_id, client_id nem CNPJ na resposta"
+      }
+    },
+    {
+      "id": "c10",
+      "descricao": "O envio pelo link é recebido com 201 e a mensagem ao cliente",
+      "exemplo": {
+        "entrada": "POST /api/v1/publico/{code}/statements multipart com bank_account_id da Conta movimento e file EMP-1-01.ofx",
+        "saida": "201 {result: 'recebido', message: 'Recebemos o extrato da Conta movimento de 10/2026: 30 movimentações. Obrigado!', transaction_count: 30}; sem ids na resposta; o envio gravado tem origem link e o link_id do link"
+      }
+    },
+    {
+      "id": "c11",
+      "descricao": "Arquivo errado volta com o que fazer, e o cliente tenta de novo pelo mesmo link",
+      "exemplo": {
+        "entrada": "POST com um PDF sintético; depois POST com EMP-1-01.ofx pelo mesmo link",
+        "saida": "422 application/problem+json com title 'Arquivo não aceito' e detail 'Ainda não lemos PDF. Envie o extrato em OFX, que o banco oferece no internet banking.', nada gravado; depois 201"
+      }
+    },
+    {
+      "id": "c12",
+      "descricao": "Link inexistente, vencido ou invalidado recebe sempre a mesma recusa, no GET e no POST",
+      "exemplo": {
+        "entrada": "os três casos, no GET das contas e no POST com arquivo válido",
+        "saida": "404 com title 'Link inválido' e detail 'Este link não vale mais. Peça um novo ao seu contador.', corpos idênticos nos seis; nenhuma linha em envio"
+      }
+    },
+    {
+      "id": "c13",
+      "descricao": "Cada recusa do envio sai pelo link com o status certo",
+      "exemplo": {
+        "entrada": "pelo link do EMP-1: EMP-1-02.ofx na Conta movimento; arquivo de 21 MiB; EMP-1-01.ofx de novo depois de recebido; OFX de novembro; bank_account_id da conta do EMP-2",
+        "saida": "422 com o texto de wrong_bank; 413 com o de too_large; 409 com o de duplicate_file; 422 com o de wrong_period; 422 com 'Escolha uma das contas bancárias da lista.'"
+      }
+    }
+  ],
+  "verificacao": [
+    {
+      "criterio": "c1",
+      "comando": "pytest tests/uploads/test_uploads_receive.py::test_env01_extrato_aceito_gravado_numa_transacao -q"
+    },
+    {
+      "criterio": "c2",
+      "comando": "pytest tests/uploads/test_uploads_receive.py::test_env01_saldo_so_informativo_limitacao_da_demo_ate_val01 -q"
+    },
+    {
+      "criterio": "c3",
+      "comando": "pytest tests/uploads/test_uploads_receive.py::test_env01_mesmo_arquivo_nao_duplica -q"
+    },
+    {
+      "criterio": "c4",
+      "comando": "pytest tests/uploads/test_uploads_receive.py::test_env01_um_extrato_por_conta_e_mes -q"
+    },
+    {
+      "criterio": "c5",
+      "comando": "pytest tests/uploads/test_uploads_receive.py::test_env01_banco_do_arquivo_igual_ao_da_conta -q"
+    },
+    {
+      "criterio": "c6",
+      "comando": "pytest tests/uploads/test_uploads_receive.py::test_env01_movimentacoes_do_mes_da_competencia -q"
+    },
+    {
+      "criterio": "c7",
+      "comando": "pytest tests/uploads/test_uploads_receive.py::test_env01_ilegivel_grande_ou_outra_conta_nao_grava -q"
+    },
+    {
+      "criterio": "c8",
+      "comando": "pytest tests/uploads/test_uploads_receive.py::test_env01_listagens_para_revisao_e_integracao -q"
+    },
+    {
+      "criterio": "c9",
+      "comando": "pytest tests/uploads/test_uploads_public_link.py::test_env02_contas_do_mes_sem_dado_sensivel -q"
+    },
+    {
+      "criterio": "c10",
+      "comando": "pytest tests/uploads/test_uploads_public_link.py::test_env02_envio_pelo_link_recebido -q"
+    },
+    {
+      "criterio": "c11",
+      "comando": "pytest tests/uploads/test_uploads_public_link.py::test_env02_arquivo_errado_e_nova_tentativa -q"
+    },
+    {
+      "criterio": "c12",
+      "comando": "pytest tests/uploads/test_uploads_public_link.py::test_env02_link_invalido_mesma_recusa -q"
+    },
+    {
+      "criterio": "c13",
+      "comando": "pytest tests/uploads/test_uploads_public_link.py::test_env02_recusas_com_status_certo -q"
+    }
+  ],
+  "evidencia": {
+    "verificado_em": "2026-12-03T03:44:01Z",
+    "commit": "74a974504010",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/uploads/test_uploads_receive.py::test_env01_extrato_aceito_gravado_numa_transacao -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/uploads/test_uploads_receive.py::test_env01_saldo_so_informativo_limitacao_da_demo_ate_val01 -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/uploads/test_uploads_receive.py::test_env01_mesmo_arquivo_nao_duplica -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/uploads/test_uploads_receive.py::test_env01_um_extrato_por_conta_e_mes -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c5",
+        "comando": "pytest tests/uploads/test_uploads_receive.py::test_env01_banco_do_arquivo_igual_ao_da_conta -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c6",
+        "comando": "pytest tests/uploads/test_uploads_receive.py::test_env01_movimentacoes_do_mes_da_competencia -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c7",
+        "comando": "pytest tests/uploads/test_uploads_receive.py::test_env01_ilegivel_grande_ou_outra_conta_nao_grava -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c8",
+        "comando": "pytest tests/uploads/test_uploads_receive.py::test_env01_listagens_para_revisao_e_integracao -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c9",
+        "comando": "pytest tests/uploads/test_uploads_public_link.py::test_env02_contas_do_mes_sem_dado_sensivel -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c10",
+        "comando": "pytest tests/uploads/test_uploads_public_link.py::test_env02_envio_pelo_link_recebido -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c11",
+        "comando": "pytest tests/uploads/test_uploads_public_link.py::test_env02_arquivo_errado_e_nova_tentativa -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c12",
+        "comando": "pytest tests/uploads/test_uploads_public_link.py::test_env02_link_invalido_mesma_recusa -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c13",
+        "comando": "pytest tests/uploads/test_uploads_public_link.py::test_env02_recusas_com_status_certo -q",
+        "resultado": "ok"
+      }
+    ]
+  }
+}

@@ -1,0 +1,123 @@
+{
+  "id": "NUC-05",
+  "titulo": "Fundação: leitura de PDF, dependências e migração",
+  "modulo": "core",
+  "requisitos": [
+    "BD-02",
+    "RF-SEG-02",
+    "RF-LEI-03"
+  ],
+  "prioridade": "must",
+  "onda": 4,
+  "essencial": false,
+  "estado": "not_started",
+  "responsavel": "caio-nascime",
+  "depende_de": [],
+  "bloqueada_por": null,
+  "tipo_verificacao": "comando",
+  "criterios": [
+    {
+      "id": "c1",
+      "descricao": "A 0010 sobe, isola e desce",
+      "exemplo": {
+        "entrada": "Banco zerado → alembic heads = 0010; pergunta, pergunta_movimentacao e exportacao com relforcerowsecurity; conta_regra_cliente aceita maquininha; sugestao aceita cliente; ESC-2 não vê linhas do ESC-1; downgrade -1 em banco sem linhas novas",
+        "saida": "0009 sem as tabelas"
+      }
+    },
+    {
+      "id": "c2",
+      "descricao": "Restrições novas",
+      "exemplo": {
+        "entrada": "Duas linhas vivas da mesma movimentação em pergunta_movimentacao → UniqueViolation; pergunta respondida sem resposta → CheckViolation; receita numa pergunta de saida → CheckViolation; exportacao com linhas 0 ou sha256 de 63 caracteres → CheckViolation; pergunta cancelada sem cancelada_por → CheckViolation; resolvida sem cancelada_por",
+        "saida": "aceita"
+      }
+    },
+    {
+      "id": "c3",
+      "descricao": "Dependências",
+      "exemplo": {
+        "entrada": "Dependências",
+        "saida": "import pdfplumber, openpyxl no contêiner api; uv lock --locked sem mudança"
+      }
+    },
+    {
+      "id": "c4",
+      "descricao": "OFX continua igual pelo despachante",
+      "exemplo": {
+        "entrada": "OFX continua igual pelo despachante",
+        "saida": "read_statement(<EMP-1-01.ofx>) = read_ofx(...); tests/parsing e tests/uploads verdes, com as duas asserções de mensagem de PDF atualizadas para PDF_UNKNOWN (R16)"
+      }
+    },
+    {
+      "id": "c5",
+      "descricao": "Recusas de PDF",
+      "exemplo": {
+        "entrada": "PDF mínimo da HAR-06 → PDF_UNKNOWN; PDF com página sem texto → PDF_NO_TEXT; %PDF corrompido → PDF_UNKNOWN (sem PdfminerException escapando); PDF com BOM antes de %PDF",
+        "saida": "tratado como PDF"
+      }
+    },
+    {
+      "id": "c6",
+      "descricao": "Gerador sintético",
+      "exemplo": {
+        "entrada": "Duas páginas com \"Período\", \"ação\" e \"débito\"",
+        "saida": "extract_lines devolve as linhas na ordem e com os acentos certos"
+      }
+    },
+    {
+      "id": "c7",
+      "descricao": "DB-05 continua válida",
+      "exemplo": {
+        "entrada": "DB-05 continua válida",
+        "saida": "c1 e c7 da DB-05, atualizados (R16), verdes"
+      }
+    }
+  ],
+  "verificacao": [
+    {
+      "criterio": "c1",
+      "comando": "pytest tests/core/test_core_final_schema.py::test_nuc05_c1_0010_sobe_isola_desce -q"
+    },
+    {
+      "criterio": "c2",
+      "comando": "pytest tests/core/test_core_final_schema.py::test_nuc05_c2_restricoes_novas -q"
+    },
+    {
+      "criterio": "c3",
+      "comando": "pytest tests/core/test_core_final_schema.py::test_nuc05_c3_dependencias -q"
+    },
+    {
+      "criterio": "c4",
+      "comando": "pytest tests/parsing/test_parsing_dispatch.py::test_nuc05_c4_ofx_continua_igual_pelo_despachante -q"
+    },
+    {
+      "criterio": "c4",
+      "comando": "pytest tests/parsing -q"
+    },
+    {
+      "criterio": "c4",
+      "comando": "pytest tests/uploads -q"
+    },
+    {
+      "criterio": "c5",
+      "comando": "pytest tests/parsing/test_parsing_dispatch.py::test_nuc05_c5_recusas_pdf -q"
+    },
+    {
+      "criterio": "c5",
+      "comando": "pytest tests/harness/test_demo_smoke.py -q"
+    },
+    {
+      "criterio": "c6",
+      "comando": "pytest tests/parsing/test_parsing_dispatch.py::test_nuc05_c6_gerador_sintetico -q"
+    },
+    {
+      "criterio": "c7",
+      "comando": "pytest tests/core/test_core_final_schema.py::test_nuc05_c7_db_05_continua_valida -q"
+    },
+    {
+      "criterio": "c7",
+      "comando": "pytest tests/core/test_core_demo_schema.py -q"
+    }
+  ],
+  "evidencia": null
+}

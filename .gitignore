@@ -38,6 +38,9 @@ htmlcov/
 *.egg-info/
 build/
 
+# Cache de respostas da IA (IA-05, LASTRO_LLM_CACHE_DIR)
+.cache/
+
 # Logs
 *.log
 npm-debug.log*
@@ -58,3 +61,7 @@ desktop.ini
 
 # Exceção: o modelo de variáveis de ambiente é versionado
 !.env.example
+
+# Front (web/): dependências e cache do pnpm
+web/node_modules/
+.pnpm-store/

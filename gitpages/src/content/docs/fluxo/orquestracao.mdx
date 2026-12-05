@@ -5,12 +5,13 @@ description: Quem faz o quê e quando, do hx feature start ao merge na developer
 
 import Mermaid from '../../../components/Mermaid.astro';
 
-Esta página é o mapa do processo, como ele funciona hoje (18/11/2026). Ela diz quem age em cada passo, qual comando roda e onde fica cada artefato. Os detalhes ficam nas páginas linkadas.
+Esta página é o mapa do processo, como ele funciona hoje (escrita em 18/11/2026 e revisada em 02/12/2026). Ela diz quem age em cada passo, qual comando roda e onde fica cada artefato. Os detalhes ficam nas páginas linkadas.
 
 Tudo o que aparece aqui foi conferido em duas fontes:
 
 - o código da branch `developer`: `tools/harness.py`, `AGENTS.md` e `.claude/commands/planejar.md`;
-- o `docs/decisoes/DECISIONS.md` de 18/11.
+- o `docs/decisoes/DECISIONS.md` de 18/11;
+- em 02/12/2026, de novo na `developer` (`20eb544`): `features/*.json`, `.github/CODEOWNERS` e os rulesets do repositório.
 
 O que ainda não existe está marcado como **Planejado**.
 
@@ -51,13 +52,26 @@ Handles e cartões em [Equipe](/lastro-lancamentos/home/equipe/).
 | 6 | Agente | Sessão nova de implementação: segue as tasks sem editar `tests/` (AGENTS.md, regra 3). `hx verify` com frequência | Código passando |
 | 7 | Dev e hx | `hx verify`, depois `hx feature verify <ID>`, depois `git commit features/<ID>.json` | Ficha `passing` com evidência (data, commit e resultado por critério) |
 | 8 | Dev | `hx check-clean` e, ao encerrar a sessão, o agente atualiza o `progress/<ID>.md` | Nenhum dado real; progress em dia |
-| 9 | Dev | PR da `feat/<ID>-...` para a **`developer`**, com o template | A CI (`pr.yml`) roda `hx verify` e `hx check-clean` |
+| 9 | Dev | PR da `feat/<ID>-...` para a **`developer`**, com o template | A CI (`pr.yml`) roda `hx verify` e `hx check-clean`; o GitHub pede revisão aos CODEOWNERS |
 | 10 | Revisor | `git diff <hash> -- tests/`, `hx feature verify <ID>` na própria máquina e a rubrica | Aceitar (≥ 9/12 e nenhum 0 em Correção, Verificação ou Escopo), pedir ajustes ou bloquear |
-| 11 | Revisor | Merge na `developer` | A feature entra na branch da verdade (PROC-01) |
+| 11 | Revisor | Merge na `developer` por **squash**, com os checks verdes e 1 aprovação de CODEOWNER | A feature entra na branch da verdade (PROC-01) como um commit só |
 
-Depois do merge, a dev pode abrir a próxima feature: o `hx feature start` recusa enquanto existir outra branch `feat/*` dela fora da `developer` (WIP = 1).
+A dev pode abrir a próxima feature sem esperar o merge: o `hx feature start` não olha outras branches `feat/*` nem PRs abertos, só exige as dependências `passing`.
 
-A `main` recebe só a release e o site. Não há comando do `hx` para a release; ela é um PR da `developer` para a `main`.
+A `main` recebe só a release e o site. Não há comando do `hx` para a release; ela é um PR da `developer` para a `main`, mesclado por merge commit.
+
+## Branches, merge e revisão
+
+Conferido em 02/12/2026 nos rulesets do repositório (`gh api repos/LastroLabs/lastro-lancamentos/rulesets`) e no `.github/CODEOWNERS`.
+
+| Branch | Como entra | Regras do GitHub |
+|---|---|---|
+| `developer` (branch da verdade, PROC-01) | PR de `feat/<ID>-<slug>` ou `docs/<assunto>`, **squash** (um commit por PR, com `(#n)` no fim) | 1 aprovação com revisão de CODEOWNER; aprovação cai a cada push novo; checks `verify` e `check-clean` obrigatórios; sem force push e sem apagar a branch |
+| `main` (release e site) | PR de release `developer → main`, **merge commit** | 1 aprovação com revisão de CODEOWNER; sem force push e sem apagar a branch; nenhum check obrigatório |
+
+- **CODEOWNERS:** `tools/`, `.github/` e `features/` são do harness, com dois donos (caio-nascime e camposs04), porque ninguém aprova o próprio PR. O resto do repositório pode ser aprovado por qualquer pessoa do time listada no arquivo.
+- **Revisão cruzada:** quem revisa é sempre outra pessoa. Ela roda `hx feature verify <ID>` na própria máquina, confere o `git diff <hash> -- tests/` e dá a nota pela [rubrica](/lastro-lancamentos/harness/regras/) (aceitar com 9 ou mais de 12 e nenhum 0 em Correção, Verificação ou Escopo).
+- **Site:** o deploy do GitHub Pages (`deploy-docs.yml`) roda só em push na `main` que mexe em `gitpages/`. Mudança no site chega ao ar na próxima release.
 
 Detalhes:
 
@@ -106,8 +120,8 @@ O `hx` recusa iniciar ou verificar uma ficha `blocked` e aponta o `DECISIONS.md`
 | Ficha da feature | `features/<ID>.json` | Líder, por PR | Critérios: PR revisado. `estado` e `evidencia`: só o `hx` |
 | Diário da feature | `progress/<ID>.md` | `hx feature start`, a partir de `docs/templates/progress.md` | O agente, ao encerrar a sessão; a dev confere |
 | Plano e tasks | `planos/<ID>/plan.md` e `planos/<ID>/tasks.md` | `/planejar <ID>` (`.claude/commands/planejar.md`) | O agente gera; só um humano marca o plan como aprovado |
-| Decisões | `docs/decisoes/DECISIONS.md` | A líder decide; registro por PR | Por PR. O conteúdo de 18/11 está na branch `fichas/onda-s1`, ainda não mesclada na `developer` |
-| Requisitos como dados | `docs/requisitos/requisitos_lastro.json` | Líder | Por PR. Hoje só na branch `fichas/onda-s1` |
+| Decisões | `docs/decisoes/DECISIONS.md` | A líder decide; registro por PR | Por PR |
+| Requisitos como dados | `docs/requisitos/requisitos_lastro.json` | Líder | Por PR |
 | Regras para o agente | `AGENTS.md` (o `CLAUDE.md` aponta para ele) | Donos do harness | Por PR |
 
 ### Formato das fichas
@@ -115,13 +129,13 @@ O `hx` recusa iniciar ou verificar uma ficha `blocked` e aponta o `DECISIONS.md`
 As regras de ficha vêm das decisões de 18/11 (ver [Decisão: processo e fichas](/lastro-lancamentos/decisoes/processo/)):
 
 - o arquivo é `features/<ID>.json`, com `id` igual ao nome do arquivo;
-- o ID é a sigla do módulo + `-nn` (`ACE-01`, `CAD-03`, `NUC-01`), com `HAR-nn` para o harness e `CI-nn` para a CI;
-- `modulo` é um dos 14 módulos de `src/lastro/`, `harness` ou `ci`;
+- o ID segue `^[A-Z]{2,4}-\d{2}$`; por convenção a sigla lembra o módulo (`ACE-01`, `CAD-03`, `NUC-01`, `HAR-nn`, `CI-nn`), sem checagem automática;
+- `modulo` é um dos 14 módulos de `src/lastro/`, `harness`, `ci` ou `web`;
 - `onda` vai de 1 a 4;
 - `verificacao` lista 100% dos testes, com `pytest` ou `ruff check`.
 
-:::note[Planejado]
-O `hx` hoje confere o `id` contra o nome do arquivo, os campos obrigatórios, o estado, a verificação de cada critério, os comandos permitidos e o grafo de dependências. A regex do ID, a lista de módulos, a faixa de `onda` e a `prioridade` serão conferidas pela ficha **HAR-04** (em revisão).
+:::note[Implementado (HAR-04)]
+O `hx` confere o `id` contra o nome do arquivo, os campos obrigatórios (e recusa campo a mais), o estado, a verificação de cada critério, os comandos permitidos e o grafo de dependências. Também confere o padrão do ID, a lista de módulos, a faixa de `onda`, a `prioridade`, os campos fixos, o `responsavel` na equipe e o nome de teste repetido entre fichas. As regras novas só valem se `gitpages/src/data/equipe.ts` existir na raiz. A regra da dependência direta na mesma onda (P-03) não é conferida pelo `hx`.
 :::
 
 ## Ondas e metas
@@ -138,8 +152,8 @@ Onda = semana do cronograma (PROC-03). A meta conta fichas `passing`, acumuladas
 - Na onda 1 contam só as fichas novas; HAR-02 e HX-10, que já estavam `passing`, ficam fora da conta (P-07).
 - Na distribuição, cada pessoa tem uma feature em andamento por vez, e ninguém recebe na mesma onda duas fichas ligadas por dependência direta (P-03).
 
-O primeiro lote, da onda S1, tem 19 fichas **em revisão** na branch `fichas/onda-s1`: 6 na onda 1 e 13 na onda 2. Elas ainda não estão na `developer`, então o `hx state` da `developer` não as mostra. A relação RF → ficha está em [Rastreabilidade](/lastro-lancamentos/requisitos/rastreabilidade/#requisito--ficha).
+Em 02/12/2026 a `developer` tem **42 fichas, 30 `passing`**, distribuídas em 14 na onda 1, 16 na onda 2, 11 na onda 3 e 1 na onda 4. As metas acima foram fixadas para 39 fichas, antes das fichas da demo; a conta por onda e por módulo está em [Status da implementação](/lastro-lancamentos/status/implementacao/). A relação RF → ficha está em [Rastreabilidade](/lastro-lancamentos/requisitos/rastreabilidade/#requisito--ficha).
 
 Datas e marcos em [Cronograma](/lastro-lancamentos/visao/cronograma/).
 
-Fontes: `tools/harness.py`, `AGENTS.md`, `.claude/commands/planejar.md`, `.github/workflows/pr.yml`, `.github/pull_request_template.md`, `docs/rubrica-revisao.md` e `docs/templates/` (branch `developer`, 18/11/2026); `docs/decisoes/DECISIONS.md` e `features/*.json` (branch `fichas/onda-s1`, em revisão).
+Fontes: `tools/harness.py`, `AGENTS.md`, `.claude/commands/planejar.md`, `.github/workflows/pr.yml`, `.github/pull_request_template.md`, `docs/rubrica-revisao.md` e `docs/templates/` (branch `developer`, 18/11/2026); `docs/decisoes/DECISIONS.md` e `features/*.json` (branch `fichas/onda-s1`, em revisão); `.github/CODEOWNERS`, rulesets e `features/*.json` na `developer` em 02/12/2026.

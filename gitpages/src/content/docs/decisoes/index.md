@@ -82,11 +82,11 @@ Decisões tomadas na revisão do primeiro lote de fichas. Fonte: `DECISIONS.md`,
 | P-06 | Aprovada | 18/11/2026 | Ver D-03 |
 | P-07 | Assumida | 18/11/2026 | "Onda 1 = 6 fichas" conta só as fichas novas; as preexistentes `passing` não contam |
 | P-08 | Assumida | 18/11/2026 | HX-10 mantém o ID; novas fichas de CI usam `CI-nn` |
-| P-10 | Assumida | 18/11/2026 | Planilha do plano de contas: cabeçalho `código` e `nome` na linha 1 (suposição, a confirmar com os pilotos) |
+| P-10 | Substituída | 18/11/2026 | Planilha do plano de contas: cabeçalho `código` e `nome` na linha 1. **Substituída pela T1 em 26/11/2026:** o plano entra só como TXT de largura fixa (`DECISIONS.md` §11) |
 | P-11 | Assumida | 18/11/2026 | Nova carga do plano substitui o anterior; se a transitória não estiver no plano novo, o cliente fica sem transitória |
 | P-12 | Assumida em parte | 18/11/2026 | Criada a HAR-04 (alinhamento do validador e do `check-clean`); o banco de teste no ambiente de verificação entra na NUC-01 |
 | P-09 | Aprovada | 22/11/2026 | O chefe vê na lista todos os clientes do escritório (id, nome, CNPJ e responsável); abrir, alterar, gerar link, revisar e exportar é só do responsável ativo. O chefe pode se atribuir um cliente; sem ser o responsável, recebe **403** |
-| P-13 | **Pendente** | — | Status HTTP da recusa por dado inválido: 400 ou 422? As fichas usam `[definir P-13]` |
+| P-13 | Aprovada | 25/11/2026 | Recusa por dado inválido (CNPJ inválido, nome vazio, conta fora do plano) é **422**, em RFC 9457, com a mensagem que diz o que corrigir. As fichas com `[definir P-13]` passam a usar 422 |
 
 ## Pendências em aberto, sem ID
 

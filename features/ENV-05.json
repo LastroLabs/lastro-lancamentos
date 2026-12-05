@@ -1,0 +1,83 @@
+{
+  "id": "ENV-05",
+  "titulo": "Aviso de período e avisos ao cliente",
+  "modulo": "uploads",
+  "requisitos": [
+    "RF-AVI-01",
+    "RF-AVI-02",
+    "RF-ENV-03"
+  ],
+  "prioridade": "must",
+  "onda": 4,
+  "essencial": false,
+  "estado": "not_started",
+  "responsavel": "camposs04",
+  "depende_de": [],
+  "bloqueada_por": null,
+  "tipo_verificacao": "comando",
+  "criterios": [
+    {
+      "id": "c1",
+      "descricao": "Mês inteiro, sem aviso novo",
+      "exemplo": {
+        "entrada": "EMP-1-01.ofx em 10/2026",
+        "saida": "recebido, sem aviso de cobertura"
+      }
+    },
+    {
+      "id": "c2",
+      "descricao": "Início depois do dia 1",
+      "exemplo": {
+        "entrada": "DTSTART 20261005",
+        "saida": "aviso \"O extrato vai de 05/10/2026 a 31/10/2026. Se houve movimentação de 01/10 a 04/10, envie também esse período.\""
+      }
+    },
+    {
+      "id": "c3",
+      "descricao": "Fim antes do último dia",
+      "exemplo": {
+        "entrada": "DTEND 20261020",
+        "saida": "aviso \"… de 01/10/2026 a 20/10/2026. Se houve movimentação de 21/10 a 31/10, envie também esse período.\""
+      }
+    },
+    {
+      "id": "c4",
+      "descricao": "Fora do mês, recusa com o período certo",
+      "exemplo": {
+        "entrada": "Linha de 01/11 num envio de 10/2026",
+        "saida": "wrong_period, \"… Exporte de 01/10/2026 a 31/10/2026.\""
+      }
+    },
+    {
+      "id": "c5",
+      "descricao": "O cliente recebe os avisos",
+      "exemplo": {
+        "entrada": "POST /publico/{code}/statements com o OFX de c2 → 201 com warnings contendo o aviso; OFX sem BANKID",
+        "saida": "warnings com o aviso de banco ausente que já existe"
+      }
+    }
+  ],
+  "verificacao": [
+    {
+      "criterio": "c1",
+      "comando": "pytest tests/uploads/test_uploads_period_warning.py::test_env05_c1_mes_inteiro_sem_aviso_novo -q"
+    },
+    {
+      "criterio": "c2",
+      "comando": "pytest tests/uploads/test_uploads_period_warning.py::test_env05_c2_inicio_depois_dia_1 -q"
+    },
+    {
+      "criterio": "c3",
+      "comando": "pytest tests/uploads/test_uploads_period_warning.py::test_env05_c3_fim_antes_ultimo_dia -q"
+    },
+    {
+      "criterio": "c4",
+      "comando": "pytest tests/uploads/test_uploads_period_warning.py::test_env05_c4_fora_mes_recusa_periodo_certo -q"
+    },
+    {
+      "criterio": "c5",
+      "comando": "pytest tests/uploads/test_uploads_period_warning.py::test_env05_c5_cliente_recebe_avisos -q"
+    }
+  ],
+  "evidencia": null
+}

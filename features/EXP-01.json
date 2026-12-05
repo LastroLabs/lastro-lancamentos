@@ -1,0 +1,148 @@
+{
+  "id": "EXP-01",
+  "titulo": "Exportação: planilha do Domínio",
+  "modulo": "export",
+  "requisitos": [
+    "RF-EXP-01",
+    "RF-EXP-02",
+    "RF-EXP-03",
+    "RF-EXP-04"
+  ],
+  "prioridade": "must",
+  "onda": 4,
+  "essencial": false,
+  "estado": "not_started",
+  "responsavel": "marrathomaz",
+  "depende_de": [
+    "NUC-05",
+    "NUC-06",
+    "NUC-07"
+  ],
+  "bloqueada_por": null,
+  "tipo_verificacao": "comando",
+  "criterios": [
+    {
+      "id": "c1",
+      "descricao": "Mês pronto gera a planilha",
+      "exemplo": {
+        "entrada": "EMP-1-01 revisado (26 com conta, 4 pendentes), banco 1101, transitória 9999",
+        "saida": "201; 30 linhas na ordem do dominio.yaml; tarifa de −R$ 25,00: débito = reduzido de 4101, crédito = reduzido de 1101, 25,00; as 4 pendentes na transitória (reduzido de 9999) com PENDENTE -"
+      }
+    },
+    {
+      "id": "c2",
+      "descricao": "Entrada inverte",
+      "exemplo": {
+        "entrada": "PIX RECEBIDO CLIENTE +R$ 1.500,00 trocada para 1103",
+        "saida": "débito = reduzido de 1101, crédito = reduzido de 1103"
+      }
+    },
+    {
+      "id": "c3",
+      "descricao": "Código reduzido",
+      "exemplo": {
+        "entrada": "Reduzido 0000045 para 4101",
+        "saida": "a célula tem 0000045 (texto)"
+      }
+    },
+    {
+      "id": "c4",
+      "descricao": "Faltas",
+      "exemplo": {
+        "entrada": "3 a revisar → 409 com a mensagem; sem transitória → falta; banco sem conta → falta; linha na conta do banco",
+        "saida": "falta"
+      }
+    },
+    {
+      "id": "c5",
+      "descricao": "Totais e hash",
+      "exemplo": {
+        "entrada": "Totais e hash",
+        "saida": "ExportSummary.inflow_cents e outflow_cents = soma dos créditos e dos débitos do extrato; sha256 = hash do conteúdo baixado"
+      }
+    },
+    {
+      "id": "c6",
+      "descricao": "Valor sem float",
+      "exemplo": {
+        "entrada": "Valor sem float",
+        "saida": "O XML da planilha tem <v>486.26</v> para −48626 (o teste lê o XML, não o openpyxl)"
+      }
+    },
+    {
+      "id": "c7",
+      "descricao": "Layout fora do código",
+      "exemplo": {
+        "entrada": "Trocar a ordem de duas colunas no dominio.yaml de teste",
+        "saida": "a planilha segue a nova ordem"
+      }
+    },
+    {
+      "id": "c8",
+      "descricao": "Baixar",
+      "exemplo": {
+        "entrada": "GET …/file",
+        "saida": "lancamentos_2026-10.xlsx, mesmo conteúdo"
+      }
+    },
+    {
+      "id": "c9",
+      "descricao": "P-09 e isolamento",
+      "exemplo": {
+        "entrada": "contador_b → 404; chefe_1",
+        "saida": "403; ESC-2 não vê"
+      }
+    },
+    {
+      "id": "c10",
+      "descricao": "Conta do banco",
+      "exemplo": {
+        "entrada": "PUT …/ledger-account {1101} → 200; grupo → 422; fora do plano",
+        "saida": "422"
+      }
+    }
+  ],
+  "verificacao": [
+    {
+      "criterio": "c1",
+      "comando": "pytest tests/export/test_export_spreadsheet.py::test_exp01_c1_mes_pronto_gera_planilha -q"
+    },
+    {
+      "criterio": "c2",
+      "comando": "pytest tests/export/test_export_spreadsheet.py::test_exp01_c2_entrada_inverte -q"
+    },
+    {
+      "criterio": "c3",
+      "comando": "pytest tests/export/test_export_spreadsheet.py::test_exp01_c3_codigo_reduzido -q"
+    },
+    {
+      "criterio": "c4",
+      "comando": "pytest tests/export/test_export_spreadsheet.py::test_exp01_c4_faltas -q"
+    },
+    {
+      "criterio": "c5",
+      "comando": "pytest tests/export/test_export_spreadsheet.py::test_exp01_c5_totais_hash -q"
+    },
+    {
+      "criterio": "c6",
+      "comando": "pytest tests/export/test_export_spreadsheet.py::test_exp01_c6_valor_sem_float -q"
+    },
+    {
+      "criterio": "c7",
+      "comando": "pytest tests/export/test_export_spreadsheet.py::test_exp01_c7_layout_fora_codigo -q"
+    },
+    {
+      "criterio": "c8",
+      "comando": "pytest tests/export/test_export_spreadsheet.py::test_exp01_c8_baixar -q"
+    },
+    {
+      "criterio": "c9",
+      "comando": "pytest tests/export/test_export_spreadsheet.py::test_exp01_c9_p_09_isolamento -q"
+    },
+    {
+      "criterio": "c10",
+      "comando": "pytest tests/export/test_export_spreadsheet.py::test_exp01_c10_conta_banco -q"
+    }
+  ],
+  "evidencia": null
+}

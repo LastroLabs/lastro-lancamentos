@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caminho do extrato</title>
+<style>
+/* VOICE: vídeo didático para uma equipe leiga; cada passo mostra o que o sistema olha e por quê
+   IDEA: uma viagem por salas: celular, portaria, leitor, cascata, túnel, IA, revisão
+   PICTURE: um painel por sala, câmera que desliza de uma sala para a outra seguindo o arquivo
+   COLOUR and TYPE: escuro do simulador do harness, cartões claros para os dados; system-ui e mono
+   LAYOUT: palco à esquerda com a legenda numa faixa própria embaixo; guia à direita; empilha no celular */
+:root{--bg:#0a0e15;--pn:#111723;--pn2:#171e2d;--bd:#243049;--bd2:#33415f;--tx:#e6eaf2;--dim:#8b96ab;--ac:#7aa2f7;--gr:#9ece6a;--rd:#f7768e;--yl:#e0af68;--pp:#bb9af7;--cy:#7dcfff;
+--c-regra:#7c5cd6;--c-hist:#2f86c4;--c-par:#2a9d8f;--c-ia:#c2487d;--c-nao:#8a7657;
+--mono:ui-monospace,"Cascadia Code","SF Mono",Menlo,Consolas,monospace;--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:var(--sans)}
+body{display:grid;grid-template-rows:auto 1fr;height:100vh;overflow:hidden}
+.top{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--bd);background:var(--pn)}
+.top h1{font-size:14px;margin:0;font-weight:650;white-space:nowrap}.top h1 span{color:var(--dim);font-weight:400}
+.prog{flex:1;display:flex;gap:3px}.prog button{flex:1;height:8px;border:0;border-radius:4px;background:var(--bd);cursor:pointer;padding:0}
+.prog button.done{background:#3d5a99}.prog button.cur{background:var(--ac);box-shadow:0 0 8px var(--ac)}
+.count{font:12px var(--mono);color:var(--dim);white-space:nowrap}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:0}
+.stagecol{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
+.vp{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,#121a2b,#06080d)}
+#world{position:absolute;left:0;top:0;transform-origin:0 0;transition:transform 1s cubic-bezier(.65,0,.25,1)}
+/* faixa da legenda: fundo sólido e contraste alto */
+.capbar{background:#05070b;border-top:1px solid var(--bd2);padding:12px 16px 10px;display:grid;gap:10px}
+.cap{display:flex;gap:12px;align-items:center;min-height:56px;background:#141c2c;border:1px solid #2c3a58;border-left:5px solid var(--ac);border-radius:10px;padding:10px 16px;box-shadow:0 6px 18px #0009}
+.cap .who2{flex:none;font:700 11px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:#0a0e15;background:var(--ac);border-radius:6px;padding:4px 8px}
+.cap .txt{font-size:18px;line-height:1.45;color:#f5f7fb;transition:opacity .25s}
+.cap .txt b{color:#ffd88a}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ctl button,.nav button,.pick button,.spd button{font:600 14px var(--sans);min-height:40px;padding:8px 14px;border-radius:9px;border:1px solid var(--bd);background:var(--pn2);color:var(--tx);cursor:pointer}
+.ctl button:hover,.nav button:hover,.pick button:hover,.spd button:hover{border-color:var(--ac)}
+.ctl button.on{background:var(--ac);color:#0a0e15;border-color:var(--ac)}
+.spd{display:flex;gap:0;margin-left:auto;align-items:center}.spd span{font-size:12px;color:var(--dim);margin-right:8px}
+.spd button{border-radius:0;min-width:52px;padding:8px 8px}.spd button:first-of-type{border-radius:9px 0 0 9px}.spd button:last-of-type{border-radius:0 9px 9px 0}
+.spd button.on{background:#2a3a5e;border-color:var(--ac);color:#fff}
+button:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+/* painéis (salas) */
+.panel{position:absolute;top:0;width:1280px;height:720px;border-radius:26px;background:linear-gradient(180deg,#121a29,#0d121c);border:1px solid #1e2840;overflow:visible}
+.ptag{position:absolute;left:30px;top:22px;font:700 13px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--ac)}
+.ptitle{position:absolute;left:30px;top:42px;font:700 27px var(--sans);color:#f3f6fb;letter-spacing:-.01em}
+.abs{position:absolute}
+.chip{display:inline-flex;align-items:center;gap:6px;font:600 12px var(--mono);padding:4px 9px;border-radius:7px;border:1px solid #2d3d5d;color:#a9b7d3;background:#0f1522;transition:all .3s;white-space:nowrap}
+.chip::before{content:"";width:9px;height:11px;border-radius:50%/3px;border:2px solid currentColor;box-sizing:border-box}
+.chip.r{color:var(--cy);border-color:var(--cy);background:#0e2433;box-shadow:0 0 16px #7dcfff55}
+.chip.w{color:var(--yl);border-color:var(--yl);background:#2b220f;box-shadow:0 0 16px #e0af6855}
+/* arquivo que viaja */
+#file{position:absolute;width:96px;height:118px;z-index:40;transition:left .9s cubic-bezier(.5,0,.2,1),top .9s cubic-bezier(.5,0,.2,1),opacity .4s,transform .4s;pointer-events:none}
+#file .pg{position:absolute;inset:0;background:#eef2f8;border-radius:8px 26px 8px 8px;box-shadow:0 10px 24px #000b;color:#101624;padding:34px 6px 6px;font:800 17px var(--mono);text-align:center}
+#file .pg small{display:block;font:600 10px var(--sans);margin-top:8px;color:#4a5570;line-height:1.3}
+#file.pdf .pg{background:#ffe0b8}#file.inter .pg{background:#ffd7e6}
+#file.mini{transform:scale(.6)}
+/* ---------- mapa ---------- */
+.stop{position:absolute;width:180px;text-align:center;transform:translateX(-50%)}
+.stop .dot{width:92px;height:92px;margin:0 auto;border-radius:50%;background:#18223a;border:3px solid #33446b;display:grid;place-items:center;font:800 30px var(--sans);color:#9fb3df;transition:all .4s}
+.stop.on .dot{border-color:var(--ac);background:#1d2d52;color:#fff;box-shadow:0 0 28px #7aa2f788}
+.stop h4{margin:12px 0 4px;font-size:18px}.stop p{margin:0;font-size:13px;color:var(--dim);line-height:1.35}
+.rules{position:absolute;left:30px;top:110px;right:30px;display:grid;grid-template-columns:repeat(3,1fr);gap:18px;opacity:0;transition:opacity .5s;pointer-events:none}
+.rules.on{opacity:1}
+.rules div{background:#141d30;border:1px solid #2b3a5c;border-radius:16px;padding:20px 22px;min-height:250px}
+.rules b{display:block;font-size:13px;color:var(--ac);letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px}
+.rules h4{margin:0 0 8px;font-size:21px;line-height:1.25}.rules p{margin:0;color:#b8c2d6;font-size:15px;line-height:1.5}
+/* ---------- escritório ---------- */
+.laptop{position:absolute;left:40px;top:100px;width:620px;height:390px;border:14px solid #2a3348;border-radius:18px 18px 8px 8px;background:#0e1420;overflow:hidden}
+.laptop+.base{position:absolute;left:10px;top:490px;width:680px;height:16px;border-radius:0 0 14px 14px;background:#39445c}
+.appbar{background:#1d3a70;color:#e0eaff;font:600 14px var(--sans);padding:9px 14px;display:flex;justify-content:space-between}
+.appin{padding:16px 18px;font-size:15px}
+.appin h3{margin:0 0 10px;font-size:20px}
+.row2{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--bd);border-radius:10px;padding:9px 12px;margin:7px 0;font-size:14px}
+.row2 small{color:var(--dim)}
+.bigbtn{margin-top:12px;border-radius:10px;padding:12px;text-align:center;font-weight:700;background:var(--ac);color:#0a0e15;transition:transform .2s}
+.bigbtn.press{transform:scale(.95);filter:brightness(1.2)}
+.linkbox{margin-top:12px;border:1px solid var(--gr);background:#13241a;border-radius:10px;padding:10px 12px}
+.linkbox code{display:block;font:14px var(--mono);color:var(--cy);margin:4px 0}
+.back{position:absolute;left:40px;top:100px;width:620px;height:390px;border-radius:18px;background:#0c1220;border:2px solid var(--cy);padding:22px 26px;opacity:0;transition:opacity .4s;z-index:5;box-shadow:0 0 0 14px #0c1220}
+.back.on{opacity:1}
+.back h3{margin:0 0 14px;font-size:20px;color:var(--cy)}
+.bstep{display:flex;gap:12px;align-items:flex-start;margin:10px 0;opacity:.25;transition:opacity .4s}
+.bstep.on{opacity:1}
+.bstep i{flex:none;font:800 14px var(--sans);font-style:normal;width:28px;height:28px;border-radius:50%;background:#1d3550;color:var(--cy);display:grid;place-items:center}
+.bstep div{font-size:16px;line-height:1.45}.bstep code{font:13px var(--mono);color:#ffd88a}
+.folder{position:absolute;left:40px;top:530px;width:620px;height:170px;border:2px dashed #3a4766;border-radius:16px;background:#0f1521}
+.folder>span{position:absolute;left:16px;top:10px;font:600 13px var(--sans);color:var(--dim)}
+.ftile{position:absolute;top:34px;width:180px;height:126px;text-align:center;cursor:grab;touch-action:none;border-radius:12px;transition:background .2s}
+.ftile:hover{background:#18223a}
+.ftile .ic{width:70px;height:84px;margin:0 auto;border-radius:6px 20px 6px 6px;background:#eef2f8;color:#101624;font:800 13px/84px var(--mono);box-shadow:0 6px 14px #0008}
+.ftile.pdf .ic{background:#ffe0b8}.ftile.inter .ic{background:#ffd7e6}
+.ftile small{display:block;margin-top:6px;font-size:12px;color:#c3cbdc;line-height:1.3}
+.ftile.gone{opacity:.2}
+.phone{position:absolute;left:800px;top:28px;width:330px;height:664px;border:13px solid #283047;border-radius:46px;background:#0c111b;overflow:hidden;box-shadow:0 20px 50px #000a}
+.phone .notch{position:absolute;left:50%;top:0;transform:translateX(-50%);width:120px;height:24px;background:#283047;border-radius:0 0 14px 14px}
+.phone .stat{display:flex;justify-content:space-between;padding:6px 22px 0;font:600 12px var(--sans);color:#c9d2e3}
+.phone .scr{padding:14px 18px;font-size:15px;line-height:1.45}
+.lock{text-align:center;margin-top:70px}.lock b{display:block;font:300 64px var(--sans)}.lock span{color:var(--dim)}
+.notif{margin-top:40px;text-align:left;background:#1b2436;border-radius:16px;padding:12px 14px;font-size:14px}
+.notif small{color:var(--dim);display:block;margin-bottom:3px}
+.notif u{color:var(--cy)}
+.ph-h{display:flex;align-items:center;gap:8px;margin-bottom:6px}.ph-h b{background:var(--ac);color:#0a0e15;border-radius:6px;padding:2px 8px;font-size:13px}
+.ph-t{font-size:20px;font-weight:700;margin:6px 0 2px}.ph-s{font-size:13px;color:var(--dim)}
+.opt{border:1px solid var(--bd);border-radius:12px;padding:10px 12px;margin:8px 0;font-size:14px;display:flex;gap:8px;align-items:center}
+.opt i{width:16px;height:16px;border-radius:50%;border:2px solid var(--dim);flex:none}
+.opt.s{border-color:var(--ac);background:#152037}.opt.s i{border-color:var(--ac);background:radial-gradient(var(--ac) 45%,transparent 50%)}
+.drop{margin-top:14px;border:2px dashed var(--ac);border-radius:16px;height:150px;display:grid;place-items:center;text-align:center;color:var(--ac);font-size:15px;transition:background .3s,border-color .3s}
+.drop.hot{background:#1d2a48;border-color:#fff}
+.drop.busy{border-style:solid}
+.pmsg{border-radius:14px;padding:13px 14px;margin-top:14px;font-size:14.5px;line-height:1.5}
+.pmsg.g{background:#183020;color:#d4f0bd;border:1px solid #3c6b3f}.pmsg.r{background:#3a1820;color:#ffd1da;border:1px solid #7a3242}
+.pbtn{margin-top:10px;border:1px solid var(--bd2);border-radius:10px;padding:9px;text-align:center;font-size:14px;color:#c9d2e3}
+.flylink{position:absolute;z-index:30;font:700 14px var(--mono);padding:6px 12px;border-radius:8px;background:var(--cy);color:#0a0e15;transition:left 1s cubic-bezier(.5,0,.2,1),top 1s cubic-bezier(.5,0,.2,1),opacity .4s}
+/* ---------- portaria ---------- */
+.doc{position:absolute;left:30px;top:100px;width:440px;height:592px;border-radius:12px 34px 12px 12px;background:#eef2f8;color:#1a2133;box-shadow:0 14px 34px #000a;overflow:hidden}
+.doc.pdf{background:#fff0dc}.doc.inter{background:#ffeaf2}
+.doc .dh{background:#d7deeb;padding:9px 14px;font:700 13px var(--sans);color:#33405c;display:flex;justify-content:space-between}
+.doc.pdf .dh{background:#f5d6ad}.doc.inter .dh{background:#f6c9db}
+.doc pre{margin:0;padding:10px 14px;font:13.5px/1.55 var(--mono);white-space:pre}
+.doc pre span{display:block;border-radius:4px;padding:0 4px;margin:0 -4px;transition:background .3s,box-shadow .3s}
+.doc pre span.hl{background:#ffe27a;box-shadow:0 0 0 2px #e0af68}
+.doc pre span.bad{background:#ffb4c2;box-shadow:0 0 0 2px var(--rd)}
+.doc pre em{font-style:normal;color:#7a8499}
+.stamp{position:absolute;left:70px;top:250px;font:900 44px var(--sans);color:#d4344f;border:6px solid #d4344f;border-radius:12px;padding:6px 18px;transform:rotate(-12deg) scale(1.6);opacity:0;transition:all .45s cubic-bezier(.3,1.6,.5,1);background:#fff8;letter-spacing:.06em}
+.stamp.on{opacity:1;transform:rotate(-12deg) scale(1)}
+.doc.size{box-shadow:0 0 0 4px var(--yl),0 14px 34px #000a}
+.q{position:absolute;width:740px;height:170px;border:2px solid #2a3654;border-radius:18px;background:#121a2a;padding:18px 22px;display:grid;grid-template-columns:52px 1fr 250px;gap:16px;align-items:center;transition:border-color .3s,box-shadow .3s,background .3s}
+.q .num{width:48px;height:48px;border-radius:50%;background:#1c2742;display:grid;place-items:center;font:800 21px var(--sans);color:#9fb3df}
+.q h3{margin:0 0 6px;font-size:22px;line-height:1.25}
+.q p{margin:0;font-size:14.5px;color:#aeb8cc;line-height:1.45}
+.q p b{color:#e6eaf2}
+.q .ver{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;font-size:15px;color:var(--dim)}
+.q .lamp{width:30px;height:30px;border-radius:50%;background:#253049;transition:all .3s}
+.q.chk{border-color:var(--yl);box-shadow:0 0 24px #e0af6840}.q.chk .lamp{background:var(--yl);box-shadow:0 0 16px var(--yl)}
+.q.ok{border-color:#4e7a3a}.q.ok .lamp{background:var(--gr);box-shadow:0 0 16px var(--gr)}.q.ok .ver{color:#d4f0bd}
+.q.bad{border-color:var(--rd);background:#24131a;box-shadow:0 0 28px #f7768e44}.q.bad .lamp{background:var(--rd);box-shadow:0 0 16px var(--rd)}.q.bad .ver{color:#ffd1da}
+.q .chip{margin-top:8px}
+.gauge{margin-top:8px;height:10px;border-radius:5px;background:#243049;overflow:hidden;width:280px}.gauge i{display:block;height:100%;width:0;background:var(--gr);transition:width 1s}
+.cmp{display:flex;gap:10px;align-items:center;margin-top:8px;font:600 14px var(--mono)}
+.cmp span{border:1px solid #34446a;border-radius:8px;padding:4px 9px;background:#0f1626}
+.cmp em{font-style:normal;color:var(--dim);font-family:var(--sans);font-weight:500;font-size:12px;display:block}
+.cmp .eq{border:0;background:none;font:800 20px var(--sans);color:var(--dim);padding:0}
+.refuse{position:absolute;border-radius:16px;background:#2a121a;border:2px solid var(--rd);padding:16px 20px;font-size:16px;line-height:1.5;opacity:0;transition:opacity .4s;color:#ffe1e7}
+.refuse.on{opacity:1}
+.refuse b{color:#fff}
+.okbar{position:absolute;border-radius:16px;background:#142516;border:2px solid #4e7a3a;padding:14px 20px;font-size:16px;line-height:1.5;opacity:0;transition:opacity .4s;color:#d4f0bd}
+.okbar.on{opacity:1}
+/* ---------- leitor ---------- */
+.raw{position:absolute;left:30px;top:100px;width:470px;height:592px;border-radius:12px;background:#eef2f8;color:#1a2133;overflow:hidden;box-shadow:0 14px 34px #000a}
+.raw .dh{background:#d7deeb;padding:9px 14px;font:700 13px var(--sans);color:#33405c}
+.raw pre{margin:0;padding:8px 14px;font:13.5px/1.5 var(--mono)}
+.raw .blk{border-radius:8px;padding:2px 8px;margin:2px -8px;transition:background .3s,box-shadow .3s}
+.raw .blk.hl{background:#ffe27a;box-shadow:0 0 0 2px #e0af68}
+.raw .blk.done{background:#d5efc6}
+.raw .tg{color:#7a8499}
+.tbl{position:absolute;left:540px;top:100px;width:710px;height:440px;border-radius:14px;background:#0f1624;border:1px solid #2a3654;overflow:hidden}
+.tbl .th,.tbl .tr{display:grid;grid-template-columns:110px 150px 1fr 130px;gap:8px;padding:0 14px;align-items:center}
+.tbl .th{height:40px;background:#1a2440;font:700 13px var(--sans);color:#b9c7e6}
+.tbl .tr{height:29px;font:13.5px var(--mono);border-bottom:1px solid #1c263b;opacity:0;transform:translateX(-14px);transition:opacity .35s,transform .35s}
+.tbl .tr.on{opacity:1;transform:none}
+.tbl .tr .v{text-align:right;color:#ffd88a}.tbl .tr .v.p{color:var(--gr)}
+.tbl .more{padding:8px 14px;font-size:14px;color:var(--dim);opacity:0;transition:opacity .4s}.tbl .more.on{opacity:1}
+.facts{position:absolute;left:540px;top:556px;width:710px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.tcard{border-radius:14px;background:#141d30;border:1px solid #2b3a5c;padding:12px 16px;min-height:136px;opacity:.25;transition:opacity .4s,border-color .4s}
+.tcard.on{opacity:1;border-color:var(--yl)}
+.tcard h5{margin:0 0 8px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--yl)}
+.tcard .tf{display:flex;align-items:center;gap:10px;font:600 16px var(--mono);flex-wrap:wrap}
+.tcard .tf span{background:#0d1320;border:1px solid #34446a;border-radius:8px;padding:5px 9px}
+.tcard .tf i{font-style:normal;color:var(--dim);font-family:var(--sans)}
+.tcard p{margin:8px 0 0;font-size:13.5px;color:#b8c2d6;line-height:1.4}
+/* ---------- portaria 2 ---------- */
+.card3{position:absolute;border-radius:16px;background:#141d30;border:1px solid #2b3a5c;padding:16px 18px}
+.card3 h4{margin:0 0 10px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--ac)}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid #1f2a42;font-size:14.5px}
+.kv span{color:var(--dim)}.kv b{font-family:var(--mono);font-weight:600;text-align:right}
+.kv.hl b{color:#ffd88a}
+.q2{position:absolute;left:400px;width:510px;height:136px;border:2px solid #2a3654;border-radius:16px;background:#121a2a;padding:14px 18px;transition:border-color .3s,box-shadow .3s,background .3s}
+.q2 h3{margin:0 0 4px;font-size:19px;display:flex;gap:10px;align-items:center}
+.q2 h3 i{font-style:normal;flex:none;width:32px;height:32px;border-radius:50%;background:#1c2742;display:grid;place-items:center;font:800 15px var(--sans);color:#9fb3df}
+.q2 .lamp{margin-left:auto;width:24px;height:24px;border-radius:50%;background:#253049;flex:none;transition:all .3s}
+.q2.chk{border-color:var(--yl);box-shadow:0 0 24px #e0af6840}.q2.chk .lamp{background:var(--yl);box-shadow:0 0 14px var(--yl)}
+.q2.ok{border-color:#4e7a3a}.q2.ok .lamp{background:var(--gr);box-shadow:0 0 14px var(--gr)}
+.q2.bad{border-color:var(--rd);background:#24131a}.q2.bad .lamp{background:var(--rd);box-shadow:0 0 14px var(--rd)}
+.q2 .cmp{margin-top:10px}
+.q2 .res{margin-top:8px;font-size:14px;color:var(--dim);min-height:20px}
+.q2.ok .res{color:#d4f0bd}.q2.bad .res{color:#ffd1da}
+.tab{position:absolute;left:940px;width:310px;height:118px;border-radius:16px;background:#121a2a;border:2px solid #2a3654;padding:12px 16px;transition:all .3s}
+.tab .tn{font:700 16px var(--mono);color:#c9d6f2;display:flex;align-items:center;gap:8px}
+.tab .tn::before{content:"";width:14px;height:17px;border-radius:50%/4px;border:2.5px solid currentColor;box-sizing:border-box}
+.tab p{margin:6px 0 0;font-size:13px;color:var(--dim);line-height:1.35}
+.tab .cnt{position:absolute;right:16px;top:10px;font:800 28px var(--mono);color:#e6eaf2}
+.tab.w{border-color:var(--yl);box-shadow:0 0 24px #e0af6855}.tab.w .tn{color:var(--yl)}
+.tab.r{border-color:var(--cy);box-shadow:0 0 24px #7dcfff44}.tab.r .tn{color:var(--cy)}
+.toast{position:absolute;left:940px;top:520px;width:310px;border-radius:18px;background:#1b2436;border:1px solid #33415f;padding:12px 14px;font-size:14px;line-height:1.45;opacity:0;transform:translateY(10px);transition:all .4s}
+.toast.on{opacity:1;transform:none}.toast small{display:block;color:var(--dim);margin-bottom:4px}
+.rowfly{position:absolute;z-index:35;height:16px;width:120px;border-radius:5px;background:#eef2f8;box-shadow:0 3px 8px #0008;transition:left .8s cubic-bezier(.5,0,.2,1),top .8s cubic-bezier(.5,0,.2,1),opacity .4s}
+/* ---------- cascata ---------- */
+.mat{position:absolute;top:84px;width:400px;height:64px;border-radius:14px;background:#121a2a;border:2px solid #2a3654;padding:9px 14px;transition:all .35s;opacity:.45}
+.mat.on{opacity:1;border-color:var(--cy);box-shadow:0 0 22px #7dcfff33}
+.mat b{display:block;font-size:15px}.mat span{font-size:13px;color:var(--dim)}
+.mat .chip{position:absolute;right:10px;top:9px}
+.st{position:absolute;left:340px;width:500px;height:118px;border:2px solid #2a3654;border-radius:16px;background:#121a2a;transition:all .3s}
+.st.on{border-color:var(--ac);box-shadow:0 0 26px #7aa2f744;background:#141f36}
+.st.opt{border-style:dashed}
+.st .stt{position:absolute;left:16px;top:12px;width:168px}
+.st .stt b{display:block;font-size:18px;margin-bottom:4px}.st .stt span{font-size:12.5px;color:var(--dim);line-height:1.35;display:block}
+.st .chip{position:absolute;left:16px;bottom:10px;font-size:11px;padding:3px 7px}
+.st .slot{position:absolute;left:188px;top:14px;width:300px;height:88px;border-radius:12px;border:2px dashed #2d3a58}
+.st .verdict{position:absolute;left:188px;bottom:-2px;width:300px;text-align:center;font:700 12px var(--sans);color:var(--dim);height:16px}
+.arrowr{position:absolute;left:846px;width:22px;text-align:center;font:800 22px var(--sans);color:#4a5a80}
+.pilelbl{position:absolute;left:20px;width:300px;font:600 12px var(--sans);color:var(--dim)}
+.down{position:absolute;left:150px;font:700 13px var(--sans);color:#5d6d93}
+.bin{position:absolute;left:878px;width:384px;border:2px solid #2a3654;border-radius:16px;background:#0f1522}
+.bin h5{margin:0;padding:10px 14px 0;font:700 16px var(--sans);display:flex;justify-content:space-between}
+.bin h5 b{font:800 22px var(--mono);color:#fff}
+/* cartões das linhas */
+.ln{position:absolute;z-index:20;width:300px;height:44px;border-radius:10px;background:#f2f5fb;color:#121826;display:flex;align-items:center;gap:8px;padding:0 10px 0 14px;box-shadow:0 6px 14px #0009;transition:left .6s cubic-bezier(.5,0,.2,1),top .6s cubic-bezier(.5,0,.2,1),width .4s,height .4s,box-shadow .3s,transform .3s}
+.ln::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:10px 0 0 10px;background:var(--acc,#9aa6bf)}
+.ln .d{flex:1;font:700 13px var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.01em}
+.ln .d mark{background:#e5d8ff;color:#5b2fb8;border-radius:3px;padding:0 2px}
+.ln .n{flex:none;font:700 12px var(--sans);color:#4a5570;background:#dfe5f1;border-radius:99px;padding:2px 8px}
+.ln .lb{display:none;flex:none;font:700 11.5px var(--sans);color:#fff;background:var(--acc);border-radius:6px;padding:3px 7px;white-space:nowrap}
+.ln.cp{height:30px;width:356px;padding-left:12px}.ln.cp .d{font-size:12px}.ln.cp .lb{display:inline-block}.ln.cp .n{font-size:11px;padding:1px 6px}
+.ln.focus{box-shadow:0 0 0 3px var(--ac),0 10px 26px #000b;transform:scale(1.04)}
+.ln .stamp2{position:absolute;right:8px;top:-15px;font:800 12px var(--sans);color:#fff;background:var(--acc);border-radius:7px;padding:3px 9px;box-shadow:0 4px 10px #0008;opacity:0;transform:scale(1.6) rotate(-4deg);transition:all .35s cubic-bezier(.3,1.6,.5,1);white-space:nowrap}
+.ln.stamped .stamp2{opacity:1;transform:rotate(-4deg)}
+.ln.cp .stamp2{display:none}
+.ln.ghost{opacity:0}
+.badge{position:absolute;z-index:25;font:700 12px var(--sans);background:#2a3a5e;color:#fff;border-radius:99px;padding:3px 10px;transition:opacity .3s}
+/* ---------- anonimização ---------- */
+.an{position:absolute;left:30px;top:100px;width:1220px}
+.an .ah,.an .ar{display:grid;grid-template-columns:470px 50px 470px 1fr;gap:10px;align-items:center}
+.an .ah{font:700 13px var(--sans);letter-spacing:.05em;text-transform:uppercase;color:var(--dim);padding:0 12px 8px}
+.an .ar{height:46px;border-radius:12px;padding:0 12px;margin-bottom:6px;background:#121a2a;border:1px solid #232f49;opacity:0;transform:translateY(8px);transition:all .4s}
+.an .ar.on{opacity:1;transform:none}
+.an .ar.hl{border-color:var(--pp);box-shadow:0 0 22px #bb9af744;background:#18142a}
+.an .a1,.an .a2{font:700 14px var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.an .a1 s{text-decoration:none;background:#4a2030;color:#ffb4c2;border-radius:4px;padding:0 3px}
+.an .a2 mark{background:#3b2a66;color:#e3d4ff;border-radius:4px;padding:0 3px}
+.an .ar .ar2{text-align:center;color:var(--pp);font:800 18px var(--sans)}
+.an .ar .why{font-size:13px;color:#b8c2d6}
+.an .ar .why.eq{color:#6f7b93}
+.ianote{position:absolute;left:30px;top:620px;width:1220px;border-radius:14px;background:#17142a;border:1px solid #4a3a7a;padding:12px 18px;font-size:15px;line-height:1.5;color:#e3d9ff;opacity:0;transition:opacity .5s}
+.ianote.on{opacity:1}.ianote code{font:13px var(--mono);background:#2a2246;border-radius:4px;padding:1px 5px}
+/* ---------- IA ---------- */
+.ped{position:absolute;left:30px;top:96px;width:430px;height:600px;border-radius:14px;background:#eef2f8;color:#1a2133;box-shadow:0 14px 34px #000a;padding:12px 16px;font-size:12.5px;line-height:1.4;overflow:hidden}
+.ped h5{margin:6px 0 4px;font:800 11px var(--sans);letter-spacing:.07em;text-transform:uppercase;color:#5a6585}
+.ped .ins{background:#dde4f1;border-radius:8px;padding:7px 9px;font-size:12.5px}
+.ped .accs{display:grid;grid-template-columns:1fr 1fr;gap:1px 10px;font:12px var(--mono)}
+.ped .mv{font:12px/1.42 var(--mono);white-space:pre}
+.ped .mv span{display:block;border-radius:3px;transition:background .25s}
+.ped .mv span.hl{background:#ffe27a}
+.ped .tit{display:flex;justify-content:space-between;font:800 14px var(--sans)}
+.robo{position:absolute;left:500px;top:150px;width:260px;text-align:center}
+.robo svg{width:220px;height:260px;display:block;margin:0 auto;filter:drop-shadow(0 16px 30px #0009)}
+.robo .eye{transition:fill .2s}
+.robo.think .eye{animation:think .7s steps(1) infinite}
+.robo.think .ant{animation:pulse .5s ease-in-out infinite alternate}
+@keyframes think{50%{fill:#ffd88a}}
+@keyframes pulse{to{fill:#ffd88a;r:9}}
+.robo .arm{transform-box:fill-box;transform-origin:50% 10%;transition:transform .35s}
+.robo.wave .arm.r{transform:rotate(-40deg)}
+.robo p{margin:8px 0 0;font-size:13px;color:var(--dim);line-height:1.4}
+.robo .prov{display:inline-block;font:700 13px var(--sans);color:#e3d9ff;background:#251d40;border:1px solid #4a3a7a;border-radius:99px;padding:5px 14px;margin-bottom:6px}
+.env{position:absolute;z-index:30;width:58px;height:40px;border-radius:6px;background:#fff3c4;border:2px solid #e0af68;box-shadow:0 6px 14px #0009;transition:left .9s cubic-bezier(.5,0,.2,1),top .9s cubic-bezier(.5,0,.2,1),opacity .3s;opacity:0}
+.env::before{content:"";position:absolute;left:0;right:0;top:0;height:22px;border-bottom:2px solid #e0af68;clip-path:polygon(0 0,100% 0,50% 100%);background:#ffe8a3}
+.env.on{opacity:1}
+.resp{position:absolute;left:800px;top:96px;width:450px;height:180px;border-radius:14px;background:#0d1320;border:1px solid #33415f;padding:12px 16px;opacity:.2;transition:opacity .4s}
+.resp.on{opacity:1}
+.resp h5,.conf h5{margin:0 0 8px;font:800 12px var(--sans);letter-spacing:.07em;text-transform:uppercase;color:var(--pp)}
+.resp pre{margin:0;font:13.5px/1.55 var(--mono);white-space:pre-wrap;color:#cfe3ff}
+.resp pre i{font-style:normal;color:#ff9db0}
+.conf{position:absolute;left:800px;top:292px;width:450px;height:404px;border-radius:14px;background:#121a2a;border:1px solid #33415f;padding:12px 14px;opacity:.2;transition:opacity .4s}
+.conf.on{opacity:1}
+.cr{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;font-size:13px;padding:5px 0;border-bottom:1px solid #1f2a42;opacity:0;transition:opacity .3s}
+.cr.on{opacity:1}
+.cr span{font:600 12.5px var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cr em{font-style:normal;font:700 11.5px var(--sans);padding:3px 8px;border-radius:6px;white-space:nowrap}
+.e-ok{background:#2f6b3a;color:#e6ffe0}.e-no{background:#6b5536;color:#fff1db}.e-x{background:#7a2a3a;color:#ffe1e7}
+.cr.ex{border:1px dashed #7a3242;border-radius:8px;padding:6px 8px;margin-top:8px}
+/* ---------- revisão ---------- */
+.scr2{position:absolute;left:24px;top:24px;width:860px;height:672px;border-radius:16px;background:#0e1420;border:2px solid #2a3654;overflow:hidden}
+.scr2 .in{padding:12px 16px}
+.scr2 .st2{font-size:13.5px;color:#b8c2d6;margin:2px 0 10px;line-height:1.4}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:10px}
+.tiles div{border:1px solid var(--bd);border-radius:12px;padding:6px 12px;font-size:13px;color:var(--dim)}
+.tiles b{display:block;font:800 22px var(--mono);color:#fff}
+.rvh,.rvr{display:grid;grid-template-columns:28px 1fr 205px 128px 104px;gap:8px;align-items:center}
+.rvh{font:700 12px var(--sans);color:var(--dim);padding:6px 8px;border-bottom:1px solid #26324d}
+.rvr{height:33px;padding:0 8px;border-bottom:1px solid #1c263b;font-size:13px;transition:background .3s}
+.rvr.sel{background:#16213a}
+.rvr .cb{width:18px;height:18px;border-radius:5px;border:2px solid #4a5a80;display:grid;place-items:center;font:800 12px var(--sans);color:#0a0e15}
+.rvr.sel .cb{background:var(--ac);border-color:var(--ac)}.rvr.sel .cb::after{content:"✓"}
+.rvr .d{font:600 12.5px var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rvr .ac{font:600 12.5px var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rvr .ac small{font-family:var(--sans);color:var(--dim)}
+.og{font:700 11px var(--sans);color:#fff;border-radius:6px;padding:3px 7px;white-space:nowrap}
+.sit{font:700 11px var(--sans);border-radius:6px;padding:3px 7px;white-space:nowrap;background:#253049;color:#c3cbdc}
+.sit.ok{background:#2f6b3a;color:#e6ffe0}.sit.tr{background:#8a5a00;color:#fff3d6}.sit.pe{background:#6b5536;color:#fff1db}
+.btns{display:flex;gap:8px;margin-top:10px}.btns span{flex:1;border:1px solid var(--bd2);border-radius:10px;padding:9px;text-align:center;font-size:14px;transition:transform .2s}
+.btns span.p{border-color:var(--ac);color:var(--ac)}.btns span.press{transform:scale(.94);background:var(--ac);color:#0a0e15}
+.picker{position:absolute;z-index:6;width:240px;border-radius:12px;background:#1a2338;border:1px solid var(--ac);box-shadow:0 14px 30px #000b;padding:6px;font:12.5px var(--mono);opacity:0;transition:opacity .3s;pointer-events:none}
+.picker.on{opacity:1}.picker div{padding:5px 8px;border-radius:6px}.picker .s{background:var(--ac);color:#0a0e15}
+.learn{position:absolute;left:908px;top:24px;width:348px;height:672px;border-radius:16px;background:#121a2a;border:2px solid #2a3654;padding:14px 16px;transition:border-color .3s}
+.learn.w{border-color:var(--yl);box-shadow:0 0 24px #e0af6833}
+.learn h4{margin:0 0 4px;font-size:17px}.learn>p{margin:0 0 10px;font-size:13px;color:var(--dim);line-height:1.4}
+.lr{display:flex;justify-content:space-between;gap:8px;align-items:center;font:600 12.5px var(--mono);padding:7px 10px;border-radius:9px;background:#0f1626;border:1px solid #26324d;margin-bottom:6px;opacity:0;transform:translateX(16px);transition:all .4s}
+.lr.on{opacity:1;transform:none}
+.lr b{color:#ffd88a;white-space:nowrap}.lr em{font-style:normal;font:700 10.5px var(--sans);color:var(--dim)}
+.nolearn{margin-top:10px;border-radius:10px;border:1px dashed #6b5536;padding:9px 11px;font-size:13px;color:#f0dcc0;line-height:1.45;opacity:0;transition:opacity .4s}.nolearn.on{opacity:1}
+.cursor{position:absolute;width:28px;height:28px;z-index:60;transition:left .7s cubic-bezier(.5,0,.2,1),top .7s cubic-bezier(.5,0,.2,1),opacity .3s;pointer-events:none;opacity:0;filter:drop-shadow(0 3px 4px #000c)}
+.cursor.on{opacity:1}
+.cursor::before{content:"";position:absolute;inset:0;background:#fff;clip-path:polygon(0 0,0 80%,25% 60%,45% 100%,58% 94%,40% 56%,72% 56%)}
+/* ---------- preparo: plano de contas (passos novos) ---------- */
+.tfile{position:absolute;width:96px;height:118px;z-index:40;opacity:0;transition:left .9s cubic-bezier(.5,0,.2,1),top .9s cubic-bezier(.5,0,.2,1),opacity .4s,transform .4s;pointer-events:none}
+.tfile .pg{position:absolute;inset:0;background:#dff3e4;border-radius:8px 26px 8px 8px;box-shadow:0 10px 24px #000b;color:#101624;padding:34px 6px 6px;font:800 17px var(--mono);text-align:center}
+.tfile .pg small{display:block;font:600 10px var(--sans);margin-top:8px;color:#4a5570;line-height:1.3}
+.tfile.mini{transform:scale(.6)}
+.kstop{position:absolute;width:200px;text-align:center;transform:translateX(-50%)}
+.kstop .dot{width:86px;height:86px;margin:0 auto;border-radius:50%;background:#18223a;border:3px solid #33446b;display:grid;place-items:center;font:800 26px var(--sans);color:#9fb3df;transition:all .4s}
+.kstop.on .dot{border-color:var(--gr);background:#1a3324;color:#fff;box-shadow:0 0 26px #9ece6a77}
+.kstop h4{margin:12px 0 4px;font-size:18px}.kstop p{margin:0;font-size:13px;color:var(--dim);line-height:1.35}
+.kwhat{position:absolute;left:30px;top:470px;width:1220px;display:grid;grid-template-columns:1.1fr 1fr;gap:18px;opacity:0;transition:opacity .5s}
+.kwhat.on{opacity:1}
+.kwhat>div{background:#141d30;border:1px solid #2b3a5c;border-radius:16px;padding:16px 20px}
+.kwhat b.t{display:block;font-size:13px;color:var(--gr);letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px}
+.kwhat p{margin:0;color:#c8cfdd;font-size:15px;line-height:1.5}
+.ktree{font:14px/1.8 var(--mono);color:#dfe6f3}.ktree i{font-style:normal;color:var(--dim);font-family:var(--sans);font-size:12.5px}
+.ktree .A{color:#b9f2a0}
+.term{position:absolute;border-radius:14px;background:#05080e;border:1px solid #2a3654;box-shadow:0 14px 34px #000a;overflow:hidden}
+.term .tb{background:#1a2236;padding:8px 14px;font:600 12px var(--sans);color:var(--dim);display:flex;gap:6px;align-items:center}
+.term .tb i{width:10px;height:10px;border-radius:50%;background:#3a4766}
+.term pre{margin:0;padding:12px 16px;font:14px/1.75 var(--mono);color:#cfe3ff;white-space:pre-wrap}
+.term .tl{display:block;opacity:0;transition:opacity .3s}.term .tl.on{opacity:1}
+.term .g{color:var(--gr)}.term .y{color:#ffd88a}.term .d{color:#6f7b93}
+.knote{position:absolute;border-radius:14px;background:#141d30;border:1px dashed #3a4a70;padding:12px 16px;font-size:14px;line-height:1.5;color:#c8cfdd}
+.knote b{color:#fff}
+.txtdoc{position:absolute;left:30px;top:96px;width:600px;height:548px;border-radius:12px;background:#eef2f8;color:#1a2133;box-shadow:0 14px 34px #000a;overflow:hidden}
+.txtdoc .dh{background:#cfe9d6;padding:9px 14px;font:700 13px var(--sans);color:#2d4a37;display:flex;justify-content:space-between}
+.txtdoc pre{margin:0;padding:6px 14px;font:12px/19px var(--mono);white-space:pre}
+.txtdoc .ru{color:#8a94a8}
+.txtdoc .row{display:block;border-radius:3px;transition:background .25s}
+.txtdoc .row.hl{background:#ffe27a}
+.txtdoc .c1,.txtdoc .c2,.txtdoc .c3,.txtdoc .c4{transition:background .3s,box-shadow .3s;border-radius:2px}
+.txtdoc.b1 .c1{background:#c9dcff}.txtdoc.b2 .c2{background:#ffe2a3}.txtdoc.b3 .c3{background:#cdeec4}.txtdoc.b4 .c4{background:#efc9ff;box-shadow:0 0 0 1px #b06ad6}
+.bands{position:absolute;left:30px;top:656px;width:600px;display:flex;gap:8px;flex-wrap:wrap}
+.bands span{font:600 12.5px var(--sans);color:#1a2133;border-radius:7px;padding:4px 9px;opacity:.35;transition:opacity .3s,transform .3s}
+.bands span.on{opacity:1;transform:scale(1.05)}
+.ktr{position:absolute;left:650px;top:96px;width:600px;height:402px;border-radius:14px;background:#0f1624;border:1px solid #2a3654;padding:10px 14px}
+.ktr h5{margin:0 0 6px;font:800 12px var(--sans);letter-spacing:.07em;text-transform:uppercase;color:var(--gr)}
+.ktr .cols{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+.tn2{display:flex;align-items:center;gap:7px;height:26px;font:700 12.5px var(--mono);opacity:0;transform:translateX(-10px);transition:opacity .3s,transform .3s,background .3s,box-shadow .3s;border-radius:6px;padding:0 6px}
+.tn2.on{opacity:1;transform:none}
+.tn2.par{background:#2b220f;box-shadow:0 0 0 1px var(--yl)}
+.tn2.new{background:#14243a;box-shadow:0 0 0 1px var(--cy)}
+.tn2 .nm{font:500 12.5px var(--sans);color:#c8cfdd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tn2 .k{margin-left:auto;flex:none;font:700 10.5px var(--sans);border-radius:5px;padding:1px 6px}
+.tn2 .k.S{background:#253049;color:#b9c7e6}.tn2 .k.A{background:#2f6b3a;color:#e6ffe0}
+.kexp{position:absolute;left:650px;top:600px;width:600px;min-height:92px;border-radius:14px;background:#141d30;border:1px solid #2b3a5c;padding:12px 16px;font-size:14.5px;line-height:1.5;color:#dfe6f3;transition:border-color .3s,background .3s}
+.kexp.bad{border-color:var(--rd);background:#24131a;color:#ffe1e7}.kexp.warn{border-color:var(--yl);background:#2a2516;color:#f3e6c4}
+.kexp code{font:13px var(--mono);color:#ffd88a}
+.wave{position:absolute;left:30px;width:560px;border-radius:14px;background:#121a2a;border:2px solid #2a3654;padding:12px 16px;transition:border-color .3s,box-shadow .3s}
+.wave.on{border-color:var(--yl);box-shadow:0 0 22px #e0af6840}
+.wave h4{margin:0 0 8px;font-size:16px;display:flex;justify-content:space-between}.wave h4 span{font:600 12.5px var(--sans);color:var(--dim)}
+.wave .cs{display:flex;flex-wrap:wrap;gap:6px;min-height:30px}
+.wave .cs span{font:700 12.5px var(--mono);border-radius:7px;padding:4px 8px;background:#eef2f8;color:#1a2133;opacity:0;transform:scale(.6);transition:all .3s cubic-bezier(.3,1.5,.5,1)}
+.wave .cs span.on{opacity:1;transform:none}.wave .cs span.A{background:#d5efc6}
+.ktab{position:absolute;left:620px;width:630px;border-radius:16px;background:#121a2a;border:2px solid #2a3654;padding:12px 16px;transition:all .3s}
+.ktab .tn{font:700 16px var(--mono);color:#c9d6f2;display:flex;align-items:center;gap:8px}
+.ktab .tn::before{content:"";width:14px;height:17px;border-radius:50%/4px;border:2.5px solid currentColor;box-sizing:border-box}
+.ktab p{margin:6px 0 0;font-size:13.5px;color:var(--dim);line-height:1.4}
+.ktab p b{color:#e6eaf2;font-family:var(--mono);font-weight:600}
+.ktab .cnt{position:absolute;right:16px;top:10px;font:800 28px var(--mono);color:#e6eaf2}
+.ktab.w{border-color:var(--yl);box-shadow:0 0 24px #e0af6855}.ktab.w .tn{color:var(--yl)}
+.ktab.r{border-color:var(--cy);box-shadow:0 0 24px #7dcfff44}.ktab.r .tn{color:var(--cy)}
+.kresp{position:absolute;left:620px;top:556px;width:630px;height:136px;border-radius:14px;background:#0d1320;border:1px solid #33415f;padding:12px 16px;opacity:.2;transition:opacity .4s}
+.kresp.on{opacity:1}.kresp h5{margin:0 0 8px;font:800 12px var(--sans);letter-spacing:.07em;text-transform:uppercase;color:var(--gr)}
+.kresp pre{margin:0;font:14px/1.6 var(--mono);color:#cfe3ff;white-space:pre-wrap}
+.kacc{position:absolute;left:30px;top:96px;width:400px;height:600px;border-radius:14px;background:#0f1624;border:1px solid #2a3654;padding:10px 12px}
+.kacc h5{margin:0 0 4px;font:800 12px var(--sans);letter-spacing:.07em;text-transform:uppercase;color:var(--dim)}
+.ka{display:flex;gap:8px;align-items:center;height:23.5px;font:700 12.5px var(--mono);border-radius:6px;padding:0 6px;transition:opacity .35s,background .35s}
+.ka .nm{font:500 12.5px var(--sans);color:#c8cfdd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ka .k{margin-left:auto;font:700 10.5px var(--sans);border-radius:5px;padding:1px 6px;white-space:nowrap}
+.ka .k.S{background:#253049;color:#b9c7e6}.ka .k.A{background:#2f6b3a;color:#e6ffe0}
+.ka.out{opacity:.28}.ka.out .nm{text-decoration:line-through}
+.ka.go{background:#14243a}
+.kfun{position:absolute;left:440px;top:300px;width:60px;text-align:center;font:800 34px var(--sans);color:#4a5a80;transition:color .3s}
+.kfun.on{color:var(--gr)}.kfun small{display:block;font:700 11px var(--sans);color:var(--dim);line-height:1.3;margin-top:4px}
+.kgo{position:absolute;left:510px;top:96px;width:740px;height:248px;border-radius:14px;background:#eef2f8;color:#1a2133;box-shadow:0 14px 34px #000a;padding:12px 16px}
+.kgo h5{margin:0 0 6px;font:800 11.5px var(--sans);letter-spacing:.07em;text-transform:uppercase;color:#5a6585;display:flex;justify-content:space-between}
+.kgo .ls{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;font:13px/1.75 var(--mono)}
+.kgo .ls span{opacity:0;transition:opacity .3s}.kgo .ls span.on{opacity:1}
+.kgo .no{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font:600 12px var(--sans);color:#5a6585}
+.kgo .no s{font:600 12px var(--mono);text-decoration:line-through;color:#8a3446;background:#ffe1e7;border-radius:6px;padding:2px 7px;opacity:.25;transition:opacity .3s}
+.kgo .no s.on{opacity:1}
+.ktun{position:absolute;left:510px;top:358px;width:740px;height:338px;border-radius:14px;background:#121a2a;border:1px solid #33415f;padding:12px 16px}
+.ktun h5{margin:0 0 8px;font:800 12px var(--sans);letter-spacing:.07em;text-transform:uppercase;color:var(--pp)}
+.kr{display:grid;grid-template-columns:330px 24px 1fr;gap:8px;align-items:center;padding:6px 8px;border-radius:9px;margin-bottom:5px;background:#0f1626;border:1px solid #26324d;opacity:0;transform:translateY(6px);transition:all .35s}
+.kr.on{opacity:1;transform:none}
+.kr .a1,.kr .a2{font:700 12.5px/1.45 var(--mono)}
+.kr .a1 s{text-decoration:none;background:#4a2030;color:#ffb4c2;border-radius:4px;padding:0 3px}
+.kr .a2 mark{background:#3b2a66;color:#e3d4ff;border-radius:4px;padding:0 3px}
+.kr .a2 u{text-decoration:none;background:#4a3a14;color:#ffd88a;border-radius:4px;padding:0 3px}
+.kr>i{font-style:normal;color:var(--pp);font:800 16px var(--sans);text-align:center}
+.kr em{grid-column:1/-1;font-style:normal;font-size:12.5px;color:#9aa6bf}
+.kr.warn{border-color:#6b5536}.kr.warn em{color:#f0dcc0}
+/* ---------- guia ---------- */
+.coach{border-left:1px solid var(--bd);background:var(--pn);display:grid;grid-template-rows:1fr auto;min-height:0}
+.card{padding:20px 22px;overflow:auto}
+.card.in{animation:cardin .5s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes cardin{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+.chap{font:700 11px var(--sans);letter-spacing:.08em;color:var(--ac);text-transform:uppercase}
+.card h2{font-size:21px;margin:6px 0 10px;line-height:1.25;text-wrap:balance}
+.who{display:inline-block;font:700 11px var(--sans);padding:3px 9px;border-radius:99px;margin-bottom:10px;background:#27314a;color:#b9ccff}
+.who.sis{background:#22381f;color:#bfe6a0}.who.ia{background:#33284a;color:#d8c4ff}.who.cli{background:#3e3320;color:#f0d49a}
+.card p,.card li{font-size:14.5px;line-height:1.6;color:#c8cfdd}.card ul{padding-left:18px;margin:6px 0}
+.card code{font:12.5px var(--mono);background:#232a3a;padding:1px 5px;border-radius:4px;color:var(--cy)}
+.tip{border-left:3px solid var(--yl);background:#2a2516;padding:9px 12px;border-radius:0 8px 8px 0;font-size:13.5px;margin-top:12px;color:#efe2bd;line-height:1.5}
+.rule{border-left:3px solid var(--rd);background:#2a181d;padding:9px 12px;border-radius:0 8px 8px 0;font-size:13.5px;margin-top:12px;color:#f6cfd7;line-height:1.5}
+.dbl{margin-top:12px;font-size:12px;color:var(--dim);display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.dbl span{font:11.5px var(--mono);padding:2px 7px;border-radius:5px;border:1px solid var(--bd)}
+.dbl .r{color:var(--cy);border-color:#2b4c63}.dbl .w{color:var(--yl);border-color:#5a4a26}
+.pick{display:grid;gap:6px;margin-top:12px}.pick button{text-align:left;font-weight:500}.pick button b{font-weight:700}.pick button.on{border-color:var(--ac);background:#1d2740}
+.nav{display:flex;gap:8px;padding:12px 20px;border-top:1px solid var(--bd)}
+.nav #next,.nav #fix{flex:1;background:var(--ac);color:#0a0e15;border-color:var(--ac)}
+.nav #fix{background:var(--rd);border-color:var(--rd)}
+.nav button:disabled{opacity:.35;cursor:default}
+.hint{font-size:11px;color:var(--dim);text-align:center;padding:0 0 10px}
+@media(max-width:900px){.top h1 span{display:none}body{height:auto;overflow:auto}.main{grid-template-columns:1fr}.vp{height:56vh}.coach{border-left:0;border-top:1px solid var(--bd)}.cap .txt{font-size:15px}.spd{margin-left:0}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<div class="top"><h1>Lastro <span>· o caminho do extrato, do plano de contas à revisão</span></h1><div class="prog" id="prog"></div><div class="count" id="count"></div></div>
+<div class="main">
+  <div class="stagecol">
+    <div class="vp" id="vp"><div id="world"></div></div>
+    <div class="capbar">
+      <div class="cap" aria-live="polite"><span class="who2" id="capwho">Narração</span><span class="txt" id="cap"></span></div>
+      <div class="ctl"><button id="auto" type="button">▶ Assistir tudo</button><button id="again" type="button">↻ Repetir este passo</button>
+        <div class="spd" id="spd"><span>Velocidade</span></div></div>
+    </div>
+  </div>
+  <aside class="coach"><div class="card" id="card"></div><div><div class="nav" id="nav"></div><div class="hint">Setas ← → do teclado · dados sintéticos do EMP-1 · segue o plano da demo v0.3 (sem conferência de saldo)</div></div></aside>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const PW=1280,PH=720,GAP=200,PX=i=>i*(PW+GAP);
+/* ===== dados sintéticos (fixtures, semente 1) ===== */
+const R1=[["01/10",-48626,"CONTA ENERGIA"],["01/10",-159858,"PAGTO DARF IMPOSTOS"],["01/10",-4417,"TARIFA PACOTE SERVICOS"],["03/10",-10400,"PAGTO DARF IMPOSTOS"],["03/10",-53465,"PAGTO DARF IMPOSTOS"],["04/10",6527,"PIX RECEBIDO CONTRAPARTE 90"],["05/10",-4778,"TARIFA PACOTE SERVICOS"],["06/10",-129524,"BOLETO PAGO FORNECEDOR 22"],["06/10",-3028,"TARIFA PACOTE SERVICOS"],["08/10",-53864,"PAGTO DARF IMPOSTOS"],["08/10",90485,"VENDA CARTAO LOTE 46"],["08/10",-3442,"TARIFA PACOTE SERVICOS"],["09/10",-596645,"PAGTO ALUGUEL"],["10/10",-233078,"PRO LABORE SOCIO TESTE 12"],["11/10",-84789,"CONTA ENERGIA"],["12/10",-137358,"PAGTO DARF IMPOSTOS"],["14/10",-265332,"BOLETO PAGO FORNECEDOR 59"],["15/10",-335601,"PRO LABORE SOCIO TESTE 51"],["15/10",-4283,"TARIFA PACOTE SERVICOS"],["17/10",-114272,"PAGTO DARF IMPOSTOS"],["19/10",-38726,"CONTA ENERGIA"],["20/10",-157904,"PAGTO DARF IMPOSTOS"],["21/10",-442785,"FOLHA PAGAMENTO"],["23/10",-3955,"TARIFA PACOTE SERVICOS"],["24/10",60253,"PIX RECEBIDO CONTRAPARTE 59"],["25/10",491218,"PIX RECEBIDO CLIENTE 50"],["25/10",-78544,"CONTA ENERGIA"],["26/10",285978,"VENDA CARTAO LOTE 51"],["27/10",69951,"PIX RECEBIDO CONTRAPARTE 58"],["27/10",-61163,"TED ENVIADA CPF 590.788.785-19 CNPJ 54.085.154/3356-95 AG 6512 CC 51233-0"]];
+const R2=[["03/10",-159368,"PAGTO ALUGUEL"],["06/10",-4009,"TARIFA PACOTE SERVICOS"],["07/10",342306,"PIX RECEBIDO CLIENTE 70"],["07/10",-782917,"FOLHA PAGAMENTO"],["08/10",-26302,"CONTA ENERGIA"],["11/10",-409131,"PAGTO ALUGUEL"],["11/10",-22341,"BOLETO PAGO FORNECEDOR 63"],["11/10",263283,"VENDA CARTAO LOTE 96"],["16/10",-96557,"BOLETO PAGO FORNECEDOR 85"],["21/10",63593,"PIX RECEBIDO CONTRAPARTE 74"],["22/10",264222,"VENDA CARTAO LOTE 01"],["23/10",-4859,"TARIFA PACOTE SERVICOS"],["25/10",-707447,"FOLHA PAGAMENTO"],["26/10",77313,"PIX RECEBIDO CONTRAPARTE 70"],["28/10",-65699,"BOLETO PAGO FORNECEDOR 35"],["29/10",-237353,"PAGTO ALUGUEL"],["29/10",155075,"PIX RECEBIDO CLIENTE 66"],["31/10",-175608,"PAGTO DARF IMPOSTOS"],["31/10",4677,"PIX RECEBIDO CONTRAPARTE 90"]];
+const ACC={"1101":"Caixa","1102":"Bancos conta movimento","1103":"Clientes a receber","2101":"Fornecedores a pagar","2102":"Impostos a recolher","2103":"Salários a pagar","3101":"Receita de vendas","3102":"Receita de serviços","4101":"Despesas bancárias","4102":"Aluguel","4103":"Energia e água","4104":"Pró-labore","9999":"Transitória"};
+/* famílias: rule = conta da regra; ia = resposta ilustrativa da IA; ok = conta do gabarito */
+const FAM={darf:{rule:"2102",ok:"2102"},tar:{rule:"4101",ok:"4101"},ene:{ia:"4103",ok:"4103"},ctp:{ia:null,ok:"9999"},bol:{ia:"2101",ok:"2101"},ven:{ia:"3102",ok:"3101"},
+ pro:{ia:"4104",ok:"4104",an:"PRO LABORE <mark>PESSOA_001</mark> 12",why:"o nome do sócio vira PESSOA_001"},alu:{ia:"4102",ok:"4102"},fol:{ia:"2103",ok:"2103"},cli:{ia:"1103",ok:"1103"},
+ ted:{ia:null,ok:"9999",an:"TED ENVIADA CPF <mark>[CPF]</mark> CNPJ <mark>[CNPJ]</mark> <mark>[AGENCIA]</mark> <mark>[CONTA]</mark>",why:"CPF, CNPJ, agência e conta viram marcadores"}};
+const ORDER=["darf","tar","ene","ctp","bol","ven","pro","alu","fol","cli","ted"];
+function famOf(d){if(d.startsWith("PAGTO DARF"))return"darf";if(d.startsWith("TARIFA"))return"tar";if(d.startsWith("CONTA ENERGIA"))return"ene";if(d.includes("CONTRAPARTE"))return"ctp";if(d.startsWith("BOLETO"))return"bol";if(d.startsWith("VENDA"))return"ven";if(d.startsWith("PRO LABORE"))return"pro";if(d.startsWith("PAGTO ALUGUEL"))return"alu";if(d.startsWith("FOLHA"))return"fol";if(d.includes("CLIENTE"))return"cli";return"ted"}
+function families(rows){const m={};rows.forEach(r=>{const k=famOf(r[2]);if(!m[k])m[k]={k,d:r[2],n:0};m[k].n++});return ORDER.filter(k=>m[k]).map(k=>m[k])}
+const F1=families(R1),F2=families(R2);
+const brl=c=>{const s=c<0?"-":"",a=Math.abs(c),r=String(a%100).padStart(2,"0"),i=String(Math.floor(a/100)).replace(/\B(?=(\d{3})+(?!\d))/g,".");return`${s}${i},${r}`};
+const ofxv=c=>{const s=c<0?"-":"",a=Math.abs(c);return`${s}${Math.floor(a/100)}.${String(a%100).padStart(2,"0")}`};
+/* ===== mundo ===== */
+const W=PX(9)-GAP;
+const world=$("world");world.style.width=W+"px";world.style.height=PH+"px";
+const panel=(i,tag,title,inner)=>`<div class="panel" id="p${i}" style="left:${PX(i)}px"><div class="ptag">${tag}</div>${title?`<div class="ptitle">${title}</div>`:""}${inner}</div>`;
+function build(){
+ let h="";
+ /* 0 mapa */
+ const STOPS=[["1","Link do mês","o contador gera"],["2","Envio","o cliente, sem login"],["3","Portaria","6 perguntas ao arquivo"],["4","Leitura","o OFX vira linhas"],["5","Gravação","3 tabelas no banco"],["6","Classificação","regra → histórico → parecidas → IA"],["7","Revisão","o contador confere e ensina"]];
+ const SX=i=>130+i*170,SY=i=>i%2?470:300;
+ let svgp=STOPS.map((_,i)=>`${SX(i)},${SY(i)+46}`).join(" ");
+ h+=panel(0,"Visão geral","O caminho de um extrato",`<div class="abs" style="left:30px;top:86px;font-size:16px;color:var(--dim)">Do celular do cliente até a tela do contador · cliente sintético EMP-1, outubro de 2026</div>
+ <svg class="abs" id="mapsvg" style="left:0;top:0" width="1280" height="720"><polyline points="${svgp}" fill="none" stroke="#2d3d63" stroke-width="5" stroke-dasharray="2 12" stroke-linecap="round"/></svg>
+ <div id="stops">${STOPS.map(([n,t,s],i)=>`<div class="stop" id="stop${i}" style="left:${SX(i)}px;top:${SY(i)}px"><div class="dot">${n}</div><h4>${t}</h4><p>${s}</p></div>`).join("")}</div>
+ <div class="abs" style="left:30px;top:640px;display:flex;gap:16px;align-items:center;font-size:14px;color:var(--dim)">Tabelas do banco de dados: <span class="chip r">acesa em azul = consulta</span><span class="chip w">acesa em amarelo = gravação</span></div>
+ <div class="rules" id="rules">
+  <div><b>Portaria</b><h4>O arquivo é conferido antes de entrar</h4><p>Tamanho, conta, formato, banco, mês e repetição. O que está errado volta para o cliente com o que fazer, e nada é gravado.</p></div>
+  <div><b>Envio</b><h4>O cliente envia pelo link, sem login</h4><p>O cliente e o mês vêm só do link. O link vale 7 dias e pode ser invalidado.</p></div>
+  <div><b>Cascata</b><h4>Regra e histórico antes da IA</h4><p>Cada linha desce até alguém resolver. A IA é a última estação e recebe só o que sobrou.</p></div>
+  <div><b>IA</b><h4>Texto anonimizado e só conta do plano</h4><p>A IA nunca vê CPF, CNPJ, conta ou nome. Responde com uma conta do plano do cliente ou "não sei"; o código confere.</p></div>
+  <div><b>Revisão</b><h4>Cada revisão ensina; pendente não</h4><p>Aceitar ou trocar vira histórico do cliente. O próximo extrato chama menos a IA.</p></div>
+  <div><b>Fora da demo</b><h4>O que vem depois da banca</h4><p>Conferência do saldo (linha faltando), PDF, perguntas ao cliente, exportação para o Domínio, conta transitória.</p></div>
+ </div>`);
+ /* 1 escritório */
+ h+=panel(1,"1 · Escritório e celular","",`<div class="laptop" id="lap"></div><div class="base"></div>
+ <div class="back" id="back"><h3>Bastidores: o sistema confere o link</h3>
+  <div class="bstep" id="bs1"><i>1</i><div>O celular manda o código do link: <code>Xk3p…9Qa</code> (43 caracteres sorteados).</div></div>
+  <div class="bstep" id="bs2"><i>2</i><div>O sistema calcula a <b>impressão digital</b> do código (SHA-256). O banco nunca guarda o código em si.</div></div>
+  <div class="bstep" id="bs3"><i>3</i><div>Procura essa impressão digital na tabela <span class="chip" id="bchip">link_cliente</span></div></div>
+  <div class="bstep" id="bs4"><i>4</i><div>Achou, não venceu e não foi invalidado → devolve só <b>cliente, mês e validade</b>.</div></div></div>
+ <div class="folder" id="folder"><span>Pasta Downloads do cliente · arraste um arquivo para o celular</span>
+  <div class="ftile" id="ft-ok" data-sc="ok" style="left:20px"><div class="ic">OFX</div><small>EMP-1-01.ofx<br>extrato do BB · out</small></div>
+  <div class="ftile inter" id="ft-inter" data-sc="inter" style="left:220px"><div class="ic">OFX</div><small>EMP-1-02.ofx<br>extrato do Inter · out</small></div>
+  <div class="ftile pdf" id="ft-pdf" data-sc="pdf" style="left:420px"><div class="ic">PDF</div><small>extrato.pdf<br>o PDF do banco</small></div></div>
+ <div class="phone"><div class="notch"></div><div class="stat"><span>21:30</span><span>5G ▮▮▮</span></div><div class="scr" id="ph"></div></div>`);
+ /* 2 portaria 1 */
+ h+=panel(2,"3 · Portaria, parte 1","O arquivo dá para ler?",`<div class="doc" id="doc"></div><div class="stamp" id="stamp">RECUSADO</div>
+ <div class="q" id="q1" style="left:510px;top:100px"><div class="num">1</div><div><h3>O arquivo tem até 20 MB?</h3><p>Olha <b>o tamanho</b> do arquivo. Arquivo enorme trava o servidor.</p><div class="gauge"><i id="gauge"></i></div></div><div class="ver"><div class="lamp"></div><span id="v1">esperando</span></div></div>
+ <div class="q" id="q2" style="left:510px;top:290px"><div class="num">2</div><div><h3>A conta escolhida é deste cliente?</h3><p>Olha a conta que o cliente marcou no celular e <b>as contas do cliente no cadastro</b>.</p><span class="chip" id="c2">conta_bancaria</span></div><div class="ver"><div class="lamp"></div><span id="v2">esperando</span></div></div>
+ <div class="q" id="q3" style="left:510px;top:480px"><div class="num">3</div><div><h3>É um extrato OFX?</h3><p>Olha <b>o começo do conteúdo</b>, não o nome do arquivo. Todo OFX começa com <code style="font:13px var(--mono);color:#ffd88a">OFXHEADER</code> ou <code style="font:13px var(--mono);color:#ffd88a">&lt;OFX&gt;</code>.</p></div><div class="ver"><div class="lamp"></div><span id="v3">esperando</span></div></div>
+ <div class="refuse" id="ref1" style="left:510px;top:100px;width:740px;height:360px;padding:28px 30px;font-size:19px"></div>`);
+ /* 3 leitor */
+ h+=panel(3,"4 · Leitura","O leitor transforma o arquivo em linhas",`<div class="raw" id="raw"></div>
+ <div class="tbl" id="tbl"><div class="th"><span>Data</span><span style="text-align:right">Valor (centavos)</span><span>Descrição</span><span>ID do banco</span></div><div id="trs"></div><div class="more" id="more"></div></div>
+ <div class="facts"><div class="tcard" id="tc1"><h5>A data</h5><div class="tf"><span id="tdA">20261001</span><i>→</i><span id="tdB">01/10/2026</span></div><p>Só os 8 primeiros dígitos (ano, mês, dia). Hora e fuso são ignorados.</p></div>
+ <div class="tcard" id="tc2"><h5>O valor</h5><div class="tf"><span id="tvA">-486.26</span><i>→</i><span id="tvB">-48626</span></div><p>Vira <b>centavos</b> contando os dígitos, nunca por conta com vírgula. Nenhum centavo se perde.</p></div></div>`);
+ /* 4 portaria 2 + gravação */
+ h+=panel(4,"5 · Portaria, parte 2 e gravação","É deste cliente e deste mês? Então grava.",`
+ <div class="card3" style="left:30px;top:100px;width:345px;height:300px"><h4>O que o arquivo diz</h4><div id="said"></div></div>
+ <div class="card3" style="left:30px;top:416px;width:345px;height:276px"><h4>O que o link e o celular dizem</h4>
+  <div class="kv"><span>Cliente (do link)</span><b>EMP-1</b></div><div class="kv"><span>Mês (do link)</span><b>10/2026</b></div><div class="kv"><span>Conta (do celular)</span><b>Conta movimento</b></div><div class="kv"><span>Banco da conta</span><b>001 · BB</b></div>
+  <p style="margin:10px 0 0;font-size:13px;color:var(--dim);line-height:1.4">O cliente não consegue trocar cliente nem mês: isso vem só do link.</p></div>
+ <div class="q2" id="q4" style="top:100px"><h3><i>4</i>O banco do arquivo é o da conta?<span class="lamp"></span></h3><div class="cmp" id="cmp4"></div><div class="res" id="r4"></div></div>
+ <div class="q2" id="q5" style="top:250px"><h3><i>5</i>Todas as linhas são do mês do link?<span class="lamp"></span></h3><div class="cmp" id="cmp5"></div><div class="res" id="r5"></div></div>
+ <div class="q2" id="q6" style="top:400px"><h3><i>6</i>Este arquivo já chegou antes?<span class="lamp"></span></h3><div class="cmp" id="cmp6"></div><div class="res" id="r6"></div></div>
+ <div class="refuse" id="ref2" style="left:400px;top:552px;width:510px;height:140px"></div>
+ <div class="okbar" id="okb" style="left:400px;top:552px;width:510px;height:140px"></div>
+ <div class="tab" id="t-envio" style="top:100px"><div class="tn">envio</div><span class="cnt" id="n-envio">0</span><p>o arquivo original, quem mandou, quando e a impressão digital</p></div>
+ <div class="tab" id="t-extrato" style="top:236px"><div class="tn">extrato</div><span class="cnt" id="n-extrato">0</span><p>banco, período, saldo final (só informação) e "aguardando classificação"</p></div>
+ <div class="tab" id="t-mov" style="top:372px"><div class="tn">movimentacao</div><span class="cnt" id="n-mov">0</span><p>uma linha por movimentação: data, valor em centavos e descrição</p></div>
+ <div class="toast" id="toast"><small>Celular do cliente · agora</small>Recebemos o extrato da Conta movimento de 10/2026: 30 movimentações. Obrigado!</div>`);
+ /* 5 cascata */
+ const RY=[166,294,422,550];
+ h+=panel(5,"6 · Classificação em cascata","Cada linha desce até alguém resolver",`
+ <div class="mat on" style="left:20px;width:400px;border-color:#2a3654;box-shadow:none"><b style="font-size:13px;color:var(--dim);font-weight:600;margin-bottom:6px">Cor do selo = quem resolveu</b><span style="display:flex;gap:6px;flex-wrap:wrap"><i class="og" style="background:var(--c-regra);font-style:normal">regra</i><i class="og" style="background:var(--c-hist);font-style:normal">histórico</i><i class="og" style="background:var(--c-par);font-style:normal">parecidas</i><i class="og" style="background:var(--c-ia);font-style:normal">IA</i><i class="og" style="background:var(--c-nao);font-style:normal">não sei</i></span></div>
+ <div class="mat" id="m1" style="left:440px"><b>Plano de contas do cliente</b><span>23 contas · só as 13 analíticas recebem lançamento</span><span class="chip" style="position:absolute;right:10px;top:9px" id="mc1">conta_contabil</span></div>
+ <div class="mat" id="m2" style="left:860px;width:400px"><b>Contas das regras</b><span>tarifa → 4101 · imposto → 2102</span><span class="chip" style="position:absolute;right:10px;top:9px" id="mc2">conta_regra_cliente</span></div>
+ ${[["1 · Regras","palavra-chave + conta indicada","conta_regra_cliente",""],["2 · Histórico","mesmo padrão já ensinado?","regra_historico",""],["3 · Parecidas","texto quase igual? (opcional)","regra_historico"," opt"],["4 · IA","só o que sobrou, anonimizado","sugestao",""]].map(([t,s,c,o],i)=>`<div class="st${o}" id="st${i}" style="top:${RY[i]}px"><div class="stt"><b>${t}</b><span>${s}</span></div><span class="chip" id="sc${i}">${c}</span><div class="slot"></div><div class="verdict" id="sv${i}"></div></div><div class="arrowr" style="top:${RY[i]+42}px">→</div>`).join("")}
+ ${RY.map((y,i)=>`<div class="pilelbl" id="pl${i}" style="top:${y+12}px"></div>`).join("")}
+ <div class="bin" id="bpr" style="top:166px;height:372px"><h5 style="color:var(--gr)">Prontas <b id="npr">0</b></h5></div>
+ <div class="bin" id="bpe" style="top:550px;height:142px"><h5 style="color:var(--yl)">Pendentes <b id="npe">0</b></h5></div>`);
+ /* 6 anonimização */
+ h+=panel(6,"7 · Antes da IA","O túnel da anonimização: o que sai do sistema",`<div class="an"><div class="ah"><span>Antes · dentro do Lastro</span><span></span><span>Depois · o que a IA recebe</span><span>O que mudou</span></div><div id="anr"></div></div>
+ <div class="ianote" id="ianote">Palavras como <code>ALUGUEL</code>, <code>ENERGIA</code>, <code>FOLHA</code> e <code>VENDA</code> ficam legíveis porque estão na lista de preservação (IA-06). Sem ela, a IA receberia <code>PAGTO EMPRESA_002</code> no lugar de <code>PAGTO ALUGUEL</code> e não teria como acertar.</div>`);
+ /* 7 IA */
+ h+=panel(7,"8 · IA","Um pedido só, uma resposta, e o código confere",`<div class="ped" id="ped"></div>
+ <div class="robo" id="robo"><span class="prov">Provedor gratuito · Gemini ou Groq</span>
+ <svg viewBox="0 0 200 240" aria-hidden="true"><defs><linearGradient id="rbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef1fa"/><stop offset="1" stop-color="#b7c1da"/></linearGradient></defs>
+ <line x1="100" y1="14" x2="100" y2="36" stroke="#9aa6c2" stroke-width="5" stroke-linecap="round"/><circle class="ant" cx="100" cy="12" r="8" fill="#7dcfff"/>
+ <rect x="38" y="34" width="124" height="88" rx="32" fill="url(#rbg)"/><rect x="26" y="66" width="14" height="28" rx="7" fill="#9aa6c2"/><rect x="160" y="66" width="14" height="28" rx="7" fill="#9aa6c2"/>
+ <rect x="54" y="52" width="92" height="52" rx="22" fill="#18203a"/><circle class="eye" cx="80" cy="78" r="9" fill="#7dcfff"/><circle class="eye" cx="120" cy="78" r="9" fill="#7dcfff"/>
+ <rect x="84" y="122" width="32" height="10" rx="4" fill="#9aa6c2"/>
+ <rect x="52" y="130" width="96" height="78" rx="24" fill="url(#rbg)"/><rect x="70" y="146" width="60" height="34" rx="9" fill="#18203a"/><text x="100" y="170" text-anchor="middle" fill="#bb9af7" font-family="system-ui" font-weight="800" font-size="17">IA</text>
+ <rect class="arm l" x="26" y="138" width="22" height="58" rx="11" fill="#c5cde2"/><rect class="arm r" x="152" y="138" width="22" height="58" rx="11" fill="#c5cde2"/>
+ <rect x="66" y="210" width="68" height="18" rx="9" fill="#8a96b4"/></svg>
+ <p>temperatura 0 · espera até 15 s<br>1 nova tentativa · resposta guardada em cache</p></div>
+ <div class="env" id="env"></div>
+ <div class="resp" id="resp"><h5>Resposta da IA (formato fixo)</h5><pre id="rpre"></pre></div>
+ <div class="conf" id="conf"><h5>O código confere cada resposta</h5><div id="crs"></div></div>`);
+ /* 8 revisão */
+ h+=panel(8,"","",`<div class="scr2"><div class="appbar"><span>Revisão · CLIENTE SINTETICO 1 · 10/2026</span><span>contador_a</span></div><div class="in" id="rvin"></div></div>
+ <div class="picker" id="picker"></div>
+ <div class="learn" id="learn"><h4>O que o sistema aprendeu</h4><p>Tabela <span class="chip" id="lchip">regra_historico</span> · um padrão por linha, sem os números</p><div id="lrs"></div><div class="nolearn" id="nolearn">PIX de contraparte e TED ficaram <b>pendentes</b> e <b>não ensinam</b>: "CONTRAPARTE 90" e "CONTRAPARTE 58" viram o mesmo padrão, mas podem ser pessoas diferentes.</div></div>`);
+ h+=`<div id="file"><div class="pg" id="fpg"></div></div><div class="cursor" id="cur"></div><div class="flylink" id="flylink" style="opacity:0">link</div>`;
+ world.innerHTML=h;}
+build();
+/* ===== preparo: plano de contas (painéis -5 a -1, à esquerda do mapa) ===== */
+const KP={intro:-5,send:-4,read:-3,save:-2,ia:-1};
+/* fixtures/planos/EMP-1.txt, como o leitor (CAD-02) devolve: reduzido, classificação, nome, tipo */
+const KA=[["4975093","1","Ativo","S"],["1546055","11","Ativo circulante","S"],["2096875","1101","Caixa","A"],["0007838","1102","Bancos conta movimento","A"],["6719627","1103","Clientes a receber","A"],["6695525","2","Passivo","S"],["4963274","21","Passivo circulante","S"],["3399458","2101","Fornecedores a pagar","A"],["2354844","2102","Impostos a recolher","A"],["9544570","2103","Salários a pagar","A"],["3005957","3","Receitas","S"],["0898419","31","Receitas operacionais","S"],["4852831","3101","Receita de vendas","A"],["4252599","3102","Receita de serviços","A"],["0970201","4","Despesas","S"],["4402614","41","Despesas operacionais","S"],["1932164","4101","Despesas bancárias","A"],["3678481","4102","Aluguel","A"],["3780601","4103","Energia e água","A"],["8715162","4104","Pró-labore","A"],["0255875","9","Transitórias","S"],["7476550","99","Contas transitórias","S"],["9997968","9999","Transitória","A"]];
+const kParent=c=>{for(let n=c.length-1;n>0;n--){const p=c.slice(0,n);if(KA.some(a=>a[1]===p))return p}return null};
+const kLvl=c=>c.length===1?0:c.length===2?1:2;
+const KAN=KA.filter(a=>a[3]==="A");
+const pad=(s,n)=>s+" ".repeat(Math.max(0,n-s.length));
+const KEX=[{a:"4104 Pró-labore",b:"4104 Pró-labore",em:"Nada pessoal: vai igual. As 13 contas do EMP-1 são todas assim."},
+ {a:"1201 Empréstimo <s>SOCIO TESTE 01</s>",b:"1201 Empréstimo <mark>PESSOA_001</mark> 01",em:"Sócio cadastrado: ganha o mesmo PESSOA_001 que recebe na descrição do extrato."},
+ {a:"1104 Banco do Brasil ag <s>1234-5</s> cc <s>12345-6</s>",b:"1104 Banco do Brasil <mark>[AGENCIA]</mark> <mark>[CONTA]</mark>",em:"Agência e conta viram marcadores."},
+ {a:"2105 Fornecedor Alfa Comercio Ltda CNPJ <s>12.345.678/0001-90</s>",b:"2105 Fornecedor <u>Alfa Comercio Ltda</u> CNPJ <mark>[CNPJ]</mark>",em:"Atenção: o CNPJ sai, mas o nome da empresa passa como está. Só sócio cadastrado vira pseudônimo.",w:1}];
+function buildPrep(){
+ let h="";
+ const ST=[["1","Exportar","o Domínio gera o TXT"],["2","Enviar","rota do cliente, só o responsável"],["3","Ler","linha por linha, sem IA"],["4","Gravar","plano_contas e conta_contabil"],["5","Entregar à IA","só analíticas, anonimizadas"]];
+ const KX=i=>170+i*235;
+ h+=panel(KP.intro,"0 · Preparo","Antes do extrato: o plano de contas",`<div class="abs" style="left:30px;top:86px;font-size:16px;color:var(--dim)">O que acontece uma vez por cliente, antes de qualquer extrato · cliente sintético EMP-1</div>
+ <svg class="abs" style="left:0;top:0" width="1280" height="720"><line x1="${KX(0)}" y1="${238}" x2="${KX(4)}" y2="${238}" stroke="#2d3d63" stroke-width="5" stroke-dasharray="2 12" stroke-linecap="round"/></svg>
+ ${ST.map(([n,t,s],i)=>`<div class="kstop" id="kst${i}" style="left:${KX(i)}px;top:195px"><div class="dot">${n}</div><h4>${t}</h4><p>${s}</p></div>`).join("")}
+ <div class="kwhat" id="kwhat"><div><b class="t">O que é o plano de contas</b><p>A lista de contas da contabilidade do cliente, em árvore. Os <b>grupos</b> (tipo S) só organizam; só as <b>analíticas</b> (tipo A) recebem lançamento.</p>
+  <div class="ktree" style="margin-top:8px">4 Despesas <i>· grupo (S)</i><br>&nbsp;&nbsp;41 Despesas operacionais <i>· grupo (S)</i><br>&nbsp;&nbsp;&nbsp;&nbsp;<span class="A">4101 Despesas bancárias</span> <i>· analítica (A)</i></div></div>
+  <div><b class="t">Por que vem antes</b><p>Sem plano, a classificação não tem onde lançar: as regras, a IA e a revisão só aceitam <b>conta analítica deste plano</b>.</p><p style="margin-top:10px">Na demo, o plano entra no preparo (<code style="font:13px var(--mono);color:#ffd88a">hx demo setup</code>), antes da apresentação.</p></div></div>`);
+ h+=panel(KP.send,"0 · Preparo · Envio","O plano chega pela rota do cliente",`<div class="term" style="left:30px;top:100px;width:550px;height:330px"><div class="tb"><i></i><i></i><i></i><span style="margin-left:8px">terminal · preparo da demo</span></div><pre>${[
+  `<span class="y">$</span> hx demo setup`,`<span class="g">✓</span> cadastro: ESC-1, contador_a, EMP-1, EMP-2, EMP-9`,`<span class="y">→</span> plano de contas do EMP-1`,`  arquivo  EMP-1.txt · 23 linhas · 1,8 KB`,`  POST /clients/&lt;id do EMP-1&gt;/chart-of-accounts`,`  como contador_a <span class="d">(responsável pelo EMP-1)</span>`,`<span class="d">  … aguardando a rota</span>`].map((l,i)=>`<span class="tl" id="ktl${i}">${l}</span>`).join("")}</pre></div>
+ <div class="knote" style="left:30px;top:450px;width:550px"><b>Não há tela para isso na demo.</b> O preparo chama a mesma rota que uma tela chamaria, com o mesmo login e as mesmas conferências.</div>
+ <div class="q" id="kq1" style="left:610px;top:100px;width:640px;grid-template-columns:52px 1fr 190px"><div class="num">1</div><div><h3>Quem envia é o responsável?</h3><p>Olha <b>a sessão</b> de quem chamou e <b>a carteira</b> do cliente.</p><span class="chip" id="kc1">cliente</span></div><div class="ver"><div class="lamp"></div><span id="kq1v">esperando</span></div></div>
+ <div class="q" id="kq2" style="left:610px;top:290px;width:640px;grid-template-columns:52px 1fr 190px"><div class="num">2</div><div><h3>É um arquivo de texto?</h3><p>Olha <b>o começo do conteúdo</b> e o tamanho. PDF, planilha, arquivo binário, vazio ou acima de 20 MB voltam.</p></div><div class="ver"><div class="lamp"></div><span id="kq2v">esperando</span></div></div>
+ <div class="refuse" id="kref" style="left:610px;top:480px;width:640px;height:212px;font-size:15px"><div style="font-size:12.5px;color:#ffb4c2;font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin-bottom:6px">Se desse errado (nada seria gravado)</div>
+  <div>Chefe que não é o responsável · <b>403</b><br><b>“Atribua este cliente a você para fazer isso.”</b></div>
+  <div style="margin-top:8px">Uma planilha .xlsx · <b>422</b><br><b>“Este arquivo não é um plano de contas em texto. Envie o plano de contas em arquivo .txt.”</b></div></div>`);
+ const ru=Array(68).fill("·");[[0,"1"],[7,"8"],[27,"2"],[28,"8"],[66,"6"],[67,"8"]].forEach(([i,c])=>ru[i]=c);
+ h+=panel(KP.read,"0 · Preparo · Leitura","O leitor confere o arquivo inteiro",`<div class="txtdoc" id="ktxt"><div class="dh"><span>EMP-1.txt · exportado do Domínio</span><span>largura fixa</span></div><pre><span class="ru" style="display:block">${ru.join("")}</span>${KA.map((a,i)=>`<span class="row" id="kr${i}"><span class="c1">${a[0]}</span><span class="c2">${pad(a[1],20)}</span><span class="c3">${esc(pad(a[2],40))}</span><span class="c4">${a[3]}</span></span>`).join("")}</pre></div>
+ <div class="bands" id="kbands"><span style="background:#c9dcff">colunas 1–7 · código reduzido</span><span style="background:#ffe2a3">8–27 · classificação</span><span style="background:#cdeec4">28–67 · nome</span><span style="background:#efc9ff">68 · tipo S ou A</span></div>
+ <div class="ktr"><h5>O que o leitor entendeu</h5><div class="cols">${[KA.filter(a=>"12".includes(a[1][0])),KA.filter(a=>!"12".includes(a[1][0]))].map(col=>`<div>${col.map(a=>`<div class="tn2" id="kn${a[1]}" style="padding-left:${6+kLvl(a[1])*16}px">${a[1]} <span class="nm">${esc(a[2])}</span><span class="k ${a[3]}">${a[3]}</span></div>`).join("")}</div>`).join("")}</div></div>
+ <div class="okbar" id="kok" style="left:650px;top:512px;width:600px;height:60px;font-size:15.5px"><b>23 contas lidas:</b> 13 analíticas (A) e 10 grupos (S) · 0 erros · 0 avisos</div>
+ <div class="kexp" id="kexp"></div>`);
+ h+=panel(KP.save,"0 · Preparo · Gravação","Grava o plano numa transação só",`
+ <div class="wave" id="kw0" style="top:100px"><h4>Pais antes dos filhos<span>em ordem de tamanho da classificação</span></h4><p style="margin:0;font-size:13.5px;color:var(--dim);line-height:1.45">Cada conta aponta para a sua superior. O banco recusa uma conta cuja superior ainda não foi gravada, então as contas entram em três ondas.</p></div>
+ ${[[0,"Onda 1 · classificação com 1 dígito","5 grupos"],[1,"Onda 2 · 2 dígitos","5 grupos"],[2,"Onda 3 · 4 dígitos","13 analíticas"]].map(([l,t,s],i)=>`<div class="wave" id="kw${i+1}" style="top:${218+i*110}px"><h4>${t}<span>${s}</span></h4><div class="cs">${KA.filter(a=>kLvl(a[1])===l).map(a=>`<span class="${a[3]}" data-l="${l}">${a[1]}</span>`).join("")}</div></div>`).join("")}
+ <div class="ktab" id="kt-plano" style="top:100px;height:120px"><div class="tn">plano_contas</div><span class="cnt" id="kn-plano">0</span><p>uma linha por versão do plano: versão <b>1</b> · situação <b>publicado</b> · importado por <b>contador_a</b>, com data e hora</p></div>
+ <div class="ktab" id="kt-conta" style="top:236px;height:150px"><div class="tn">conta_contabil</div><span class="cnt" id="kn-conta">0</span><p>uma linha por conta: <b>código</b> (a classificação, 1101), <b>código reduzido</b>, <b>nome</b>, <b>tipo</b> S ou A e a <b>conta superior</b></p></div>
+ <div class="ktab" id="kt-cli" style="top:402px;height:130px"><div class="tn">cliente</div><span class="cnt" id="kn-cli" style="font-size:16px;top:16px"></span><p>o EMP-1 passa a apontar para o plano novo (<b>plano_atual_id</b>). É esse plano que a classificação, a IA e a revisão vão usar.</p></div>
+ <div class="okbar" id="kok2" style="left:30px;top:556px;width:560px;height:136px;font-size:15px"><b>Uma transação só.</b> Plano, contas e cliente mudam juntos. Se algo falhar no meio, nada fica pela metade. Arquivo recusado nem abre a transação.</div>
+ <div class="kresp" id="kresp"><h5>Resposta da rota</h5><pre>Carga aceita
+contas antes: 0 · agora: 23 · erros: 0 · avisos: 0</pre></div>`);
+ h+=panel(KP.ia,"0 · Preparo · Plano para a IA","O que do plano chega à IA",`<div class="kacc"><h5>Plano do EMP-1 no banco · 23 contas</h5>${KA.map(a=>`<div class="ka" id="ka${a[1]}" style="padding-left:${6+kLvl(a[1])*14}px">${a[1]} <span class="nm">${esc(a[2])}</span><span class="k ${a[3]}">${a[3]==="S"?"grupo":"analítica"}</span></div>`).join("")}</div>
+ <div class="kfun" id="kfun">→<small>só<br>tipo A</small></div>
+ <div class="kgo" id="kgo"><h5><span>Vai no pedido à IA · 13 contas</span><span>código | nome</span></h5><div class="ls">${KAN.map(a=>`<span id="kg${a[1]}">${a[1]} | ${esc(a[2])}</span>`).join("")}</div>
+  <div class="no">Fica no Lastro: ${["os 10 grupos","código reduzido","conta superior","tipo S/A","id do escritório","id do cliente","versão do plano"].map((t,i)=>`<s id="kno${i}">${t}</s>`).join("")}</div></div>
+ <div class="ktun"><h5>O nome da conta também passa pelo túnel · exemplos de outro plano, para ver a regra</h5>${KEX.map((x,i)=>`<div class="kr${x.w?" warn":""}" id="kx${i}"><span class="a1">${x.a}</span><i>→</i><span class="a2">${x.b}</span><em>${x.em}</em></div>`).join("")}</div>`);
+ h+=`<div class="tfile" id="tfile"><div class="pg">TXT<small>EMP-1.txt</small></div></div>`;
+ world.insertAdjacentHTML("beforeend",h)}
+buildPrep();
+function ttok(p,x,y,ms,extra=""){const f=$("tfile");f.className=("tfile "+extra).trim();f.style.opacity=1;mv(f,PX(p)+x,y,ms)}
+function ttokHide(){$("tfile").style.opacity=0}
+function kmap(n){for(let i=0;i<5;i++)$("kst"+i).classList.toggle("on",i<=n)}
+function kq(id,s,txt){const e=$(id);e.classList.remove("chk","ok","bad");if(s)e.classList.add(s);$(id+"v").innerHTML=txt||"esperando"}
+function ktl(n){for(let i=0;i<7;i++)on("ktl"+i,i<n)}
+function kband(n){const d=$("ktxt");for(let i=1;i<=4;i++)d.classList.toggle("b"+i,n===99||i===n);$("kbands").querySelectorAll("span").forEach((s,i)=>s.classList.toggle("on",n===99||i+1===n))}
+function krow(i){document.querySelectorAll("#ktxt .row").forEach(r=>r.classList.remove("hl"));if(i!=null&&$("kr"+i))$("kr"+i).classList.add("hl")}
+function knodes(n){KA.forEach((a,i)=>{const e=$("kn"+a[1]);e.classList.toggle("on",i<n);e.classList.remove("par","new")})}
+function kexp(html,cls=""){const e=$("kexp");e.className="kexp"+(cls?" "+cls:"");e.innerHTML=html}
+function kwave(n){for(let w=1;w<=3;w++)$("kw"+w).querySelectorAll(".cs span").forEach(s=>s.classList.toggle("on",w<=n))}
+function ktab(id,m){const e=$(id);e.classList.remove("r","w");if(m)e.classList.add(m)}
+function kcnt(p,c,cl){$("kn-plano").textContent=p;$("kn-conta").textContent=c;$("kn-cli").textContent=cl?"→ versão 1":""}
+function kacc(phase){/* 0 nada · 1 grupos riscados · 2 analíticas destacadas */KA.forEach(a=>{const e=$("ka"+a[1]);e.classList.toggle("out",phase>=1&&a[3]==="S");e.classList.toggle("go",phase>=2&&a[3]==="A")});on("kfun",phase>=2)}
+function kgo(n,no){KAN.forEach((a,i)=>on("kg"+a[1],i<n));for(let i=0;i<7;i++)on("kno"+i,i<no)}
+function kex(n){KEX.forEach((_,i)=>on("kx"+i,i<n))}
+const KEXP0=`O leitor olha cada linha por posição: não procura vírgula nem separador. O que estiver na coluna errada vira erro com o número da linha.`;
+function prepReset(){kmap(-1);on("kwhat",false);ktl(0);kq("kq1","");kq("kq2","");chip("kc1","");on("kref",false);kband(0);krow(null);knodes(0);on("kok",false);kexp(KEXP0);
+ for(let w=0;w<=3;w++)$("kw"+w).classList.remove("on");kwave(0);["kt-plano","kt-conta","kt-cli"].forEach(i=>ktab(i,""));kcnt(0,0,false);on("kok2",false);on("kresp",false);kacc(0);kgo(0,0);kex(0);ttokHide()}
+function prepReadDone(){kband(99);krow(null);knodes(99);on("kok");kexp(`<b>E se o arquivo tivesse erro?</b> Erro grave recusa o arquivo todo, pela primeira linha errada: <code>Linha 2: falta o nome da conta. Corrija essa linha e envie o arquivo de novo.</code> Erro leve numa analítica sem contas abaixo só tira aquela linha: <code>Linha 6: falta o nome da conta.</code>`,"warn")}
+function prepSaveDone(){$("kw0").classList.remove("on");kwave(3);kcnt(1,23,true);on("kok2");on("kresp")}
+/* ===== câmera ===== */
+let SPD=1,camNow=[0,null];
+function cam(p,r,ms=1000){camNow=[p,r];const [x,y,w,h]=r?[PX(p)+r[0],r[1],r[2],r[3]]:[PX(p)-20,-20,PW+40,PH+40];const vp=$("vp"),vw=vp.clientWidth,vh=vp.clientHeight;const s=Math.min(vw/w,vh/h);
+ world.style.transitionDuration=(ms/SPD)+"ms";world.style.transform=`translate(${(vw-w*s)/2-x*s}px,${(vh-h*s)/2-y*s}px) scale(${s})`}
+/* ===== tempo e cancelamento ===== */
+let T=0;const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const wt=async(ms,tk)=>{await sleep(ms/SPD);if(tk!==T)throw"stop"};
+function say(t,who){$("cap").innerHTML=t||"";if(who)$("capwho").textContent=who}
+function mv(e,x,y,ms=700){e.style.transitionDuration=(ms/SPD)+"ms";e.style.left=x+"px";e.style.top=y+"px"}
+const on=(id,v=true)=>$(id).classList.toggle("on",v);
+function chip(id,m){const c=$(id);c.classList.remove("r","w");if(m)c.classList.add(m)}
+function unchip(){document.querySelectorAll(".chip").forEach(c=>{if(!c.closest(".abs"))c.classList.remove("r","w")});document.querySelectorAll(".tab").forEach(t=>t.classList.remove("r","w"))}
+/* ===== arquivo ===== */
+let sc="ok";
+const FILE={ok:{cls:"",lbl:"OFX<small>EMP-1-01.ofx</small>",name:"EMP-1-01.ofx",kb:"4,3 KB",bank:"001",nick:"Banco do Brasil"},inter:{cls:"inter",lbl:"OFX<small>EMP-1-02.ofx</small>",name:"EMP-1-02.ofx",kb:"3,0 KB",bank:"077",nick:"Banco Inter"},pdf:{cls:"pdf",lbl:"PDF<small>extrato.pdf</small>",name:"extrato.pdf",kb:"212 KB"}};
+function tok(p,x,y,ms,extra=""){const f=$("file");f.className=(FILE[sc].cls+" "+extra).trim();$("fpg").innerHTML=FILE[sc].lbl;mv(f,PX(p)+x,y,ms)}
+function tokHide(v=true){$("file").style.opacity=v?0:1}
+const MSG={pdf:"Ainda não lemos PDF. Envie o extrato em OFX, que o banco oferece no internet banking.",inter:"Este extrato é do banco 077, mas a conta escolhida é do banco 001. Escolha a conta certa."};
+/* ===== 0 mapa ===== */
+function mapState(m,lit=-1){for(let i=0;i<7;i++)$("stop"+i).classList.toggle("on",i<=lit);$("stops").style.opacity=m==="rules"?0:1;$("mapsvg").style.opacity=m==="rules"?0:1;on("rules",m==="rules")}
+/* ===== 1 escritório ===== */
+function lap(m){$("lap").innerHTML=`<div class="appbar"><span>Lastro · Carteira</span><span>contador_a</span></div><div class="appin"><h3>CLIENTE SINTETICO 1</h3>
+ <div class="row2"><span>Conta movimento</span><small>001 · Banco do Brasil</small></div><div class="row2"><span>Conta reserva</span><small>077 · Banco Inter</small></div>
+ <div class="row2"><span>Competência</span><b>10/2026</b></div>
+ ${m==="link"?`<div class="linkbox"><b style="color:var(--gr)">Link gerado</b><code>localhost:5173/enviar/Xk3p…9Qa</code><small style="color:var(--dim)">Vale até 10/12/2026 (7 dias) · Copiar · Invalidar</small></div>`:`<div class="bigbtn" id="gbtn">Gerar link do mês</div>`}</div>`}
+function phone(m,msg){const p=$("ph");const acc=`<div class="opt s"><i></i>Conta movimento · Banco do Brasil</div><div class="opt"><i></i>Conta reserva · Banco Inter</div>`;
+ const hd=`<div class="ph-h"><b>Lastro</b><span style="font-size:12px;color:var(--dim)">sem login</span></div><div class="ph-t">CLIENTE SINTETICO 1</div><div class="ph-s">Extrato de 10/2026 · vale até 10/12/2026</div>`;
+ if(m==="off"){p.innerHTML=`<div class="lock"><b>21:30</b><span>terça-feira, 1 de dezembro</span></div>`;return}
+ if(m==="wa"){p.innerHTML=`<div class="lock" style="margin-top:30px"><b style="font-size:48px">21:30</b></div><div class="notif"><small>Escritório contábil · agora</small>Oi! Envie o extrato de outubro por este link: <u>localhost:5173/enviar/Xk3p…9Qa</u></div>`;return}
+ let h=hd+`<div style="margin-top:12px;font-size:13px;color:var(--dim)">De qual conta é o extrato?</div>`+acc;
+ if(m==="link")h+=`<div class="drop" id="drop">Arraste o arquivo OFX<br>para cá</div>`;
+ if(m==="send")h+=`<div class="drop busy" style="place-items:end center;padding-bottom:14px">Enviando ${esc(FILE[sc].name)}…</div>`;
+ if(m==="ok")h+=`<div class="pmsg g">Recebemos o extrato da Conta movimento de 10/2026: 30 movimentações. Obrigado!</div><div class="pbtn">Enviar outro extrato</div>`;
+ if(m==="bad")h+=`<div class="pmsg r">${esc(msg)}</div><div class="pbtn">Escolher outro arquivo</div>`;
+ p.innerHTML=h}
+function back(n){on("back",n>0);for(let i=1;i<=4;i++)on("bs"+i,i<=n);chip("bchip",n===3||n===4?"r":"")}
+function tiles(show){["ok","inter","pdf"].forEach(k=>$("ft-"+k).classList.toggle("gone",!show&&k===sc))}
+/* ===== 2 portaria 1 ===== */
+const OFXHEAD=b=>[`OFXHEADER:100`,`DATA:OFXSGML`,`VERSION:102`,`CHARSET:1252`,`<OFX>`,`<BANKACCTFROM>`,`  <BANKID>${b}`,`  <ACCTID>(conta do cliente)`,`</BANKACCTFROM>`,`<DTSTART>20261001`,`<DTEND>20261031`,`<STMTTRN>`];
+function doc(){const f=FILE[sc],d=$("doc");d.className="doc"+(f.cls?" "+f.cls:"");
+ let lines;if(sc==="pdf")lines=["%PDF-1.4","%âãÏÓ","1 0 obj","<< /Type /Catalog /Pages 2 0 R >>","endobj","4 0 obj","<< /Length 18734 /Filter /FlateDecode >>","stream","xÚí½Û’ã¶²Õ¿ÿÆ…","<em>(a página é um desenho comprimido:</em>","<em> não há linhas de extrato para ler)</em>","endstream","endobj","…","%%EOF"];
+ else{const r=sc==="ok"?R1:R2;lines=OFXHEAD(f.bank).concat([`  <DTPOSTED>2026${r[0][0].slice(3,5)}${r[0][0].slice(0,2)}`,`  <TRNAMT>${ofxv(r[0][1])}`,`  <MEMO>${r[0][2]}`,`</STMTTRN>`,`<em>… mais ${r.length-1} movimentações …</em>`,`<LEDGERBAL><BALAMT>${sc==="ok"?"-10000.33":"-3775.78"}`,`</OFX>`])}
+ d.innerHTML=`<div class="dh"><span>${esc(f.name)}</span><span>${f.kb}</span></div><pre>${lines.map((l,i)=>`<span id="dl${i}">${l.startsWith("<em>")?l:esc(l)}</span>`).join("")}</pre>`}
+function q(id,s,txt){const e=$(id);e.classList.remove("chk","ok","bad");if(s)e.classList.add(s);const v=$("v"+id.slice(1));if(v)v.innerHTML=txt||"esperando"}
+function hl(i,cls="hl"){document.querySelectorAll("#doc pre span").forEach(s=>s.classList.remove("hl","bad"));if(i!=null&&$("dl"+i))$("dl"+i).classList.add(cls)}
+function p2reset(){doc();["q1","q2","q3"].forEach(i=>q(i,""));$("gauge").style.width="0";on("stamp",false);on("ref1",false);hl(null);$("doc").classList.remove("size");$("ref1").innerHTML=""}
+function p2done(){q("q1","ok",`Sim · ${FILE[sc].kb} de 20 MB`);$("gauge").style.width="3%";q("q2","ok","Sim · Conta movimento é do EMP-1");q("q3","ok","Sim · começa com OFXHEADER")}
+/* ===== 3 leitor ===== */
+function raw(){const r=sc==="ok"?R1:R2,f=FILE[sc];let h=`<div class="dh">${esc(f.name)} · por dentro</div><pre><span class="tg">&lt;BANKID&gt;</span>${f.bank}   <span class="tg">&lt;DTSTART&gt;</span>20261001\n`;
+ for(let i=0;i<3;i++){const x=r[i];h+=`<div class="blk" id="bk${i}"><span class="tg">&lt;STMTTRN&gt;</span>\n  <span class="tg">&lt;DTPOSTED&gt;</span>2026${x[0].slice(3,5)}${x[0].slice(0,2)}\n  <span class="tg">&lt;TRNAMT&gt;</span>${ofxv(x[1])}\n  <span class="tg">&lt;FITID&gt;</span>${fit(i)}\n  <span class="tg">&lt;MEMO&gt;</span>${esc(x[2].length>30?x[2].slice(0,30)+"…":x[2])}\n<span class="tg">&lt;/STMTTRN&gt;</span></div>`}
+ h+=`<span class="tg">… mais ${r.length-3} blocos iguais …</span>\n<span class="tg">&lt;LEDGERBAL&gt;&lt;BALAMT&gt;</span>${sc==="ok"?"-10000.33":"-3775.78"}</pre>`;$("raw").innerHTML=h}
+const fit=i=>(sc==="ok"?"F2209200":"F5591000")+String(i+1).padStart(2,"0");
+function trs(n){const r=sc==="ok"?R1:R2,show=Math.min(n,12);$("trs").innerHTML=r.slice(0,12).map((x,i)=>`<div class="tr${i<show?" on":""}"><span>${x[0]}/2026</span><span class="v${x[1]>0?" p":""}">${x[1]}</span><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x[2])}</span><span style="color:var(--dim)">${fit(i)}</span></div>`).join("");
+ const m=$("more");m.innerHTML=`… e mais ${r.length-12} linhas · <b style="color:#fff">${r.length} movimentações</b> lidas`;m.classList.toggle("on",n>12)}
+function p3reset(){raw();trs(0);on("tc1",false);on("tc2",false);const r=(sc==="ok"?R1:R2)[0];$("tdA").textContent="2026"+r[0].slice(3,5)+r[0].slice(0,2);$("tdB").textContent=r[0]+"/2026";$("tvA").textContent=ofxv(r[1]);$("tvB").textContent=r[1]}
+function p3done(){p3reset();document.querySelectorAll("#raw .blk").forEach(b=>b.classList.add("done"));trs(99)}
+/* ===== 4 portaria 2 ===== */
+function said(){const r=sc==="ok"?R1:R2,f=FILE[sc];$("said").innerHTML=`<div class="kv" id="kb"><span>Banco</span><b>${f.bank} · ${f.nick}</b></div><div class="kv" id="kp"><span>Datas das linhas</span><b>${r[0][0]} a ${r[r.length-1][0]}/2026</b></div><div class="kv"><span>Movimentações</span><b>${r.length}</b></div><div class="kv" id="kh"><span>Impressão digital</span><b>${sc==="ok"?"7c1e…a04b":"d93f…11c7"}</b></div><div class="kv"><span>Saldo final do banco</span><b>R$ ${sc==="ok"?"-10.000,33":"-3.775,78"}</b></div><p style="margin:10px 0 0;font-size:12.5px;color:var(--dim);line-height:1.4">O saldo final é guardado <b>só como informação</b>. Ele não aprova nem recusa nada.</p>`}
+function q2(id,s,cmp,res){const e=$(id);e.classList.remove("chk","ok","bad");if(s)e.classList.add(s);if(cmp!==undefined)$("cmp"+id.slice(1)).innerHTML=cmp;if(res!==undefined)$("r"+id.slice(1)).innerHTML=res}
+const CMP={q4:()=>`<span><em>arquivo</em>${FILE[sc].bank}</span><span class="eq">${sc==="inter"?"≠":"="}</span><span><em>conta escolhida</em>001</span><span class="chip" id="cq4">conta_bancaria</span>`,
+ q5:()=>{const r=sc==="ok"?R1:R2;return`<span><em>datas das linhas</em>${r[0][0]} a ${r[r.length-1][0]}</span><span class="eq">⊂</span><span><em>mês do link</em>10/2026</span>`},
+ q6:()=>`<span><em>arquivo</em>${sc==="ok"?"7c1e…a04b":"d93f…11c7"}</span><span class="eq">≠</span><span><em>envios desta conta</em>nenhum igual</span>`};
+function tabs(e,x,m){$("n-envio").textContent=e;$("n-extrato").textContent=x;$("n-mov").textContent=m}
+function p4reset(){said();["q4","q5","q6"].forEach(i=>q2(i,"",CMP[i](),""));on("ref2",false);on("okb",false);on("toast",false);tabs(0,0,0);$("ref2").innerHTML="";document.querySelectorAll("#said .kv").forEach(k=>k.classList.remove("hl"))}
+function p4checked(){q2("q4","ok",undefined,"Sim · 001 é o Banco do Brasil da Conta movimento");q2("q5","ok",undefined,"Sim · todas as 30 linhas são de outubro");q2("q6","ok",undefined,"Não · é a primeira vez, e não há extrato desta conta em 10/2026");}
+function p4saved(){p4checked();on("okb");$("okb").innerHTML=`<b>Tudo certo: grava.</b> Envio, extrato e as 30 movimentações entram juntos, numa transação só. Se algo falhar no meio, nada fica pela metade.`;tabs(1,1,30);on("toast")}
+/* ===== 5 cascata ===== */
+const RY=[166,294,422,550],PILE_X=20,SLOT_X=528;
+let cards={},binN={pr:0,pe:0};
+function clearCards(){Object.values(cards).forEach(c=>c.el.remove());cards={};binN={pr:0,pe:0};document.querySelectorAll(".badge,.rowfly").forEach(e=>e.remove());counts()}
+function mkCard(f,set){const el=document.createElement("div");el.className="ln";el.innerHTML=`<span class="d">${esc(f.d)}</span><span class="n">×${f.n}</span><span class="lb"></span><span class="stamp2"></span>`;world.appendChild(el);const c={el,f,set,zone:"pile",row:0};cards[set+f.k]=c;return c}
+const OC={regra:"--c-regra",historico:"--c-hist",parecidas:"--c-par",ia:"--c-ia",nao:"--c-nao",vai:"--c-ia"};
+function label(c,kind,code){c.kind=kind;c.code=code;const v=`var(${OC[kind]})`;c.el.style.setProperty("--acc",v);
+ const t=kind==="nao"?"não sei · baixa":kind==="vai"?"vai à IA":`${code} ${ACC[code]} · ${kind==="historico"?"histórico":kind==="regra"?"regra":"IA"}`;
+ c.el.querySelector(".lb").textContent=kind==="nao"?"não sei":kind==="vai"?"vai à IA":`${code} · ${kind==="historico"?"histórico":kind==="regra"?"regra":"IA"}`;c.el.querySelector(".stamp2").textContent=t;c.el.classList.add("stamped")}
+function anonCard(c){const a=FAM[c.f.k].an;if(a&&c.set==="a")c.el.querySelector(".d").innerHTML=a}
+function place(c,ms=600){const e=c.el;e.classList.remove("cp","focus");
+ if(c.zone==="pile"){const list=Object.values(cards).filter(x=>x.zone==="pile"&&x.row===c.row&&x.set===c.set);const i=list.indexOf(c),d=Math.min(i,2);mv(e,PX(5)+PILE_X+d*6,RY[c.row]+34+d*6,ms);e.style.zIndex=40-i;e.style.opacity=i>2?0:1}else e.style.opacity=1;
+ if(c.zone==="pile"){}
+ else if(c.zone==="slot"){mv(e,PX(5)+SLOT_X,RY[c.row]+36,ms);e.style.zIndex=50;e.classList.add("focus")}
+ else{e.classList.add("cp");const top=c.zone==="pr"?212:596;mv(e,PX(5)+892,top+c.bi*33,ms);e.style.zIndex=30}}
+function pileLabels(){for(let r=0;r<4;r++){const l=Object.values(cards).filter(x=>x.zone==="pile"&&x.row===r);const n=l.reduce((a,x)=>a+x.f.n,0);$("pl"+r).textContent=l.length?`esperando: ${n} linha${n>1?"s":""} (${l.length} família${l.length>1?"s":""})`:""}}
+function relayPiles(ms=400){Object.values(cards).filter(c=>c.zone==="pile").forEach(c=>place(c,ms));pileLabels()}
+function toBin(c,b,ms=700){c.zone=b;c.bi=binN[b]++;place(c,ms);counts()}
+function counts(){let p=0,q=0;Object.values(cards).forEach(c=>{if(c.zone==="pr")p+=c.f.n;if(c.zone==="pe")q+=c.f.n});$("npr").textContent=p;$("npe").textContent=q}
+function stOn(i){for(let k=0;k<4;k++)$("st"+k).classList.toggle("on",k===i)}
+function sv(i,t){$("sv"+i).textContent=t||""}
+function p5reset(){clearCards();stOn(-1);for(let i=0;i<4;i++)sv(i,"");on("m1",false);on("m2",false);pileLabels()}
+function deal(set,list){list.forEach(f=>{if(cards[set+f.k])return;const c=mkCard(f,set);c.zone="pile";c.row=0});relayPiles(0)}
+function afterRules(set){Object.values(cards).filter(c=>c.set===set&&c.zone==="pile"&&c.row===0).forEach(c=>{const R=FAM[c.f.k];if(R.rule){label(c,"regra",R.rule);toBin(c,"pr",0)}else{c.zone="pile";c.row=1}});relayPiles(0)}
+function afterMid(set,hist){Object.values(cards).filter(c=>c.set===set&&c.zone==="pile"&&c.row<3).forEach(c=>{if(hist&&set==="b"&&c.f.k!=="ctp"){label(c,"historico",FAM[c.f.k].ok);toBin(c,"pr",0)}else c.row=3});relayPiles(0)}
+function afterIA(){Object.values(cards).filter(c=>c.set==="a"&&c.zone==="pile").forEach(c=>{anonCard(c);const a=FAM[c.f.k].ia;if(a){label(c,"ia",a);toBin(c,"pr",0)}else{label(c,"nao");toBin(c,"pe",0)}});relayPiles(0)}
+/* ===== 6 anonimização ===== */
+const ANF=F1.filter(f=>!FAM[f.k].rule);
+function anr(n){$("anr").innerHTML=ANF.map((f,i)=>{const A=FAM[f.k];const before=f.k==="ted"?`TED ENVIADA CPF <s>590.788.785-19</s> CNPJ <s>54.085.154/3356-95</s> AG <s>6512</s> CC <s>51233-0</s>`:f.k==="pro"?`PRO LABORE <s>SOCIO TESTE</s> 12`:esc(f.d);
+ return`<div class="ar${i<n?" on":""}${A.an&&i<n?" hl":""}" id="ar${i}"><span class="a1" title="${esc(f.d)}">${before}</span><span class="ar2">→</span><span class="a2">${i<n?(A.an||esc(f.d)):"…"}</span><span class="why${A.an?"":" eq"}">${A.an?A.why:"igual: só palavras da lista"}</span></div>`}).join("")}
+/* ===== 7 IA ===== */
+const IAROWS=R1.map((r,i)=>({r,i,k:famOf(r[2])})).filter(x=>!FAM[x.k].rule);
+const ANSW=IAROWS.map(x=>FAM[x.k].ia);
+function anText(k,d){const a=FAM[k].an;return a?a.replace(/<\/?mark>/g,"").replace(" 12",d.endsWith("51")?" 51":" 12"):d}
+function ped(hl=-1){$("ped").innerHTML=`<div class="tit"><span>PEDIDO</span><span style="color:#5a6585;font-weight:600">um por cliente</span></div>
+ <h5>Instrução fixa (prompt v1)</h5><div class="ins">Escolha o código de UMA conta da lista para cada movimentação, ou <b>null</b> se não tiver segurança. Nunca invente código. Responda só em JSON.</div>
+ <h5>Contas possíveis · só as 13 analíticas</h5><div class="accs">${Object.entries(ACC).map(([c,n])=>`<span>${c} ${esc(n)}</span>`).join("")}</div>
+ <h5>Movimentações · 17, anonimizadas</h5><div class="mv">${IAROWS.map((x,j)=>`<span class="${j===hl?"hl":""}">${String(j+1).padStart(2," ")} | ${brl(x.r[1]).padStart(9," ")} | ${esc(anText(x.k,x.r[2]).slice(0,34))}</span>`).join("")}</div>`}
+function rpre(){$("rpre").innerHTML=`{"respostas": [${ANSW.map(a=>a?`"${a}"`:`<i>null</i>`).join(", ")}]}`}
+const CONF=ANF.map(f=>({f,a:FAM[f.k].ia}));
+function crs(n){$("crs").innerHTML=CONF.map((x,i)=>`<div class="cr${i<n?" on":""}"><span>${esc(x.f.k==="ted"?"TED ENVIADA [CPF]…":x.f.k==="pro"?"PRO LABORE PESSOA_001":x.f.d)} ×${x.f.n}</span>${x.a?`<em class="e-ok">${x.a} está no plano ✓ · média</em>`:`<em class="e-no">null → não sei · baixa</em>`}</div>`).join("")+
+ `<div class="cr ex${n>CONF.length?" on":""}"><span style="white-space:normal;font-family:var(--sans)">E se a IA respondesse <b>"41"</b> (um grupo) ou <b>"7777"</b> (não existe)?</span><em class="e-x">✗ vira não sei</em></div>`}
+function p7reset(){ped();rpre();crs(0);on("resp",false);on("conf",false);$("robo").className="robo";$("env").classList.remove("on")}
+/* ===== 8 revisão ===== */
+function rvRows(state){/* state: k -> {sel,sit,code} */
+ return F1.map(f=>{const A=FAM[f.k],s=state[f.k]||{};const code=s.code!==undefined?s.code:(A.rule||A.ia);const kind=A.rule?"regra":A.ia?"ia":"nao";
+  const og=kind==="regra"?`<span class="og" style="background:var(--c-regra)">regra · alta</span>`:kind==="ia"?`<span class="og" style="background:var(--c-ia)">IA · média</span>`:`<span class="og" style="background:var(--c-nao)">não sei · baixa</span>`;
+  const sit=s.sit==="ok"?`<span class="sit ok">aceita</span>`:s.sit==="tr"?`<span class="sit tr">trocada</span>`:s.sit==="pe"?`<span class="sit pe">pendente</span>`:`<span class="sit">a revisar</span>`;
+  return`<div class="rvr${s.sel?" sel":""}" id="rv-${f.k}"><span class="cb"></span><span class="d" title="${esc(f.d)}">${esc(f.d)} <b style="color:var(--dim);font-family:var(--sans)">×${f.n}</b></span><span class="ac">${code?`${code} <small>${esc(ACC[code])}</small>`:`<small>sem conta</small>`}</span>${og}${sit}</div>`}).join("")}
+let RV={};
+function rv(press){let rev=0;F1.forEach(f=>{if(RV[f.k]&&RV[f.k].sit&&RV[f.k].sit!=="pe")rev+=f.n});
+ $("rvin").innerHTML=`<div style="font-size:19px;font-weight:700">CLIENTE SINTETICO 1</div><div class="st2">Conta movimento · 30 movimentações · enviado pelo link em 02/12 às 14:05 · saldo final segundo o banco R$ -10.000,33 (só informação) · classificação concluída · IA ligada</div>
+ <div class="tiles"><div>Prontas<b>26</b></div><div>Confirmadas pelo cliente<b>0</b></div><div>Pendentes<b>4</b></div></div>
+ <div style="font-size:13px;color:var(--dim);margin-bottom:4px">Revisadas <b style="color:#fff" id="rvc">${rev}</b> de 30</div>
+ <div class="rvh"><span></span><span>Descrição</span><span>Conta</span><span>Origem · confiança</span><span>Situação</span></div>${rvRows(RV)}
+ <div class="btns"><span class="p${press==="acc"?" press":""}" id="bAcc">Aceitar selecionadas</span><span class="${press==="tr"?"press":""}" id="bTr">Trocar conta</span><span class="${press==="pe"?"press":""}" id="bPe">Deixar pendente</span></div>`}
+const LEARN=F1.filter(f=>f.k!=="ctp"&&f.k!=="ted").map(f=>({f,code:FAM[f.k].ok,how:f.k==="ven"?"troca":"aceite"})).sort((a,b)=>(a.how==="troca")-(b.how==="troca"));
+function lrs(n,ven=true){$("lrs").innerHTML=LEARN.map((x,i)=>`<div class="lr${i<n?" on":""}"><span>${esc(x.f.d.replace(/\s\d+$/,""))}</span><b>→ ${x.code}</b><em>${x.how}</em></div>`).join("")}
+function p8reset(){RV={};rv();lrs(0);on("nolearn",false);$("learn").classList.remove("w");on("picker",false);cursor(0,0,false)}
+function p8done(){RV={};F1.forEach(f=>{const A=FAM[f.k];if(A.rule||(A.ia&&A.ia===A.ok))RV[f.k]={sit:"ok"};else if(A.ia)RV[f.k]={sit:"tr",code:A.ok};else RV[f.k]={sit:"pe"}});rv();lrs(99);on("nolearn")}
+function cursor(x,y,show=true){const c=$("cur");c.classList.toggle("on",show);if(show)mv(c,PX(8)+x,y,700)}
+function wxy(el){const r=el.getBoundingClientRect(),w=world.getBoundingClientRect(),k=w.width/W;return[(r.left-w.left)/k,(r.top-w.top)/k,r.width/k,r.height/k]}
+function curTo(el,fx=.5,fy=.5){const [x,y,w,h]=wxy(el),c=$("cur");c.classList.add("on");mv(c,x+w*fx,y+h*fy,650)}
+/* ===== estado base ===== */
+function base(){T++;unchip();mapState("map");lap("idle");phone("off");back(0);tiles(true);p2reset();p3reset();p4reset();p5reset();p7reset();anr(0);on("ianote",false);p8reset();prepReset();tokHide(true);tok(1,FT[sc][0],FT[sc][1],0);$("flylink").style.opacity=0;say("")}
+const FT={ok:[60,560],inter:[260,560],pdf:[460,560]};
+/* ===== passos ===== */
+/* passos novos do preparo: vêm antes dos passos do extrato, que ficam iguais */
+const S0=[
+{ch:"0 · Preparo",who:"Equipe",w:"",title:"Antes do extrato: o plano de contas",p:KP.intro,
+ end(){kmap(4);on("kwhat");ttokHide()},
+ async play(tk){say("Antes de qualquer extrato, o sistema precisa conhecer o <b>plano de contas</b> do cliente: a lista de contas onde as movimentações serão lançadas.","Narração");await wt(3400,tk);
+  for(let i=0;i<5;i++){kmap(i);ttok(KP.intro,170+i*235-48,110,i?800:0,"mini");await wt(i?1100:900,tk)}
+  ttokHide();on("kwhat");say("Grupos organizam; só as <b>analíticas</b> recebem lançamento. Sem plano, a classificação não tem onde lançar.");await wt(3600,tk);
+  say("Isso acontece <b>uma vez por cliente</b>, no preparo. Depois vem o caminho de cada extrato.");await wt(2800,tk)},
+ text:`<p>O plano de contas é a lista de contas da contabilidade do cliente, organizada em árvore. O do EMP-1 tem <b>23 contas</b>: 10 grupos e 13 analíticas.</p><ul><li><b>Exportar</b>: o programa contábil (Domínio) gera um arquivo TXT.</li><li><b>Enviar</b>: o TXT chega pela rota do cliente.</li><li><b>Ler</b>: o leitor confere linha por linha.</li><li><b>Gravar</b>: o plano vai para o banco, numa transação só.</li><li><b>Entregar à IA</b>: só as analíticas, só código e nome, anonimizados.</li></ul><div class="tip">Na demo, o plano entra no preparo (<code>hx demo setup</code>), antes da apresentação. Não há tela para carregar o plano.</div>`,db:[],f:"CAD-02 · CAD-05 · HAR-07"},
+{ch:"0 · Preparo",who:"Contador",w:"",title:"O plano chega pela rota do cliente",p:KP.send,
+ end(){ktl(7);kq("kq1","ok","Sim · contador_a é o responsável");kq("kq2","ok","Sim · texto, 1,8 KB de 20 MB");on("kref")},
+ async play(tk){say("O preparo da demo envia o TXT do EMP-1 pela rota do cliente, como <b>contador_a</b>.","Contador");for(let i=1;i<=7;i++){ktl(i);await wt(i<3?700:550,tk)}
+  ttok(KP.send,250,330,0,"mini");await wt(400,tk);ttok(KP.send,640,330,1000,"mini");await wt(1100,tk);ttokHide();
+  say("Antes de ler, a rota faz duas perguntas.","Sistema");await wt(1800,tk);
+  kq("kq1","chk","olhando…");chip("kc1","r");say("Quem chamou é o <b>responsável</b> pelo cliente? Olha a sessão e a carteira.");await wt(2600,tk);chip("kc1","");kq("kq1","ok","Sim · contador_a é o responsável");await wt(900,tk);
+  kq("kq2","chk","olhando…");say("É um <b>arquivo de texto</b>? O começo do conteúdo não pode ser de PDF, de planilha ou de arquivo binário.");await wt(2800,tk);kq("kq2","ok","Sim · texto, 1,8 KB de 20 MB");await wt(900,tk);
+  on("kref");say("Se desse errado, o chefe não atribuído receberia 403 e uma planilha receberia 422. <b>Nada seria gravado.</b>");await wt(3600,tk);
+  say("Passou: o arquivo vai para o leitor.");await wt(1600,tk)},
+ text:`<p>O plano chega pela rota <code>POST /clients/{id}/chart-of-accounts</code>, com o arquivo TXT.</p><ul><li>Só o <b>responsável</b> pelo cliente carrega o plano.</li><li>Chefe do escritório que não é o responsável: <b>403</b>, "Atribua este cliente a você para fazer isso."</li><li>Outra carteira ou outro escritório: <b>404</b>, "Você não tem acesso a este cliente.", igual a um cliente que não existe.</li><li>PDF, planilha, arquivo binário ou acima de 20 MB: <b>422</b>, "Este arquivo não é um plano de contas em texto. Envie o plano de contas em arquivo .txt."</li></ul><div class="tip">Na demo não há tela para isso: o <code>hx demo setup</code> chama a mesma rota, como contador_a, antes da apresentação.</div>`,db:[["cliente","r"]],f:"CAD-05 · HAR-07"},
+{ch:"0 · Preparo",who:"Sistema",w:"sis",title:"O leitor confere o arquivo inteiro",p:KP.read,
+ end(){prepReadDone()},
+ async play(tk){ttok(KP.send,640,330,0,"mini");await wt(60,tk);ttok(KP.read,250,300,1100);await wt(1200,tk);ttokHide();
+  say("O TXT do Domínio tem <b>largura fixa</b>: cada conta é uma linha, e cada informação mora sempre nas mesmas colunas.","Sistema");await wt(3000,tk);
+  kband(1);say("Colunas 1 a 7: o <b>código reduzido</b>, o número que o programa contábil usa na exportação.");await wt(2800,tk);
+  kband(2);say("Colunas 8 a 27: a <b>classificação</b>, só com números. É ela que vira o código da conta: <b>1101</b>.");await wt(2800,tk);
+  kband(3);say("Colunas 28 a 67: o <b>nome</b> da conta.");await wt(2200,tk);
+  kband(4);say("Coluna 68: o <b>tipo</b>. S é grupo; A é analítica, a única que recebe lançamento.");await wt(2800,tk);kband(99);
+  for(let i=0;i<KA.length;i++){const a=KA[i],slow=i<3;krow(i);const n=$("kn"+a[1]);n.classList.add("on","new");const p=kParent(a[1]);
+   if(p)$("kn"+p).classList.add("par");
+   if(slow){kexp(p?`<b>${a[1]} ${esc(a[2])}</b>: a conta superior é <code>${p}</code>, o maior começo da classificação que existe no arquivo.`:`<b>${a[1]} ${esc(a[2])}</b>: classificação mais curta do arquivo, então fica no topo, sem conta superior.`);
+    say(p?`<b>${a[1]}</b> fica abaixo de <b>${p}</b>: é o maior começo de ${a[1]} que existe no arquivo.`:`<b>${a[1]} ${esc(a[2])}</b> é um grupo de topo.`);await wt(2600,tk)}
+   else await wt(260,tk);
+   n.classList.remove("new");if(p)$("kn"+p).classList.remove("par")}
+  krow(null);on("kok");kexp(KEXP0);say("<b>23 contas</b>: 13 analíticas e 10 grupos. Nenhum erro, nenhum aviso.");await wt(2800,tk);
+  prepReadDone();say("Se uma linha estivesse errada, o leitor diria qual. Erro grave recusa o arquivo todo; erro leve tira só aquela linha.");await wt(4200,tk)},
+ text:`<p>O leitor já existe no código (CAD-02) e <b>não usa IA</b>. Ele confere o arquivo inteiro antes de qualquer gravação.</p><ul><li><b>Largura fixa</b>: colunas 1–7 código reduzido, 8–27 classificação (só números), 28–67 nome, 68 tipo S ou A.</li><li><b>Conta superior</b>: o maior começo da classificação que existe no arquivo (1101 → 11 → 1).</li><li>Acentos em UTF-8 ou Windows-1252.</li></ul><div class="rule"><b>Erro grave</b> (grupo sem nome, classificação com letra, classificação repetida, conta abaixo de uma analítica…): o arquivo inteiro volta com a primeira linha errada e quantas outras têm problema. Nada muda no plano atual.</div><div class="tip"><b>Erro leve</b> numa analítica sem contas abaixo (sem nome, código reduzido sem 7 dígitos): só aquela linha fica de fora, e a resposta diz qual. Grupo sem nenhuma conta abaixo vira aviso.</div>`,db:[],f:"CAD-02 (pronta) · CAD-05"},
+{ch:"0 · Preparo",who:"Sistema",w:"sis",title:"Grava o plano numa transação só",p:KP.save,
+ end(){prepSaveDone()},
+ async play(tk){say("O leitor aceitou: agora o sistema grava. Tudo numa <b>transação só</b>.","Sistema");await wt(2400,tk);
+  ktab("kt-plano","w");kcnt(1,0,false);say("Primeiro, a versão do plano: <b>versão 1</b>, publicada, importada por contador_a.");await wt(2800,tk);ktab("kt-plano","");
+  $("kw0").classList.add("on");say("Depois, as contas. Cada uma aponta para a sua superior, então os <b>pais entram antes dos filhos</b>.");await wt(3000,tk);$("kw0").classList.remove("on");
+  ktab("kt-conta","w");const tot=[5,10,23];
+  for(let w=1;w<=3;w++){$("kw"+w).classList.add("on");say(w===1?"Onda 1: os 5 grupos de topo.":w===2?"Onda 2: os 5 grupos do meio, cada um apontando para o seu grupo de topo.":"Onda 3: as <b>13 analíticas</b>, cada uma apontando para o seu grupo.");
+   const sp=[...$("kw"+w).querySelectorAll(".cs span")];for(const s of sp){s.classList.add("on");const e=document.createElement("div");e.className="rowfly";const r=wxy(s);e.style.left=r[0]+"px";e.style.top=r[1]+"px";e.style.width="60px";world.appendChild(e);requestAnimationFrame(()=>requestAnimationFrame(()=>mv(e,PX(KP.save)+1000,290,700)));setTimeout(()=>e.remove(),(800/SPD)+200);await wt(w===3?160:260,tk)}
+   await wt(700,tk);$("kn-conta").textContent=tot[w-1];await wt(900,tk);$("kw"+w).classList.remove("on")}
+  ktab("kt-conta","");ktab("kt-cli","w");kcnt(1,23,true);say("Por último, o cliente passa a apontar para o plano novo.");await wt(2600,tk);ktab("kt-cli","");
+  on("kok2");say("Plano, contas e cliente mudam juntos. Se algo falhar no meio, <b>nada fica pela metade</b>.");await wt(3000,tk);
+  on("kresp");say("A rota responde: contas antes 0, agora 23, nenhum erro, nenhum aviso.","Contador");await wt(3000,tk)},
+ text:`<p>Se o leitor aceitou, tudo é gravado <b>numa transação só</b>:</p><ul><li><code>plano_contas</code>: a versão nova, "publicado", quem importou e quando.</li><li><code>conta_contabil</code>: as 23 contas, com classificação (o código), código reduzido, nome, tipo e conta superior. <b>Pais antes dos filhos</b>: o banco recusa uma conta cuja superior ainda não existe.</li><li><code>cliente</code>: passa a apontar para o plano novo.</li></ul><div class="rule">Arquivo recusado não abre a transação: o plano atual continua igual. E, como em todas as tabelas, um escritório nunca vê o plano de outro (RLS).</div><div class="tip"><b>Nova carga</b> cria a versão 2; a anterior vira "substituído" e continua no banco. A conta transitória, as de sócio e as contas das regras seguem pela classificação: se a conta sumir do plano novo, ficam vazias até ela voltar.</div>`,db:[["plano_contas","w"],["conta_contabil","w"],["cliente","w"]],f:"CAD-05 · DB-04"},
+{ch:"0 · Preparo",who:"Sistema",w:"sis",title:"O que do plano chega à IA",p:KP.ia,
+ end(){kacc(2);kgo(99,7);kex(4)},
+ async play(tk){say("Quando um extrato chegar, a IA vai precisar escolher uma conta para cada linha. Ela <b>não recebe o plano inteiro</b>.","Sistema");await wt(3200,tk);
+  for(const a of KA)if(a[3]==="S"){$("ka"+a[1]).classList.add("out");await wt(200,tk)}
+  say("Os <b>10 grupos</b> não recebem lançamento: ficam de fora. Esse filtro é da classificação (CLA-01).");await wt(3000,tk);
+  kacc(2);say("Vão só as <b>13 analíticas</b>, cada uma com código e nome.");await wt(1200,tk);for(let i=1;i<=KAN.length;i++){kgo(i,0);await wt(220,tk)}await wt(1200,tk);
+  for(let i=1;i<=7;i++){kgo(99,i);await wt(260,tk)}say("Código reduzido, conta superior, tipo e qualquer id do escritório ou do cliente <b>ficam no Lastro</b>.");await wt(3200,tk);
+  say("O nome de cada conta também passa pelo <b>túnel da anonimização</b>. Veja com exemplos de outro plano:");await wt(2600,tk);
+  for(let i=1;i<=KEX.length;i++){kex(i);say(["No EMP-1 não há dado pessoal nos nomes: as 13 contas vão <b>iguais</b>.","O nome de um <b>sócio cadastrado</b> vira o mesmo PESSOA_001 da descrição do extrato.","Agência e conta viram <b>marcadores</b>.","Atenção: o CNPJ sai, mas o <b>nome da empresa passa</b>. Só sócio cadastrado vira pseudônimo."][i-1]);await wt(i===4?4200:3200,tk)}
+  say("O <b>código da conta nunca muda</b>: é com ele que o sistema confere a resposta da IA.");await wt(3000,tk)},
+ text:`<p>O plano em si não vai para a IA. Vai só a lista de contas que ela pode escolher:</p><ul><li><b>Só analíticas</b>: 13 das 23.</li><li><b>Só código e nome</b>, no formato <code>4101 | Despesas bancárias</code>.</li><li>O <b>nome passa pelo túnel</b>: CPF, CNPJ, agência e conta viram marcadores, e o nome de um sócio cadastrado vira o mesmo PESSOA_nnn da descrição (com a IA-06).</li></ul><div class="rule"><b>Conferido no código (IA-02, já na developer):</b> o nome de uma empresa dentro do nome da conta não é trocado. No EMP-1 isso não acontece, mas num plano real pode acontecer.</div><div class="tip">O código nunca muda. A resposta da IA é conferida contra os códigos originais do plano.</div>`,db:[["conta_contabil","r"],["socio","r"]],f:"IA-02 (pronta) · CLA-01 · IA-06"}];
+const K=S0.length;
+const S=[...S0,
+{ch:"Visão geral",who:"Equipe",w:"",title:"Sete paradas, do celular à revisão",p:0,
+ end(){mapState("map",6);tokHide(true)},
+ async play(tk){tokHide(false);say("Este é o caminho de um extrato. Vamos seguir o arquivo de parada em parada.","Narração");for(let i=0;i<7;i++){$("stop"+i).classList.add("on");tok(0,130+i*170-48,(i%2?470:300)-84,i?800:0,"mini");await wt(i?900:600,tk)}
+  say("Clique em <b>Próximo passo</b> ou em <b>Assistir tudo</b>. A câmera acompanha o arquivo.");await wt(2600,tk)},
+ text:`<p>Vamos acompanhar o extrato de outubro do cliente sintético <b>EMP-1</b>, do celular do cliente até a tela do contador.</p><ul><li><b>Link</b>: o contador gera.</li><li><b>Envio</b>: o cliente manda o arquivo, sem login.</li><li><b>Portaria</b>: 6 perguntas ao arquivo.</li><li><b>Leitura</b>: o OFX vira linhas.</li><li><b>Gravação</b>: 3 tabelas.</li><li><b>Classificação</b>: regra, histórico, parecidas e, por último, IA.</li><li><b>Revisão</b>: o contador confere e ensina.</li></ul><div class="tip">Nesta versão não há conferência de saldo: ninguém informa saldo inicial. Ela volta depois da banca.</div>`,db:[]},
+{ch:"1 · Link",who:"Contador",w:"",title:"O contador gera o link do mês",p:1,
+ end(){lap("link");phone("wa")},
+ async play(tk){cam(1,[0,60,720,480]);say("O contador abre o cliente. Ele só escolhe o mês: não digita nenhum valor.","Contador");await wt(2400,tk);
+  $("gbtn").classList.add("press");say("Clica em <b>Gerar link do mês</b>.");await wt(700,tk);lap("link");await wt(1400,tk);
+  say("O link tem 43 caracteres sorteados e vale 7 dias. Gerar o link também abre o mês de trabalho do cliente (a competência).");await wt(3200,tk);
+  cam(1);const fl=$("flylink");fl.style.transitionDuration="0ms";fl.style.left=PX(1)+260+"px";fl.style.top="380px";fl.style.opacity=1;await wt(80,tk);mv(fl,PX(1)+880,300,1100);await wt(1200,tk);fl.style.opacity=0;phone("wa");
+  say("O contador manda o link pelo canal que já usa com o cliente.");await wt(2400,tk)},
+ text:`<p>O contador escolhe só o <b>mês</b> (a competência) e clica em gerar.</p><ul><li>O link tem <b>43 caracteres sorteados</b>: impossível de adivinhar.</li><li>Vale <b>7 dias</b> (até 10/12/2026) e pode ser invalidado.</li><li>O banco guarda só a <b>impressão digital</b> do código, nunca o código.</li></ul><div class="tip">Na versão anterior do plano o contador também informava o saldo inicial. Isso saiu: não faz sentido pedir saldo antes de existir extrato.</div>`,db:[["competencia","w"],["link_cliente","w"]],f:"ACE-05 · WEB-03"},
+{ch:"2 · Cliente",who:"Cliente",w:"cli",title:"O cliente abre o link, sem login",p:1,
+ end(){lap("link");phone("link");back(0)},
+ async play(tk){cam(1);say("O cliente toca no link…","Cliente");await wt(1600,tk);cam(1);back(1);say("Por trás, o sistema confere o link antes de mostrar qualquer coisa.","Sistema");await wt(2000,tk);
+  back(2);await wt(2200,tk);back(3);await wt(2000,tk);back(4);await wt(2200,tk);
+  back(0);phone("link");cam(1);say("Link válido: aparece o nome do cliente, o mês e as contas para escolher.","Cliente");await wt(2600,tk)},
+ text:`<p>O link é a primeira porta. O cliente e o mês vêm <b>só</b> do link: o que o navegador mandar além disso é ignorado.</p><div class="rule">Link que não existe, vencido ou invalidado recebem exatamente a mesma resposta: "Este link não vale mais. Peça um novo ao seu contador." Assim ninguém descobre links testando.</div>`,db:[["link_cliente","r"],["conta_bancaria","r"]],f:"ACE-05 · ENV-02 · WEB-04"},
+{ch:"2 · Cliente",who:"Cliente",w:"cli",title:"Arraste um arquivo para o celular",p:1,pick:true,
+ end(){lap("link");phone("send");tiles(false);tokHide(false);tok(1,920,330,0,"mini")},
+ async play(tk){phone("link");tiles(true);tok(1,FT[sc][0],FT[sc][1],0);say("<b>Arraste um dos arquivos</b> da pasta para a área do celular. Cada um leva a um caminho diferente. Ou só espere.","Você");await wt(7000,tk);if(!dropped)await autoDrop(tk)},
+ text:`<p>O cliente escolhe a conta e manda <b>um arquivo</b>. A rota é pública: sem login e sem cookie, por isso funciona até no celular.</p><p>Escolha o que o cliente vai mandar (ou arraste na pasta):</p>`,db:[],f:"ENV-02 · WEB-04"},
+{ch:"3 · Portaria",who:"Sistema",w:"sis",title:"Portaria, parte 1: o arquivo dá para ler?",p:2,fail:()=>sc==="pdf",
+ end(){tokHide(true);p2done()},
+ async play(tk){tokHide(false);tok(1,920,330,0,"mini");await wt(60,tk);tok(2,190,290,1000);await wt(1100,tk);tokHide(true);say("O arquivo chega à portaria. Cada pergunta olha uma coisa. A primeira que disser <b>não</b> para tudo.","Sistema");await wt(2400,tk);
+  q("q1","chk","olhando…");$("doc").classList.add("size");await wt(900,tk);$("gauge").style.width="3%";await wt(1200,tk);q("q1","ok",`Sim · ${FILE[sc].kb} de 20 MB`);$("doc").classList.remove("size");say(`Tamanho: ${FILE[sc].kb}. O limite é 20 MB.`);await wt(1800,tk);
+  q("q2","chk","olhando…");chip("c2","r");say("A conta marcada no celular é deste cliente? O sistema consulta o cadastro.");await wt(2200,tk);q("q2","ok","Sim · Conta movimento é do EMP-1");chip("c2","");await wt(900,tk);
+  q("q3","chk","olhando…");hl(0,sc==="pdf"?"bad":"hl");say("Agora o começo do conteúdo. O nome do arquivo não importa.");await wt(2200,tk);
+  if(sc==="pdf"){q("q3","bad","Não · começa com %PDF");on("stamp");say("Começa com <b>%PDF</b>: é um PDF. <b>Recusado.</b> Nada é gravado.");await wt(2400,tk);
+   $("ref1").innerHTML=`<div style="font-size:13px;color:#ffb4c2;font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin-bottom:6px">O cliente vê no celular, na hora</div><b>“${MSG.pdf}”</b><div style="margin-top:10px;font-size:14px;color:#f3c6cf">Nenhuma linha em nenhuma tabela. O cliente pode tentar de novo pelo mesmo link.</div>`;on("ref1");await wt(3200,tk);
+   cam(1);phone("bad",MSG.pdf);say("No celular, a mensagem diz o que aconteceu e o que fazer.","Cliente");await wt(3000,tk);return}
+  q("q3","ok","Sim · começa com OFXHEADER");say("Começa com <b>OFXHEADER</b>: é um extrato OFX. Pode seguir para o leitor.");await wt(2400,tk)},
+ text:`<p>Três perguntas, nesta ordem. Nenhuma usa IA: são conferências de código.</p><ul><li><b>Até 20 MB?</b> Se não: "O arquivo passa de 20 MB. Exporte um período menor."</li><li><b>A conta é deste cliente</b> e está em uso no mês?</li><li><b>É um OFX?</b> PDF, texto qualquer ou arquivo vazio voltam com uma mensagem simples.</li></ul><div class="rule">Qualquer recusa na portaria não grava nada. O cliente vê a mensagem na hora e tenta de novo pelo mesmo link.</div>`,db:[["conta_bancaria","r"]],f:"ENV-01 · LEI-01"},
+{ch:"4 · Leitura",who:"Sistema",w:"sis",title:"O leitor transforma o arquivo em linhas",p:3,
+ end(){p3done();on("tc1");on("tc2")},
+ async play(tk){tokHide(false);tok(2,190,290,0);await wt(60,tk);tok(3,210,290,1000);await wt(1100,tk);tokHide(true);say("O OFX é um texto com etiquetas. Cada bloco entre &lt;STMTTRN&gt; é uma movimentação.","Sistema");await wt(2600,tk);
+  $("bk0").classList.add("hl");await wt(1000,tk);on("tc1");say("A data: <b>20261001</b> vira <b>01/10/2026</b>.");await wt(2400,tk);on("tc2");say(`O valor: <b>${$("tvA").textContent}</b> vira <b>${$("tvB").textContent} centavos</b>. Sem conta com vírgula, nenhum centavo se perde.`);await wt(3000,tk);
+  trs(1);$("bk0").classList.replace("hl","done");say("Pronto: a primeira linha da tabela.");await wt(1500,tk);
+  for(let i=1;i<3;i++){$("bk"+i).classList.add("hl");await wt(450,tk);trs(i+1);$("bk"+i).classList.replace("hl","done");await wt(350,tk)}
+  say("O mesmo para todos os blocos, um por um.");for(let i=4;i<=12;i++){trs(i);await wt(220,tk)}trs(99);
+  say(`<b>${(sc==="ok"?R1:R2).length} movimentações</b> lidas. O identificador do banco (FITID) é guardado para nunca gravar a mesma movimentação duas vezes.`);await wt(3200,tk)},
+ text:`<p>O leitor não usa IA: ele entende o formato OFX, que qualquer banco exporta.</p><ul><li><b>Data</b>: só ano, mês e dia.</li><li><b>Valor</b>: vira centavos (inteiro) contando os dígitos.</li><li><b>Descrição</b>: vem do campo MEMO (ou NAME).</li><li><b>FITID</b>: o "número de série" que o banco dá a cada movimentação.</li></ul><div class="tip">O saldo final (LEDGERBAL) também é lido, mas é só informação: nesta versão ele não aprova nem recusa nada.</div>`,db:[],f:"LEI-01"},
+{ch:"5 · Portaria",who:"Sistema",w:"sis",title:"Portaria, parte 2: é deste cliente e deste mês?",p:4,fail:()=>sc==="inter",
+ end(){p4checked()},
+ async play(tk){tokHide(false);tok(3,210,290,0);await wt(60,tk);tok(4,150,200,1000);await wt(1100,tk);tokHide(true);say("Agora o sistema compara o que o arquivo diz com o que o link e o celular dizem.","Sistema");await wt(2600,tk);
+  q2("q4","chk",undefined,"comparando…");chip("cq4","r");$("kb").classList.add("hl");await wt(2200,tk);$("kb").classList.remove("hl");chip("cq4","");
+  if(sc==="inter"){q2("q4","bad",undefined,"Não · o arquivo é do Inter (077); a conta escolhida é do BB (001)");say("O arquivo é do <b>Banco Inter</b>, mas o cliente marcou a conta do <b>Banco do Brasil</b>. <b>Recusado.</b>");await wt(2800,tk);
+   $("ref2").innerHTML=`<div style="font-size:13px;color:#ffb4c2;font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin-bottom:6px">O cliente vê no celular</div><b>“${MSG.inter}”</b><div style="margin-top:6px;font-size:13.5px;color:#f3c6cf">Nada é gravado.</div>`;on("ref2");await wt(3000,tk);
+   cam(1);phone("bad",MSG.inter);say("O cliente pode escolher a Conta reserva e mandar de novo.","Cliente");await wt(3000,tk);return}
+  q2("q4","ok",undefined,"Sim · 001 é o Banco do Brasil da Conta movimento");say("Banco 001 = Banco do Brasil, o da Conta movimento.");await wt(1600,tk);
+  q2("q5","chk",undefined,"comparando…");$("kp").classList.add("hl");await wt(2000,tk);$("kp").classList.remove("hl");q2("q5","ok",undefined,"Sim · todas as 30 linhas são de outubro");say("Todas as datas são de outubro, o mês do link.");await wt(1800,tk);
+  q2("q6","chk",undefined,"comparando…");$("t-envio").classList.add("r");$("t-extrato").classList.add("r");$("kh").classList.add("hl");say("Esse mesmo arquivo já chegou? Já existe extrato desta conta em outubro?");await wt(2600,tk);
+  $("kh").classList.remove("hl");$("t-envio").classList.remove("r");$("t-extrato").classList.remove("r");q2("q6","ok",undefined,"Não · é a primeira vez, e não há extrato desta conta em 10/2026");say("É a primeira vez. Passou pelas 6 perguntas.");await wt(2200,tk)},
+ text:`<ul><li><b>Banco certo?</b> Extrato do Inter na conta do BB: "Este extrato é do banco 077, mas a conta escolhida é do banco 001. Escolha a conta certa."</li><li><b>Mês do link?</b> Arquivo de outro mês: "Exporte o mês certo."</li><li><b>Repetido?</b> O mesmo arquivo de novo: "Nada foi duplicado." Outro arquivo da mesma conta e mês: "Já recebemos… fale com o seu contador."</li></ul><div class="rule">Um extrato por conta e por mês. A "impressão digital" do arquivo (SHA-256) muda se mudar um único caractere.</div>`,db:[["conta_bancaria","r"],["envio","r"],["extrato","r"]],f:"ENV-01"},
+{ch:"5 · Gravação",who:"Sistema",w:"sis",title:"Grava tudo de uma vez e avisa o cliente",p:4,
+ end(){p4saved()},
+ async play(tk){p4checked();say("Passou: o sistema grava o envio, o extrato e as movimentações, juntos.","Sistema");await wt(1800,tk);
+  for(const [id,n,y] of [["t-envio",1,120],["t-extrato",1,256],["t-mov",30,392]]){$(id).classList.add("w");const k=id==="t-mov"?6:1;for(let j=0;j<k;j++){const e=document.createElement("div");e.className="rowfly";e.style.left=PX(4)+120+"px";e.style.top=140+j*14+"px";world.appendChild(e);requestAnimationFrame(()=>requestAnimationFrame(()=>mv(e,PX(4)+1000,y+30+j*4,800)));setTimeout(()=>e.remove(),(900/SPD)+200)}
+   await wt(900,tk);if(id==="t-envio")tabs(1,0,0);if(id==="t-extrato")tabs(1,1,0);if(id==="t-mov")tabs(1,1,30)}
+  on("okb");$("okb").innerHTML=`<b>Tudo certo: grava.</b> Envio, extrato e as 30 movimentações entram juntos, numa transação só. Se algo falhar no meio, nada fica pela metade.`;await wt(2000,tk);
+  on("toast");say("O cliente recebe a confirmação na hora. Ele não vê sugestões nem contas.","Cliente");await wt(2600,tk);
+  say("A classificação começa logo depois, <b>em segundo plano</b>: o cliente não espera a IA.","Sistema");await wt(2600,tk)},
+ text:`<p>Três tabelas recebem dados:</p><ul><li><code>envio</code>: o arquivo original, quem mandou e quando.</li><li><code>extrato</code>: banco, período, saldo final (só informação) e "aguardando classificação".</li><li><code>movimentacao</code>: as 30 linhas.</li></ul><div class="rule">Todas guardam o escritório, e o próprio banco impede um escritório de ver as linhas do outro (RLS).</div><div class="tip">Se a IA falhar depois, o envio do cliente continua valendo.</div>`,db:[["envio","w"],["extrato","w"],["movimentacao","w"]],f:"ENV-01 · ENV-02 · INT-01"},
+{ch:"6 · Classificação",who:"Sistema",w:"sis",title:"O que a classificação usa",p:5,
+ end(){deal("a",F1);on("m1");on("m2")},
+ async play(tk){say("As 30 linhas saem da tabela de movimentações e entram na cascata, agrupadas aqui por família.","Sistema");
+  F1.forEach((f,i)=>{const c=mkCard(f,"a");c.zone="pile";c.row=0;c.el.style.transitionDuration="0ms";c.el.style.left=PX(4)+990+"px";c.el.style.top=400+"px"});cam(5,null,1400);await wt(200,tk);relayPiles(1400);await wt(2400,tk);
+  on("m1");chip("mc1","r");say("O sistema busca o <b>plano de contas</b> do cliente: 23 contas, mas só as <b>13 analíticas</b> podem receber lançamento.");await wt(3000,tk);chip("mc1","");
+  on("m2");chip("mc2","r");say("E as contas que o contador indicou para as <b>regras automáticas</b>: tarifa vai para 4101, imposto para 2102.");await wt(3000,tk);chip("mc2","");
+  say("A ordem é fixa: <b>regras → histórico → parecidas → IA</b>. A IA é sempre a última.");await wt(2800,tk)},
+ text:`<p>A classificação é uma <b>cascata</b>: cada linha desce de estação em estação e para na primeira que souber a conta.</p><p>Antes de comparar, o texto é "limpo": maiúsculas, sem acento, sem números. Assim <code>BOLETO PAGO FORNECEDOR 22</code> e <code>… 59</code> viram o mesmo padrão.</p><div class="tip">Cada cartão é uma família de linhas iguais: ×7 quer dizer 7 movimentações.</div>`,db:[["movimentacao","r"],["conta_contabil","r"],["conta_regra_cliente","r"]],f:"INT-01 · CAD-05 · CAD-08"},
+{ch:"6 · Estação 1",who:"Sistema",w:"sis",title:"Existe uma regra para esta linha?",p:5,
+ end(){on("m1");on("m2");afterRules("a")},
+ async play(tk){stOn(0);chip("sc0","r");say("Estação 1: procura palavras-chave fixas, como TARIFA, DARF, IOF, GPS e FGTS.","Sistema");await wt(2000,tk);
+  const list=Object.values(cards).filter(c=>c.set==="a");let first=true;
+  for(const c of list){c.zone="slot";c.row=0;place(c,500);relayPiles(400);await wt(first?900:560,tk);const R=FAM[c.f.k];
+   if(R.rule){label(c,"regra",R.rule);sv(0,"achou a palavra-chave");say(`<b>${esc(c.f.d)}</b>: achou a palavra-chave. Conta indicada pelo contador: <b>${R.rule} ${ACC[R.rule]}</b>. Confiança alta.`);await wt(2600,tk);sv(0,"");chip("sc0","");toBin(c,"pr",800);await wt(600,tk);chip("sc0","r")}
+   else{sv(0,"nenhuma palavra-chave");if(first){say(`<b>${esc(c.f.d)}</b>: nenhuma palavra-chave. Desce para a próxima estação.`);await wt(1800,tk)}c.zone="pile";c.row=1;place(c,450);relayPiles(400);sv(0,"");await wt(300,tk);first=false}}
+  chip("sc0","");stOn(-1);say("<b>13 linhas</b> resolvidas por regra, sem IA. As outras 17 descem.");await wt(2600,tk)},
+ text:`<p>Achou a palavra-chave? Usa a conta que o contador indicou para aquele tipo, desde que ela seja analítica no plano atual.</p><div class="rule">Tipo reconhecido sem conta indicada não trava: a linha segue, e o contador vê o aviso "Falta indicar a conta de imposto deste cliente".</div><div class="tip">"DAS" só conta perto de PAGTO, SIMPLES ou MEI. Em "MARIA DAS DORES" não é imposto.</div>`,db:[["conta_regra_cliente","r"],["sugestao","w"]],f:"CLA-01 · CAD-08"},
+{ch:"6 · Estações 2 e 3",who:"Sistema",w:"sis",title:"Histórico e parecidas: ainda vazios",p:5,
+ end(){on("m1");on("m2");afterRules("a");afterMid("a",false)},
+ async play(tk){stOn(1);chip("sc1","r");sv(1,"histórico do EMP-1: vazio");say("Estação 2: o contador já classificou este padrão antes? É o <b>histórico</b> deste cliente.","Sistema");await wt(2800,tk);
+  say("Mas é o primeiro extrato: ninguém ensinou nada ainda. O histórico está <b>vazio</b>.");const L=Object.values(cards).filter(c=>c.zone==="pile"&&c.row===1);
+  for(const c of L){c.zone="slot";c.row=1;place(c,380);relayPiles(300);await wt(420,tk);c.zone="pile";c.row=2;place(c,380);relayPiles(300);await wt(160,tk)}
+  chip("sc1","");sv(1,"");stOn(2);chip("sc2","r");sv(2,"nada parecido para comparar");say("Estação 3 (opcional): procura um texto <b>quase igual</b> a um já ensinado. Sem histórico, também não há com o que comparar.");await wt(2400,tk);
+  for(const c of L){c.zone="slot";c.row=2;place(c,380);relayPiles(300);await wt(380,tk);c.zone="pile";c.row=3;place(c,380);relayPiles(300);await wt(140,tk)}
+  chip("sc2","");sv(2,"");stOn(-1);say("As 17 linhas chegam à última estação: a <b>IA</b>.");await wt(2400,tk)},
+ text:`<p><b>Histórico</b> nasce na revisão: cada vez que o contador <b>aceita</b> ou <b>troca</b> uma conta, o padrão daquela descrição vira uma regra do cliente.</p><p><b>Parecidas</b> compara pedacinhos de 3 letras. <code>PAGTO ALUGUEL</code> × <code>PAGTO ALUGUEL SALA</code> = 0,74 (sugere). <code>PIX RECEBIDO CLIENTE</code> × <code>PIX RECEBIDO CONTRAPARTE</code> = 0,48 (não sugere; o limite é 0,6).</p><div class="rule">O histórico é por cliente: o que se aprende no EMP-1 não vale para o EMP-2.</div><div class="tip">A estação tracejada é opcional (CLA-02). Se não der tempo, ela é pulada e nada mais muda.</div>`,db:[["regra_historico","r"]],f:"CLA-01 · CLA-02 (opcional)"},
+{ch:"7 · Antes da IA",who:"Sistema",w:"sis",title:"O túnel da anonimização",p:6,
+ end(){anr(99);on("ianote")},
+ async play(tk){say("Antes de sair do sistema, cada texto passa pelo túnel da anonimização.","Sistema");await wt(2200,tk);
+  for(let i=0;i<ANF.length;i++){anr(i+1);const A=FAM[ANF[i].k];if(A.an){say(A.k==="ted"||ANF[i].k==="ted"?"A TED leva <b>CPF, CNPJ, agência e conta</b>: tudo vira marcador entre colchetes.":"O pró-labore leva o <b>nome do sócio</b>: vira <b>PESSOA_001</b>.");await wt(3000,tk)}else await wt(520,tk)}
+  on("ianote");say("Palavras de operação ficam legíveis, senão a IA não teria como acertar. Nenhum dado pessoal sai.");await wt(3400,tk)},
+ text:`<ul><li>CPF, CNPJ, agência e conta → <code>[CPF]</code>, <code>[CNPJ]</code>, <code>[AGENCIA]</code>, <code>[CONTA]</code>.</li><li>Nomes de pessoas, empresas e sócios → <code>PESSOA_001</code>, <code>EMPRESA_001</code>.</li><li>Palavras de operação e contábeis ficam (lista ampliada na IA-06).</li></ul><div class="rule">Nenhum CPF, CNPJ, nome, id de escritório ou de cliente sai do sistema.</div>`,db:[["socio","r"]],f:"IA-01 · IA-06"},
+{ch:"8 · IA",who:"IA",w:"ia",title:"Um pedido, uma resposta, e o código confere",p:7,
+ end(){on("resp");on("conf");crs(99);if(Object.keys(cards).length===0){on("m1");on("m2");afterRules("a");afterMid("a",false)}afterIA()},
+ async play(tk){cam(7,[0,40,1000,680]);say("O sistema monta <b>um só pedido</b> para este cliente: a instrução fixa, as 13 contas possíveis e as 17 linhas anonimizadas.","Sistema");await wt(3600,tk);
+  for(let j=0;j<4;j++){ped(j);await wt(350,tk)}ped();cam(7);
+  const env=$("env");env.style.transitionDuration="0ms";env.style.left=PX(7)+380+"px";env.style.top="360px";env.classList.add("on");await wt(60,tk);mv(env,PX(7)+600,300,900);await wt(1000,tk);env.classList.remove("on");
+  $("robo").classList.add("think");say("O pedido vai ao provedor gratuito. Se a mesma pergunta já foi feita antes, usa a resposta guardada.","IA");await wt(3000,tk);$("robo").classList.remove("think");$("robo").classList.add("wave");
+  env.style.transitionDuration="0ms";env.style.left=PX(7)+640+"px";env.style.top="300px";env.classList.add("on");await wt(60,tk);mv(env,PX(7)+960,150,900);await wt(1000,tk);env.classList.remove("on");$("robo").classList.remove("wave");
+  on("resp");say("A resposta vem num formato fixo: uma conta por linha, ou <b>null</b> quando a IA não tem segurança.","IA");await wt(3200,tk);
+  on("conf");cam(7,[480,80,800,630]);say("O código confere cada resposta: a conta <b>existe no plano</b> do cliente e é <b>analítica</b>?","Sistema");await wt(2400,tk);
+  for(let i=1;i<=CONF.length;i++){crs(i);await wt(i===1?1400:520,tk)}
+  crs(99);say("Conta inventada, grupo ou texto bagunçado viram <b>não sei</b>. Nenhuma conta inventada chega ao contador.");await wt(3400,tk);
+  cam(5);say("De volta à cascata: as linhas ganham a conta sugerida e caem nas caixas.","Sistema");await wt(1200,tk);stOn(3);
+  for(const c of Object.values(cards).filter(c=>c.set==="a"&&c.zone==="pile"&&c.row===3)){c.zone="slot";c.row=3;anonCard(c);place(c,450);relayPiles(300);await wt(500,tk);const a=FAM[c.f.k].ia;if(a){label(c,"ia",a);await wt(700,tk);toBin(c,"pr",700)}else{label(c,"nao");await wt(900,tk);toBin(c,"pe",700)}await wt(300,tk)}
+  stOn(-1);say("<b>26 prontas</b> (13 por regra, 13 pela IA) e <b>4 pendentes</b> (3 PIX de contraparte e 1 TED).");await wt(3200,tk)},
+ text:`<p>Resultado deste exemplo (ilustrativo: a resposta real depende do modelo escolhido na quarta):</p><ul><li><b>Prontas: 26 linhas</b> (13 por regra, 13 pela IA)</li><li><b>Pendentes: 4 linhas</b> (3 PIX de contraparte e 1 TED)</li></ul><div class="rule">A IA só responde com conta do plano do cliente ou "não sei". Se cair ou demorar mais de 15 s (com uma nova tentativa), o lote vira "não sei" e o envio continua valendo.</div><div class="tip">Repare: a IA sugeriu <b>3102</b> (serviços) para VENDA CARTAO. Está no plano, então passa; quem pega o erro é o contador, no próximo passo.</div>`,db:[["sugestao","w"],["extrato","w"]],f:"IA-05 · CLA-01 · INT-01"},
+{ch:"9 · Revisão",who:"Contador",w:"",title:"O contador revisa, e cada revisão ensina",p:8,
+ end(){p8done()},
+ async play(tk){p8reset();say("O contador abre a revisão. Cada linha mostra a conta, a origem e a confiança.","Contador");await wt(3200,tk);
+  say("Ele marca as linhas que estão certas…");const okk=F1.filter(f=>{const A=FAM[f.k];return A.rule||(A.ia&&A.ia===A.ok)}).map(f=>f.k);
+  for(const k of okk){RV[k]={sel:true};rv();curTo($("rv-"+k).querySelector(".cb"),.5,.6);await wt(330,tk)}
+  curTo($("bAcc"),.5,.6);await wt(900,tk);rv("acc");say("…e clica em <b>Aceitar selecionadas</b>. É tudo ou nada: se uma não tiver conta, nenhuma é gravada.");await wt(1300,tk);
+  okk.forEach(k=>RV[k]={sit:"ok"});rv();$("learn").classList.add("w");chip("lchip","w");say("Cada aceite grava a revisão e <b>ensina o histórico</b>: o padrão vira regra do cliente.","Sistema");for(let i=1;i<LEARN.length;i++){lrs(i);await wt(320,tk)}await wt(1600,tk);chip("lchip","");
+  const vr=$("rv-ven");curTo(vr.querySelector(".ac"),.4,.6);await wt(900,tk);const [vx,vy,,vh]=wxy(vr.querySelector(".ac"));const pk=$("picker");pk.style.left=vx+"px";pk.style.top=(vy+vh+4)+"px";pk.innerHTML=`<div>3102 Receita de serviços</div><div class="s">3101 Receita de vendas</div><div>4101 Despesas bancárias</div><div style="color:var(--dim)">… só contas analíticas</div>`;on("picker");
+  say("<b>VENDA CARTAO LOTE</b> veio com 3102 (serviços). O contador <b>troca</b> para 3101 (vendas).","Contador");await wt(1200,tk);curTo(pk.querySelector(".s"),.5,.6);await wt(1800,tk);on("picker",false);RV.ven={sit:"tr",code:"3101"};rv();lrs(99);chip("lchip","w");say("A troca grava o de/para e o histórico aprende a conta <b>nova</b>.","Sistema");await wt(2600,tk);chip("lchip","");
+  curTo($("rv-ctp").querySelector(".cb"),.5,.6);await wt(700,tk);RV.ctp={sel:true};rv();curTo($("rv-ted").querySelector(".cb"),.5,.6);await wt(700,tk);RV.ted={sel:true};rv();curTo($("bPe"),.5,.6);await wt(900,tk);rv("pe");await wt(500,tk);
+  RV.ctp={sit:"pe"};RV.ted={sit:"pe"};rv();on("nolearn");say("Os PIX de contraparte e a TED ficam <b>pendentes</b>. Pendente <b>não ensina</b> nada.","Contador");await wt(3400,tk);cursor(0,0,false)},
+ text:`<p>Três ações por linha:</p><ul><li><b>Aceitar</b>: grava a revisão e ensina o histórico.</li><li><b>Trocar</b>: só para conta analítica do plano; grava de/para e ensina a conta nova.</li><li><b>Pendente</b>: fica para depois e não ensina.</li></ul><div class="rule">"Recusar" uma sugestão é trocar a conta ou deixar pendente. Pendente não ensina porque "PIX RECEBIDO CONTRAPARTE 90" e "…58" viram o mesmo padrão, mas podem ser pessoas diferentes.</div>`,db:[["revisao","w"],["regra_historico","w"]],f:"REV-01 · WEB-05"},
+{ch:"10 · Aprendizado",who:"Sistema",w:"sis",title:"O segundo extrato já chega classificado",p:5,
+ end(){p8done();clearCards();on("m1");on("m2");deal("b",F2);afterRules("b");afterMid("b",true);Object.values(cards).filter(c=>c.zone==="pile").forEach(c=>label(c,"vai"))},
+ async play(tk){p8done();clearCards();on("m1");on("m2");say("O cliente manda o extrato da <b>Conta reserva</b> (Banco Inter, 19 linhas) pelo mesmo link. Passa pela portaria e cai na cascata.","Sistema");deal("b",F2);await wt(2800,tk);
+  for(const c of Object.values(cards)){c.zone="slot";c.row=0;place(c,380);relayPiles(300);await wt(450,tk);const R=FAM[c.f.k];stOn(0);
+   if(R.rule){label(c,"regra",R.rule);await wt(500,tk);toBin(c,"pr",600);await wt(250,tk);continue}
+   stOn(1);c.row=1;place(c,380);await wt(450,tk);
+   if(c.f.k!=="ctp"){chip("sc1","r");sv(1,"achou no histórico!");label(c,"historico",R.ok);await wt(800,tk);chip("sc1","");sv(1,"");toBin(c,"pr",600);await wt(250,tk);continue}
+   c.row=3;stOn(3);place(c,500);await wt(600,tk);label(c,"vai");c.zone="pile";c.row=3;place(c,400);relayPiles(300);await wt(300,tk)}
+  stOn(-1);say("Resultado: <b>3 por regra, 13 pelo histórico, só 3 vão à IA</b>. Cada revisão faz a IA ser chamada menos no mês seguinte.");await wt(4000,tk)},
+ text:`<p>Tudo o que o contador aceitou ou trocou virou histórico. Agora o histórico resolve sozinho:</p><ul><li>3 linhas por regra (tarifa e DARF)</li><li><b>13 linhas pelo histórico</b>, inclusive VENDA CARTAO já em <b>3101</b>, a conta corrigida</li><li>só os 3 PIX de contraparte vão à IA (eles ficaram pendentes antes)</li></ul><div class="tip">Vale se, na revisão do primeiro extrato, todas as linhas "acertáveis" foram aceitas ou trocadas.</div>`,db:[["regra_historico","r"],["sugestao","w"]],f:"INT-02 (prova)"},
+{ch:"Fim",who:"Equipe",w:"",title:"As regras que seguram o caminho",p:0,
+ end(){mapState("rules");tokHide(true)},
+ async play(tk){tokHide(true);mapState("rules");say("Portaria por código. Regra e histórico antes da IA. IA só com texto anonimizado e só com conta do plano. Nada sem a revisão do contador.","Narração")},
+ text:`<ul><li>O arquivo é conferido por código antes de entrar; o que está errado volta para o cliente com o que fazer.</li><li>O cliente envia pelo link, sem login; o link expira.</li><li>Regras → histórico → parecidas → IA, nessa ordem.</li><li>A IA só vê texto anonimizado e só responde com conta do plano ou "não sei".</li><li>Cada revisão ensina; pendente não ensina.</li><li>Dinheiro em centavos; um escritório nunca vê o outro.</li></ul><div class="tip">Fora da demo: conferência do saldo (extrato com linha faltando), PDF, perguntas ao cliente, exportação para o Domínio, troca de extrato e conta transitória.</div>`,db:[],f:"Plano da demo v0.3"}];
+/* ===== arrastar ===== */
+let dropped=false;const DROP=[800,250,330,420];/* x,y,w,h no painel 1 */
+async function autoDrop(tk){dropped=true;say("Arrastando "+esc(FILE[sc].name)+"…");tokHide(false);tok(1,FT[sc][0]+42,FT[sc][1]+4,0);tiles(false);await wt(80,tk);tok(1,920,330,1200,"mini");await wt(1300,tk);await sendIt(tk)}
+async function sendIt(tk){phone("send");say("Enviado! O arquivo sai do celular e vai para a portaria.","Sistema");await wt(1800,tk);if(auto){next()}else{const n=$("next");if(n)n.focus()}}
+function dragInit(){let st=null,el=null;
+ document.querySelectorAll(".ftile").forEach(t=>t.onpointerdown=e=>{if(cur!==K+3||dropped)return;sc=t.dataset.sc;card();e.preventDefault();const m=world.style.transform.match(/scale\(([^)]+)\)/);const s=m?+m[1]:1;tokHide(false);const f=$("file");f.className=FILE[sc].cls;$("fpg").innerHTML=FILE[sc].lbl;f.style.transitionDuration="0ms";const x0=PX(1)+40+t.offsetLeft+42,y0=530+34;f.style.left=x0+"px";f.style.top=y0+"px";tiles(false);
+  st={x:e.clientX,y:e.clientY,l:x0,t:y0,s};t.setPointerCapture(e.pointerId);el=t;phone("link")});
+ document.querySelectorAll(".ftile").forEach(t=>{t.onpointermove=e=>{if(!st)return;const f=$("file");const x=st.l+(e.clientX-st.x)/st.s,y=st.t+(e.clientY-st.y)/st.s;f.style.left=x+"px";f.style.top=y+"px";const d=$("drop");if(d){const lx=x-PX(1);d.classList.toggle("hot",lx>740&&lx<1100&&y>200&&y<640)}};
+  t.onpointerup=e=>{if(!st)return;const f=$("file");const lx=parseFloat(f.style.left)-PX(1),y=parseFloat(f.style.top);st=null;if(lx>740&&lx<1100&&y>200&&y<640){dropped=true;tok(1,920,330,300,"mini");T++;const tk=T;sendIt(tk).catch(()=>{})}else{tiles(true);tok(1,FT[sc][0],FT[sc][1],400)}}})}
+/* ===== navegação ===== */
+let cur=0,auto=false,showFail=false;
+function card(){const s=S[cur];const c=$("card");c.classList.remove("in");void c.offsetWidth;c.classList.add("in");
+ c.innerHTML=`<div class="chap">${esc(s.ch)}</div><h2>${esc(s.title)}</h2><span class="who ${s.w||""}">${esc(s.who)}</span>${s.text}
+ ${s.pick?`<div class="pick">${[["ok","<b>EMP-1-01.ofx</b> · o extrato certo (BB)"],["inter","<b>EMP-1-02.ofx</b> · extrato do Inter na conta do BB"],["pdf","<b>extrato.pdf</b> · o PDF do banco"]].map(([k,t])=>`<button type="button" data-sc="${k}" class="${sc===k?"on":""}">${t}</button>`).join("")}</div>`:""}
+ ${s.db&&s.db.length?`<div class="dbl">Banco: ${s.db.map(([n,m])=>`<span class="${m}">${m==="r"?"lê":"grava"} ${n}</span>`).join("")}</div>`:""}${s.f?`<div class="dbl">Fichas: <span>${esc(s.f)}</span></div>`:""}`;
+ c.querySelectorAll("[data-sc]").forEach(b=>b.onclick=()=>{sc=b.dataset.sc;dropped=false;go(K+3)});
+ const failed=s.fail&&s.fail()&&showFail;
+ $("nav").innerHTML=`<button id="prev" type="button" aria-label="Passo anterior" ${cur===0?"disabled":""}>←</button>${failed?`<button id="fix" type="button">Voltar e enviar o arquivo certo</button>`:`<button id="next" type="button" ${cur===S.length-1?"disabled":""}>${cur===S.length-1?"Fim ✓":"Próximo passo →"}</button>`}`;
+ $("prev").onclick=()=>go(cur-1,false);if($("next"))$("next").onclick=()=>next();if($("fix"))$("fix").onclick=()=>{sc="ok";dropped=false;go(K+3)};
+ $("prog").innerHTML=S.map((x,i)=>`<button type="button" class="${i<cur?"done":i===cur?"cur":""}" title="${i+1}. ${esc(x.title)}" data-i="${i}" ${blocked(i)?"disabled":""}></button>`).join("");$("count").textContent=`${cur+1} / ${S.length}`}
+function blocked(i){return(sc==="pdf"&&i>K+4)||(sc==="inter"&&i>K+6)}
+function next(){if(S[cur].fail&&S[cur].fail()){stopAuto();return}if(cur<S.length-1)go(cur+1)}
+function stopAuto(){auto=false;$("auto").classList.remove("on");$("auto").textContent="▶ Assistir tudo"}
+async function go(n,anim=true){if(blocked(n))return;cur=Math.max(0,Math.min(S.length-1,n));dropped=cur>K+3;base();
+ for(let i=0;i<cur;i++)if(S[i].end)S[i].end();
+ const s=S[cur];showFail=!anim;card();cam(s.p);const tk=T;
+ if(!anim){if(s.end)s.end();if(s.fail&&s.fail())showFailed();return}
+ try{await s.play(tk);if(tk!==T)return;if(s.fail&&s.fail()){showFail=true;card();stopAuto();return}if(s.end&&cur!==K+3)s.end();if(auto&&cur!==K+3){await wt(1400,tk);next()}}catch(e){if(e!=="stop")console.error(e)}}
+function showFailed(){/* estado parado de uma recusa, sem animação */
+ if(cur===K+4){q("q3","bad","Não · começa com %PDF");hl(0,"bad");on("stamp");on("ref1");$("ref1").innerHTML=`<b>“${MSG.pdf}”</b><div style="margin-top:8px;font-size:14px">Nada foi gravado.</div>`}
+ if(cur===K+6){q2("q5","",undefined,"");q2("q6","",undefined,"");q2("q4","bad",undefined,"Não · o arquivo é do Inter (077); a conta escolhida é do BB (001)");on("ref2");$("ref2").innerHTML=`<b>“${MSG.inter}”</b><div style="margin-top:6px;font-size:13.5px">Nada foi gravado.</div>`}}
+$("auto").onclick=()=>{auto=!auto;$("auto").classList.toggle("on",auto);$("auto").textContent=auto?"❚❚ Pausar":"▶ Assistir tudo";if(auto)go(cur);else{T++}};
+$("again").onclick=()=>{if(cur===K+3)dropped=false;go(cur)};
+const SPDS=[.3,.6,1,1.5,2];$("spd").insertAdjacentHTML("beforeend",SPDS.map(v=>`<button type="button" data-v="${v}" class="${v===1?"on":""}">${String(v).replace(".",",")}×</button>`).join(""));
+$("spd").onclick=e=>{const v=e.target.dataset.v;if(!v)return;SPD=+v;$("spd").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v===v))};
+$("prog").onclick=e=>{const i=e.target.dataset.i;if(i!==undefined&&!e.target.disabled)go(+i,false)};
+addEventListener("keydown",e=>{if(e.key==="ArrowRight")next();if(e.key==="ArrowLeft")go(cur-1,false)});
+addEventListener("resize",()=>cam(camNow[0],camNow[1],0));
+dragInit();
+window.__demo={go,S,setSpd:v=>SPD=v,get cur(){return cur},set sc(v){sc=v}};
+go(0);
+}
+</script>
+</body>
+</html>

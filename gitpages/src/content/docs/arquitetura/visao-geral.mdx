@@ -29,8 +29,8 @@ Três pessoas usam o sistema: contador, chefe e cliente do escritório. Dois sis
   front["Frontend: React 19 + TypeScript, SPA estática em CDN<br/>área do contador (desktop) e página do cliente /enviar/:token (celular)"]
   subgraph backend["Backend do Lastro: Python 3.14, em Docker"]
     api["API: FastAPI<br/>sessão e permissões, contexto RLS por transação"]
-    arquivos["Arquivos (S3)<br/>privado; SeaweedFS no dev, gerenciado no piloto"]
-    worker["Worker: Procrastinate<br/>leitura, conferência, classificação, exportação<br/>única saída para LLM: ia/"]
+    arquivos["Arquivos (S3), planejado<br/>privado; SeaweedFS no dev, gerenciado no piloto"]
+    worker["Worker: Procrastinate, planejado<br/>leitura, conferência, classificação, exportação<br/>única saída para LLM: ai/"]
     pg[("PostgreSQL 18<br/>RLS por escritório e carteira, pg_trgm,<br/>fila de tarefas, valores em centavos")]
   end
   llm["Provedor de LLM (externo)<br/>recebe só texto anonimizado"]
@@ -49,6 +49,10 @@ Três pessoas usam o sistema: contador, chefe e cliente do escritório. Dois sis
 - API e worker são o mesmo código Python, em dois processos.
 - A fila vive no PostgreSQL, então gravar o envio e criar a tarefa é uma única transação.
 
+:::note[Planejado]
+Na `developer` (02/12/2026) ainda não existem worker, fila nem armazenamento de arquivos: as pastas `src/lastro/worker/` e `src/lastro/uploads/` só têm o `__init__.py`, e o `docker-compose.yml` não tem serviço de armazenamento de arquivos. Até a demo, as propostas D7 e D8 (`docs/decisoes/DECISIONS.md` §16) trocam o worker por `BackgroundTasks` no processo da API e o S3 por arquivo gravado no banco.
+:::
+
 ## Requisitos que dirigem a arquitetura
 
 | Driver | Requisitos | O que isso força |
@@ -66,24 +70,24 @@ Restrição de prazo: os Must precisam caber no cronograma. Isso exclui microsse
 
 ## Módulos
 
-Um monorepo, com os mesmos módulos que o harness nomeia em `docs/modules/`.
+Um monorepo, com os mesmos módulos que o harness nomeia em `docs/modulos/`. A situação de cada módulo vem das fichas e do código da `developer` em `20eb544`; os números estão em [Status da implementação](/lastro-lancamentos/status/implementacao/).
 
-| Pasta | Responsabilidade |
-|---|---|
-| `src/lastro/core/` | Config, sessão, permissões, contexto RLS, dinheiro (centavos) |
-| `src/lastro/access/` | Escritório, usuário, papel, atribuição, link do cliente |
-| `src/lastro/registry/` | Cliente, contas bancárias, sócios, plano de contas, configuração |
-| `src/lastro/uploads/` | Upload, quarentena, status por cliente e mês |
-| `src/lastro/parsing/` | Detecção de formato, leitores OFX e PDF por banco |
-| `src/lastro/validation/` | Saldo, continuidade, cobertura do mês (só código) |
-| `src/lastro/classification/` | Regras, histórico, parecidas (`pg_trgm`), chamada à IA |
-| `src/lastro/questions/` | Agrupamento, página do cliente, respostas |
-| `src/lastro/review/` | Três grupos, aceitar/trocar/pendente, aprendizado |
-| `src/lastro/export/` | Fotografia, planilha Domínio, conciliação |
-| `src/lastro/ai/` | Único lugar que chama LLM: `anonimizar()`, schemas, custo |
-| `src/lastro/observability/` | Registro de decisões e métricas do piloto |
-| `src/lastro/api/` | Rotas FastAPI finas: autorização e chamada ao serviço |
-| `src/lastro/worker/` | Tarefas Procrastinate |
+| Pasta | Responsabilidade | Situação na `developer` (02/12/2026) |
+|---|---|---|
+| `src/lastro/core/` | Config, sessão, permissões, contexto RLS, dinheiro (centavos) | Implementado (NUC-01 a NUC-03); DB-05 em PR (#120) |
+| `src/lastro/access/` | Escritório, usuário, papel, atribuição, link do cliente | Implementado (DB-01, DB-03, ACE-01 a ACE-05, ADM-01) |
+| `src/lastro/registry/` | Cliente, contas bancárias, sócios, plano de contas, configuração | Implementado em parte (CAD-01 a CAD-05, CAD-07, DB-02, DB-04); conta transitória, CAD-06, em PR (#125) |
+| `src/lastro/uploads/` | Upload, quarentena, status por cliente e mês | Não implementado: só a pasta; ENV-01 não iniciada |
+| `src/lastro/parsing/` | Detecção de formato, leitores OFX e PDF por banco | OFX implementado (LEI-01); PDF não implementado |
+| `src/lastro/validation/` | Saldo, continuidade, cobertura do mês (só código) | Não implementado: só a pasta e sem ficha; fora da demo (D-G) |
+| `src/lastro/classification/` | Regras, histórico, parecidas (`pg_trgm`), chamada à IA | Não implementado: só a pasta; CLA-01 não iniciada |
+| `src/lastro/questions/` | Agrupamento, página do cliente, respostas | Não implementado: só a pasta e sem ficha |
+| `src/lastro/review/` | Três grupos, aceitar/trocar/pendente, aprendizado | Não implementado: só a pasta; REV-01 não iniciada |
+| `src/lastro/export/` | Fotografia, planilha Domínio, conciliação | Não implementado: só a pasta e sem ficha |
+| `src/lastro/ai/` | Único lugar que chama LLM: `anonimizar()`, schemas, custo | Anonimização e gateway implementados (IA-01, IA-02); provedor real (IA-05) não iniciado |
+| `src/lastro/observability/` | Registro de decisões e métricas do piloto | Não implementado: só a pasta e sem ficha |
+| `src/lastro/api/` | Rotas FastAPI finas: autorização e chamada ao serviço | Implementado para acesso, cadastro e link do cliente; INT-01 não iniciada |
+| `src/lastro/worker/` | Tarefas Procrastinate | Não implementado: só a pasta; na demo, `BackgroundTasks` (D7, proposta) |
 
 Fora de `src/`: `migrations/` (Alembic), `web/` (React + Vite), `tests/`, `fixtures/`, `layouts/dominio.yaml`, `features/`, `progress/`, `tools/harness.py` e `docs/`.
 
@@ -102,7 +106,7 @@ Hoje o `hx verify` roda só `ruff check .` e `pytest -q` e mostra "Arquitetura: 
 
 ## Contratos entre módulos
 
-Dataclasses imutáveis em `contracts.py`. Mudar um contrato exige issue `contrato:` e um PR que atualize os dois lados e o `docs/modules/`.
+Dataclasses imutáveis em `contracts.py`. Mudar um contrato exige issue `contrato:` e um PR que atualize os dois lados e o `docs/modulos/`.
 
 | De → para | Contrato | Campos essenciais |
 |---|---|---|

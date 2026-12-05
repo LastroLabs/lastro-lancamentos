@@ -14,7 +14,7 @@ const linhas = porPrioridade('Must').filter((r) => areas.includes(r.area));
 
 <table class="hu">
 	<thead>
-					<tr id={`historia-${r.id.toLowerCase()}`}>
+		<tr>
 			<th scope="col">Requisito</th>
 			<th scope="col">História (rascunho)</th>
 			<th scope="col">Critério de aceitação (do requisito)</th>
@@ -23,7 +23,7 @@ const linhas = porPrioridade('Must').filter((r) => areas.includes(r.area));
 	<tbody>
 		{
 			linhas.map((r) => (
-				<tr>
+				<tr id={`historia-${r.id.toLowerCase()}`}>
 					<td>
 						<a class="hu-id" href={linkRequisito(r.id)}>
 							{r.id}

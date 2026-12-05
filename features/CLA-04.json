@@ -1,0 +1,142 @@
+{
+  "id": "CLA-04",
+  "titulo": "Sócio, transferência, maquininha e regra por operação",
+  "modulo": "classification",
+  "requisitos": [
+    "RF-CLA-02c",
+    "RF-MAQ-01",
+    "RF-CLA-02a",
+    "RF-CLA-02b"
+  ],
+  "prioridade": "should",
+  "onda": 4,
+  "essencial": false,
+  "estado": "not_started",
+  "responsavel": "camposs04",
+  "depende_de": [
+    "NUC-06"
+  ],
+  "bloqueada_por": null,
+  "tipo_verificacao": "comando",
+  "criterios": [
+    {
+      "id": "c1",
+      "descricao": "Maquininha",
+      "exemplo": {
+        "entrada": "Regra 1104; PIX RECEBIDO CIELO +R$ 300,00 → 1104, regra, alta; como saída → não; VENDA CARTAO LOTE 46",
+        "saida": "não é maquininha; teste da CLA-01 com 13 marcadas continua com 13"
+      }
+    },
+    {
+      "id": "c2",
+      "descricao": "Sócio com truncamento no fim",
+      "exemplo": {
+        "entrada": "Sócio \"SOCIO TESTE DA SILVA OLIVEIRA\"; 2301/4104; PIX RECEBIDO SOCIO TESTE DA SILVA OLIV (fim da descrição) → 2301; PIX ENVIADO SOCIO TESTE DA SILVA OLIVEIRA",
+        "saida": "4104"
+      }
+    },
+    {
+      "id": "c3",
+      "descricao": "Nome parecido não é sócio",
+      "exemplo": {
+        "entrada": "Sócio \"ANA TESTE\"; PIX RECEBIDO ANA TESTEMUNHA LTDA",
+        "saida": "não"
+      }
+    },
+    {
+      "id": "c4",
+      "descricao": "Transferência própria",
+      "exemplo": {
+        "entrada": "Cliente \"CLIENTE SINTETICO 1\"; regra 1199; Pix enviado: \"Cp :00000000-CLIENTE SINTETICO 1\" → 1199; TRANSFERENCIA ENTRE CONTAS → 1199; TRANSF VALOR P/ CONTA DIF TITULAR",
+        "saida": "não"
+      }
+    },
+    {
+      "id": "c5",
+      "descricao": "PIX de terceiro",
+      "exemplo": {
+        "entrada": "Regra receita 3101; PIX RECEBIDO NOME FICTICIO +R$ 200,00",
+        "saida": "3101, regra, média; não vai à IA"
+      }
+    },
+    {
+      "id": "c6",
+      "descricao": "Histórico ganha",
+      "exemplo": {
+        "entrada": "Histórico do mesmo padrão",
+        "saida": "1103, historico"
+      }
+    },
+    {
+      "id": "c7",
+      "descricao": "Sem conta, segue",
+      "exemplo": {
+        "entrada": "Sem receita",
+        "saida": "vai à IA"
+      }
+    },
+    {
+      "id": "c8",
+      "descricao": "Ordem",
+      "exemplo": {
+        "entrada": "Uma linha de cada caso",
+        "saida": "origem de cada camada (seção 4.2)"
+      }
+    },
+    {
+      "id": "c9",
+      "descricao": "Testes atuais",
+      "exemplo": {
+        "entrada": "Testes atuais",
+        "saida": "tests/classification, tests/review, tests/api verdes sem edição"
+      }
+    }
+  ],
+  "verificacao": [
+    {
+      "criterio": "c1",
+      "comando": "pytest tests/classification/test_classification_partner_transfer_machine.py::test_cla04_c1_maquininha -q"
+    },
+    {
+      "criterio": "c2",
+      "comando": "pytest tests/classification/test_classification_partner_transfer_machine.py::test_cla04_c2_socio_truncamento_fim -q"
+    },
+    {
+      "criterio": "c3",
+      "comando": "pytest tests/classification/test_classification_partner_transfer_machine.py::test_cla04_c3_nome_parecido_nao_socio -q"
+    },
+    {
+      "criterio": "c4",
+      "comando": "pytest tests/classification/test_classification_partner_transfer_machine.py::test_cla04_c4_transferencia_propria -q"
+    },
+    {
+      "criterio": "c5",
+      "comando": "pytest tests/classification/test_classification_partner_transfer_machine.py::test_cla04_c5_pix_terceiro -q"
+    },
+    {
+      "criterio": "c6",
+      "comando": "pytest tests/classification/test_classification_partner_transfer_machine.py::test_cla04_c6_historico_ganha -q"
+    },
+    {
+      "criterio": "c7",
+      "comando": "pytest tests/classification/test_classification_partner_transfer_machine.py::test_cla04_c7_sem_conta_segue -q"
+    },
+    {
+      "criterio": "c8",
+      "comando": "pytest tests/classification/test_classification_partner_transfer_machine.py::test_cla04_c8_ordem -q"
+    },
+    {
+      "criterio": "c9",
+      "comando": "pytest tests/classification -q"
+    },
+    {
+      "criterio": "c9",
+      "comando": "pytest tests/review -q"
+    },
+    {
+      "criterio": "c9",
+      "comando": "pytest tests/api -q"
+    }
+  ],
+  "evidencia": null
+}
