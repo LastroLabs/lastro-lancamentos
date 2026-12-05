@@ -16,7 +16,18 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from lastro.ai.service import build_llm_client, load_name_protection_level
-from lastro.api import public_routes, review_routes, routes, statement_routes
+from lastro.api import (
+    client_admin_routes,
+    export_routes,
+    public_question_routes,
+    public_routes,
+    question_routes,
+    review_routes,
+    routes,
+    rule_account_routes,
+    situation_routes,
+    statement_routes,
+)
 from lastro.api.public_limit import PublicLinkLimiter
 from lastro.core.config import Settings, get_settings
 from lastro.core.db import Database
@@ -99,8 +110,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.add_exception_handler(error, handler)
     app.include_router(routes.router, prefix=API_V1_PREFIX)
     # Read as module attributes when the app is built, so a test can swap them (DB-05, D4).
-    for module in (statement_routes, review_routes, public_routes):
-        for error, handler in module.ERROR_HANDLERS.items():
+    for module in (
+        statement_routes,
+        review_routes,
+        public_routes,
+        public_question_routes,
+        question_routes,
+        rule_account_routes,
+        export_routes,
+        situation_routes,
+        client_admin_routes,
+    ):
+        for error, handler in getattr(module, "ERROR_HANDLERS", {}).items():
             app.add_exception_handler(error, handler)
         app.include_router(module.router, prefix=API_V1_PREFIX)
     return app

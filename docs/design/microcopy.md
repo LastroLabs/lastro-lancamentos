@@ -311,3 +311,15 @@ Painel da página do cliente (`copy/chart.json`).
 | `removeFile` | Remover arquivo |
 | `chooseAnotherFile` | Escolher outro arquivo |
 | `fileSize` | {n} KB |
+
+## Perguntas
+
+| Chave | Texto |
+|---|---|
+| `title` | Perguntas |
+
+## Exportação
+
+| Chave | Texto |
+|---|---|
+| `title` | Exportação |

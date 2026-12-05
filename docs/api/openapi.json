@@ -60,6 +60,20 @@
         "title": "AcceptManyResponse",
         "type": "object"
       },
+      "AccountCodeRequest": {
+        "description": "Code selected from the client's current chart.",
+        "properties": {
+          "account_code": {
+            "title": "Account Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "account_code"
+        ],
+        "title": "AccountCodeRequest",
+        "type": "object"
+      },
       "AccountOptionResponse": {
         "description": "Analytic account of the current chart, for the change.",
         "properties": {
@@ -79,6 +93,25 @@
         "title": "AccountOptionResponse",
         "type": "object"
       },
+      "AccountSelectionResponse": {
+        "description": "Selected account as shown to the accountant.",
+        "properties": {
+          "account_code": {
+            "title": "Account Code",
+            "type": "string"
+          },
+          "account_name": {
+            "title": "Account Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "account_code",
+          "account_name"
+        ],
+        "title": "AccountSelectionResponse",
+        "type": "object"
+      },
       "AccountantRequest": {
         "description": "Name and login typed by the manager; emptiness is checked by the access module.",
         "properties": {
@@ -96,6 +129,61 @@
           "username"
         ],
         "title": "AccountantRequest",
+        "type": "object"
+      },
+      "AnswerOptionResponse": {
+        "description": "One fixed option shown to the client.",
+        "properties": {
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "label"
+        ],
+        "title": "AnswerOptionResponse",
+        "type": "object"
+      },
+      "AnswerRequest": {
+        "description": "A fixed answer; free text is outside the current contract.",
+        "properties": {
+          "kind": {
+            "enum": [
+              "receita",
+              "despesa",
+              "socio",
+              "transferencia",
+              "emprestimo",
+              "nao_sei"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "AnswerRequest",
+        "type": "object"
+      },
+      "AnswerResponse": {
+        "description": "Number of statement lines updated by an answer.",
+        "properties": {
+          "updated": {
+            "title": "Updated",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "updated"
+        ],
+        "title": "AnswerResponse",
         "type": "object"
       },
       "AssignmentRequest": {
@@ -292,6 +380,37 @@
         "title": "BankAccountResponse",
         "type": "object"
       },
+      "BankExportAccountResponse": {
+        "description": "Bank account and its current ledger-account code.",
+        "properties": {
+          "account_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Code"
+          },
+          "bank_account_id": {
+            "title": "Bank Account Id",
+            "type": "string"
+          },
+          "nickname": {
+            "title": "Nickname",
+            "type": "string"
+          }
+        },
+        "required": [
+          "bank_account_id",
+          "nickname",
+          "account_code"
+        ],
+        "title": "BankExportAccountResponse",
+        "type": "object"
+      },
       "ChartLoadResponse": {
         "description": "Outcome of loading a client's chart of accounts from a TXT file (CAD-05).",
         "properties": {
@@ -466,6 +585,20 @@
         "title": "ClientListItem",
         "type": "object"
       },
+      "ClientPatchRequest": {
+        "description": "Client name chosen by the responsible member.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "ClientPatchRequest",
+        "type": "object"
+      },
       "ClientRequest": {
         "description": "Name and CNPJ typed by the manager. Emptiness and format are checked by the registry,\nso the user gets the message of the ficha, not a validation text in English.",
         "properties": {
@@ -507,6 +640,120 @@
           "cnpj"
         ],
         "title": "ClientResponse",
+        "type": "object"
+      },
+      "ExportReadinessResponse": {
+        "description": "Checks shown before the accountant creates an export.",
+        "properties": {
+          "bank_accounts": {
+            "items": {
+              "$ref": "#/components/schemas/BankExportAccountResponse"
+            },
+            "title": "Bank Accounts",
+            "type": "array"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "to_review": {
+            "title": "To Review",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ready",
+          "to_review",
+          "missing",
+          "bank_accounts"
+        ],
+        "title": "ExportReadinessResponse",
+        "type": "object"
+      },
+      "ExportRequest": {
+        "description": "Month selected by the accountant.",
+        "properties": {
+          "period": {
+            "title": "Period",
+            "type": "string"
+          }
+        },
+        "required": [
+          "period"
+        ],
+        "title": "ExportRequest",
+        "type": "object"
+      },
+      "ExportSummaryResponse": {
+        "description": "Immutable export metadata, excluding the file content.",
+        "properties": {
+          "export_id": {
+            "title": "Export Id",
+            "type": "string"
+          },
+          "filename": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "format": {
+            "title": "Format",
+            "type": "string"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "generated_by_name": {
+            "title": "Generated By Name",
+            "type": "string"
+          },
+          "inflow_cents": {
+            "title": "Inflow Cents",
+            "type": "integer"
+          },
+          "lines": {
+            "title": "Lines",
+            "type": "integer"
+          },
+          "month": {
+            "title": "Month",
+            "type": "string"
+          },
+          "outflow_cents": {
+            "title": "Outflow Cents",
+            "type": "integer"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "transitory_lines": {
+            "title": "Transitory Lines",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "export_id",
+          "month",
+          "format",
+          "filename",
+          "lines",
+          "transitory_lines",
+          "inflow_cents",
+          "outflow_cents",
+          "sha256",
+          "generated_at",
+          "generated_by_name"
+        ],
+        "title": "ExportSummaryResponse",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -674,6 +921,73 @@
         "title": "MessageResponse",
         "type": "object"
       },
+      "MonthSituationResponse": {
+        "description": "One visible client's progress for a month.",
+        "properties": {
+          "bank_accounts": {
+            "title": "Bank Accounts",
+            "type": "integer"
+          },
+          "client_id": {
+            "title": "Client Id",
+            "type": "string"
+          },
+          "coverage_partial": {
+            "title": "Coverage Partial",
+            "type": "boolean"
+          },
+          "exported_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exported At"
+          },
+          "month": {
+            "title": "Month",
+            "type": "string"
+          },
+          "open_questions": {
+            "title": "Open Questions",
+            "type": "integer"
+          },
+          "reviewed": {
+            "title": "Reviewed",
+            "type": "integer"
+          },
+          "stage": {
+            "title": "Stage",
+            "type": "string"
+          },
+          "statements_received": {
+            "title": "Statements Received",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "client_id",
+          "month",
+          "stage",
+          "statements_received",
+          "bank_accounts",
+          "coverage_partial",
+          "open_questions",
+          "reviewed",
+          "total",
+          "exported_at"
+        ],
+        "title": "MonthSituationResponse",
+        "type": "object"
+      },
       "OpenedLinkResponse": {
         "description": "What the client sees from a valid link: never the CNPJ or any id (ACE-05, c8).",
         "properties": {
@@ -697,6 +1011,39 @@
           "expires_at"
         ],
         "title": "OpenedLinkResponse",
+        "type": "object"
+      },
+      "PartnerAccountsResponse": {
+        "description": "Configured partner inflow and outflow codes.",
+        "properties": {
+          "inflow": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inflow"
+          },
+          "outflow": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outflow"
+          }
+        },
+        "required": [
+          "inflow",
+          "outflow"
+        ],
+        "title": "PartnerAccountsResponse",
         "type": "object"
       },
       "PartnerRequest": {
@@ -831,6 +1178,102 @@
           "bank_name"
         ],
         "title": "PublicBankAccountResponse",
+        "type": "object"
+      },
+      "PublicQuestionLineResponse": {
+        "description": "One statement line belonging to a question.",
+        "properties": {
+          "amount_cents": {
+            "title": "Amount Cents",
+            "type": "integer"
+          },
+          "bank_account_nickname": {
+            "title": "Bank Account Nickname",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "posted_on": {
+            "format": "date",
+            "title": "Posted On",
+            "type": "string"
+          }
+        },
+        "required": [
+          "posted_on",
+          "amount_cents",
+          "description",
+          "bank_account_nickname"
+        ],
+        "title": "PublicQuestionLineResponse",
+        "type": "object"
+      },
+      "PublicQuestionResponse": {
+        "description": "A question grouping unresolved lines of the same type.",
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/PublicQuestionLineResponse"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/AnswerOptionResponse"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "question_id": {
+            "title": "Question Id",
+            "type": "string"
+          },
+          "total_cents": {
+            "title": "Total Cents",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "question_id",
+          "description",
+          "total_cents",
+          "lines",
+          "options"
+        ],
+        "title": "PublicQuestionResponse",
+        "type": "object"
+      },
+      "QuestionsViewResponse": {
+        "description": "Open questions or the classification waiting state.",
+        "properties": {
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/PublicQuestionResponse"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "classificando",
+              "pronto"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "questions"
+        ],
+        "title": "QuestionsViewResponse",
         "type": "object"
       },
       "ResponsibleResponse": {
@@ -1117,6 +1560,77 @@
           "ai_enabled"
         ],
         "title": "ReviewStatementResponse",
+        "type": "object"
+      },
+      "RuleAccountResponse": {
+        "description": "One configurable rule, including a code missing from the current chart.",
+        "properties": {
+          "account_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Code"
+          },
+          "account_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Name"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "missing_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Missing Code"
+          }
+        },
+        "required": [
+          "kind",
+          "account_code",
+          "account_name",
+          "missing_code"
+        ],
+        "title": "RuleAccountResponse",
+        "type": "object"
+      },
+      "RuleAccountsResponse": {
+        "description": "All configured rule and partner accounts for the client.",
+        "properties": {
+          "partner_accounts": {
+            "$ref": "#/components/schemas/PartnerAccountsResponse"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/RuleAccountResponse"
+            },
+            "title": "Rules",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rules",
+          "partner_accounts"
+        ],
+        "title": "RuleAccountsResponse",
         "type": "object"
       },
       "SessionIdentity": {
@@ -1800,6 +2314,64 @@
           }
         },
         "summary": "Get Client"
+      },
+      "patch": {
+        "description": "Reserve client editing for CAD-10.",
+        "operationId": "patch_client_api_v1_clients__client_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "title": "Client Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientPatchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientDetailResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Implemented"
+          }
+        },
+        "summary": "Patch Client"
       }
     },
     "/api/v1/clients/{client_id}/assignment": {
@@ -2299,6 +2871,75 @@
         "summary": "Update Bank Account"
       }
     },
+    "/api/v1/clients/{client_id}/bank-accounts/{account_id}/ledger-account": {
+      "put": {
+        "description": "Reserve bank ledger-account selection for EXP-01.",
+        "operationId": "put_bank_ledger_account_api_v1_clients__client_id__bank_accounts__account_id__ledger_account_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "title": "Account Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "title": "Client Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountCodeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountSelectionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Implemented"
+          }
+        },
+        "summary": "Put Bank Ledger Account"
+      }
+    },
     "/api/v1/clients/{client_id}/chart-of-accounts": {
       "get": {
         "description": "List the accounts of the client's current chart of accounts (CAD-05).",
@@ -2458,6 +3099,289 @@
         "summary": "Load Chart Of Accounts"
       }
     },
+    "/api/v1/clients/{client_id}/deactivate": {
+      "post": {
+        "description": "Reserve client deactivation for a manager.",
+        "operationId": "deactivate_client_api_v1_clients__client_id__deactivate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "title": "Client Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Implemented"
+          }
+        },
+        "summary": "Deactivate Client"
+      }
+    },
+    "/api/v1/clients/{client_id}/exports": {
+      "get": {
+        "description": "Reserve export history for EXP-01.",
+        "operationId": "list_exports_api_v1_clients__client_id__exports_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "title": "Client Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "period",
+            "required": true,
+            "schema": {
+              "title": "Period",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ExportSummaryResponse"
+                  },
+                  "title": "Response List Exports Api V1 Clients  Client Id  Exports Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Implemented"
+          }
+        },
+        "summary": "List Exports"
+      },
+      "post": {
+        "description": "Reserve export generation for EXP-01.",
+        "operationId": "create_export_api_v1_clients__client_id__exports_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "title": "Client Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportSummaryResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Implemented"
+          }
+        },
+        "summary": "Create Export"
+      }
+    },
+    "/api/v1/clients/{client_id}/exports/readiness": {
+      "get": {
+        "description": "Reserve the readiness check for EXP-01.",
+        "operationId": "get_export_readiness_api_v1_clients__client_id__exports_readiness_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "title": "Client Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "period",
+            "required": true,
+            "schema": {
+              "title": "Period",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportReadinessResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Implemented"
+          }
+        },
+        "summary": "Get Export Readiness"
+      }
+    },
+    "/api/v1/clients/{client_id}/exports/{export_id}/file": {
+      "get": {
+        "description": "Reserve the immutable export download for EXP-01.",
+        "operationId": "download_export_api_v1_clients__client_id__exports__export_id__file_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "export_id",
+            "required": true,
+            "schema": {
+              "title": "Export Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "title": "Client Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Implemented"
+          }
+        },
+        "summary": "Download Export"
+      }
+    },
     "/api/v1/clients/{client_id}/links": {
       "post": {
         "description": "Create a link for the client to send one period; the code comes back once\n(ACE-05, c1, c2, c4, c5, c6).",
@@ -2610,6 +3534,75 @@
         "summary": "Revoke Client Link"
       }
     },
+    "/api/v1/clients/{client_id}/partner-accounts/{direction}": {
+      "put": {
+        "description": "Reserve the partner-account write route for CAD-09.",
+        "operationId": "put_partner_account_api_v1_clients__client_id__partner_accounts__direction__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "direction",
+            "required": true,
+            "schema": {
+              "title": "Direction",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "title": "Client Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountCodeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountSelectionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Implemented"
+          }
+        },
+        "summary": "Put Partner Account"
+      }
+    },
     "/api/v1/clients/{client_id}/partners": {
       "get": {
         "description": "List active partners of one client (CAD-07, c1, c3, c4, c5; P-01, P-09).",
@@ -2760,6 +3753,58 @@
           }
         },
         "summary": "Register Partner"
+      }
+    },
+    "/api/v1/clients/{client_id}/questions/{question_id}/cancel": {
+      "post": {
+        "description": "Reserve the cancellation route after authorizing the responsible member.",
+        "operationId": "cancel_question_api_v1_clients__client_id__questions__question_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "question_id",
+            "required": true,
+            "schema": {
+              "title": "Question Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "title": "Client Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Implemented"
+          }
+        },
+        "summary": "Cancel Question"
       }
     },
     "/api/v1/clients/{client_id}/review": {
@@ -2926,6 +3971,125 @@
           }
         },
         "summary": "Accept Many"
+      }
+    },
+    "/api/v1/clients/{client_id}/rule-accounts": {
+      "get": {
+        "description": "Reserve the read route for CAD-09.",
+        "operationId": "get_rule_accounts_api_v1_clients__client_id__rule_accounts_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "title": "Client Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleAccountsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Implemented"
+          }
+        },
+        "summary": "Get Rule Accounts"
+      }
+    },
+    "/api/v1/clients/{client_id}/rule-accounts/{kind}": {
+      "put": {
+        "description": "Reserve the rule-account write route for CAD-09.",
+        "operationId": "put_rule_account_api_v1_clients__client_id__rule_accounts__kind__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "title": "Client Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountCodeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountSelectionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Implemented"
+          }
+        },
+        "summary": "Put Rule Account"
       }
     },
     "/api/v1/clients/{client_id}/statements": {
@@ -3420,6 +4584,60 @@
         "summary": "Accept Invitation"
       }
     },
+    "/api/v1/portfolio/situation": {
+      "get": {
+        "description": "Reserve the session-scoped portfolio status for ENV-06.",
+        "operationId": "get_portfolio_situation_api_v1_portfolio_situation_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "period",
+            "required": true,
+            "schema": {
+              "title": "Period",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MonthSituationResponse"
+                  },
+                  "title": "Response Get Portfolio Situation Api V1 Portfolio Situation Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Implemented"
+          }
+        },
+        "summary": "Get Portfolio Situation"
+      }
+    },
     "/api/v1/publico/{code}": {
       "get": {
         "description": "Open a client link without a session: only its client and period (ACE-05, c2, c3,\nc7, c8). Query string and body are ignored.\n\nAn IP with too many refused links is paused with 429 before the database is read (c11);\na valid link never counts as a refusal.",
@@ -3541,6 +4759,165 @@
           }
         },
         "summary": "List Bank Accounts"
+      }
+    },
+    "/api/v1/publico/{code}/questions": {
+      "get": {
+        "description": "Expose the authenticated link contract until PER-01 implements the listing.",
+        "operationId": "list_questions_api_v1_publico__code__questions_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "title": "Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuestionsViewResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Implemented"
+          }
+        },
+        "summary": "List Questions"
+      }
+    },
+    "/api/v1/publico/{code}/questions/{question_id}/answer": {
+      "post": {
+        "description": "Expose the authenticated answer contract until PER-01 implements it.",
+        "operationId": "answer_question_api_v1_publico__code__questions__question_id__answer_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "question_id",
+            "required": true,
+            "schema": {
+              "title": "Question Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnswerResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Implemented"
+          }
+        },
+        "summary": "Answer Question"
       }
     },
     "/api/v1/publico/{code}/statements": {
