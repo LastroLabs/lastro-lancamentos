@@ -22,6 +22,7 @@ Revisão e merge do PR #177 (base `developer`); rodar `hx check-clean` com `LAST
 - A imagem `api` cresceu 89 MB (344 → 433 MB), contra ~20 MB estimados no plano: `pypdfium2`, `pillow` e `cryptography` vêm junto. Aceitar ou rever no PR.
 - O `Dockerfile` (fora dos arquivos previstos da ficha) mudou para corrigir o cache do `uv` na imagem `dev`: avisar o revisor, porque afeta a imagem de todos.
 - Com a leitura fora do loop, vários PDFs podem ser lidos ao mesmo tempo, e a memória soma (um PDF de 7 páginas levou o processo a ~180 MB). Sem limite de leituras simultâneas por enquanto: avaliar ao escolher a hospedagem.
+- Sem limite de páginas: a memória não cresce mais com as páginas, mas o tempo sim (300 páginas, 18–24 s, mais em servidor fraco). Número do limite a definir por caio-nascime, conferido nos extratos reais.
 
 ## Feito
 - 05/12 · S1 · Plan e tasks aprovados (`8137f79`).
@@ -35,6 +36,7 @@ Revisão e merge do PR #177 (base `developer`); rodar `hx check-clean` com `LAST
 - 05/12 · S2 · Leitores de PDF passam a receber `data` (`ab5f3f9`); comentário na issue #176; PR #177 aberto para a `developer`.
 - 06/12 · S2 · `Dockerfile`: `UV_CACHE_DIR=/root/.cache/uv` no `uv sync` da imagem `dev` (`6f2155c`), para o c3 passar na CI.
 - 06/12 · S2 · `uploads/service.py`: `read_statement` passa a rodar com `asyncio.to_thread` (`23acbbf`), para a leitura de um PDF não parar a API.
+- 06/12 · S2 · `extract_lines` libera cada página com `page.close()` depois de ler o texto (`16df82b`).
 
 ## Rodei
 - 05/12 · S1 · `docker compose run --rm dev ruff check tests/` → limpo
@@ -52,6 +54,8 @@ Revisão e merge do PR #177 (base `developer`); rodar `hx check-clean` com `LAST
 - 06/12 · S2 · Medição, `api` antes (`12f6c74`) × depois (`dd514b1`): imagem 343 → 433 MB; memória com a aplicação carregada 86,7 → 98,9 MB; carga 1,57–1,67 s → 1,63–1,82 s; PDF sintético de 7 páginas: ~0,36 s, memória 99 → 169 MB (pico 179 MB)
 - 06/12 · S2 · PDF sintético de 30 páginas: maior pausa do loop 1,7–1,8 s direto → 0,19–0,24 s com `to_thread`
 - 06/12 · S2 · Depois do `to_thread`: `hx verify` → OK; `hx feature verify NUC-05` → c1 a c7 OK; `git diff f2aaa34 -- tests/` vazio
+- 06/12 · S2 · Pico de memória por páginas (sintético, 40 linhas/página), antes do `page.close()`: 7 → 141 MB, 30 → 207 MB, 100 → 465 MB, 300 (< 1 MB de arquivo) → 1.216 MB. Depois: 43–47 MB só a leitura (1 a 300 páginas), texto idêntico ao antigo em todos; 300 páginas ainda levam 18–24 s
+- 06/12 · S2 · Depois do `page.close()`: `hx verify` → OK; `hx feature verify NUC-05` → c1 a c7 OK; `git diff f2aaa34 -- tests/` vazio
 
 ## Falhou
 - (nada além das falhas esperadas da T1)
@@ -66,6 +70,7 @@ Revisão e merge do PR #177 (base `developer`); rodar `hx check-clean` com `LAST
 - 05/12 · S2 · `0010` com dois índices além do plano §5 (`pergunta` por escritório/cliente/competência e `pergunta_movimentacao` por escritório/pergunta): a onda tem uma só migração (D-O), então não daria para criá-los depois. Remover se o revisor não quiser.
 - 06/12 · S2 · Os dois índices extras da `0010` ficam (decisão de caio-nascime).
 - 06/12 · S2 · `asyncio.to_thread` na leitura do extrato (pedido de caio-nascime). Sem teste automatizado para o não bloqueio: `tests/` não se edita ao implementar.
+- 06/12 · S2 · `page.close()` no `extract_lines` (pedido de caio-nascime): só o `extract_lines` toca o `pdfplumber` e nenhum objeto de página sai dele; LEI-02/03 leem por `extract_text()` (`leitores_pdf.md`). Quem usar coordenadas (reserva do Santander) deve ler dentro do mesmo laço, antes do `close()`.
 - 05/12 · S2 · Leitores de PDF recebem `data` (bytes), não as linhas: segue o contrato do plano da onda §6 e os contextos da LEI-02/03 (decisão de caio-nascime; a task T4 dizia "linhas" e foi anotada). O texto é extraído duas vezes (reconhecer o banco e ler).
 - 05/12 · S2 · `ruff format` só nos arquivos novos ou tocados; `tools/demo.py` já estava fora do formato e ficou assim (o `hx verify` roda só `ruff check`).
 
