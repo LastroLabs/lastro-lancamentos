@@ -1,6 +1,6 @@
 # Plan — NUC-06 · Fundação: camadas da classificação e contratos
 
-**Status:** pronto para revisão
+**Status:** aprovado
 **Branch:** feat/NUC-06-fundacao-camadas-da-classificacao-e-cont · **Data:** 06/12/2026 · **Responsável:** caio-nascime
 **Tasks:** planos/NUC-06/tasks.md
 
@@ -107,4 +107,4 @@ Ordem (contexto §6): (1) commit só de testes, com os dois R16; (2) `classifica
 - [x] Perguntas BLOQUEANTES respondidas (não há)
 - [x] Perguntas 1 a 3 (ATENÇÃO) aceitas no padrão (caio-nascime, 06/12)
 - [x] Decisões do agente D1 a D7 confirmadas (caio-nascime, 06/12)
-- [ ] Plan e tasks revisados por <nome> em DD/MM
+- [x] Plan e tasks revisados por caio-nascime em 06/12

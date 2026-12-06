@@ -13,15 +13,15 @@ Como preencher (agente, ao encerrar a sessão):
 -->
 
 ## Objetivo
-Dividir a classificação em camadas sem mudar o comportamento e publicar os contratos, as leituras reais e os stubs que PER-01, REV-02, CLA-02/03/04, CAD-09, EXP-01 e ENV-06 usam. Estado: código das T2 a T6 feito e commitado; `hx feature verify` gravou `passing`; PR aberto para a `developer`.
+Dividir a classificação em camadas sem mudar o comportamento e publicar os contratos, as leituras reais e os stubs que PER-01, REV-02, CLA-02/03/04, CAD-09, EXP-01 e ENV-06 usam. Estado: código das T2 a T6 feito e commitado; `hx feature verify` gravou `passing`; PR #180 aberto para a `developer`; plan aprovado por caio-nascime em 06/12.
 
 ## Próxima ação
-1. Esperar o CI do PR (roda o `hx verify`) e a revisão; o plan ainda precisa da aprovação humana na seção 8.
+1. Esperar o CI do PR #180 (roda o `hx verify`) e a revisão; se falhar, corrigir sem editar `tests/`.
 2. Depois do merge: avisar guin409 (CLA-02) dos 18 prefixos e a CLA-04 do `_RULE_LABELS` de `review/service.py`, que ignora os tipos novos de `RuleKind`.
 3. Conferir na revisão: `git diff 5d4f8e4 -- tests/` vazio.
 
 ## Bloqueios e perguntas
-- Plan ainda `pronto para revisão`, não `aprovado`.
+- Nenhum. O plan foi aprovado em 06/12 (a pedido de caio-nascime).
 - Corte do contexto: mergear até domingo 12h (Corte A2); PER-01, CLA-02, CLA-03 e EXP-01 esperam por ela.
 - Dependabot do GitHub avisa 71 vulnerabilidades na branch padrão; não vem desta feature.
 
@@ -37,7 +37,8 @@ Dividir a classificação em camadas sem mudar o comportamento e publicar os con
 - 06/12 · S3 · T4: contratos e leituras de `questions` e `export`, stubs `cancel.py` e `reapply.py`, `access.member_names`, `uploads.statement_period` e `month_period`.
 - 06/12 · S3 · T5: `statement_flow` com contexto, nova ordem e `try` próprio com `rollback`; `ClassifyResponse` com 6 origens; `pnpm run gerar:api`.
 - 06/12 · S3 · T6: issue `contrato:` #179; `docs/modulos/{classification,registry,questions,export}.md` e `ARCHITECTURE.md` §6.
-- 06/12 · S3 · Commit `cf6551f`; `hx feature verify NUC-06` → `passing`.
+- 06/12 · S3 · Commit `cf6551f`; `hx feature verify NUC-06` → `passing`; PR #180 aberto.
+- 06/12 · S3 · Plan marcado `aprovado` (seção 8) a pedido de caio-nascime; sessão encerrada.
 ## Rodei
 - 06/12 · S2 · `docker compose run --rm dev ruff check tests/` → limpo (um `--fix` de ordem de imports em `test_questions_reads.py`).
 - 06/12 · S2 · `pytest -n 0` nos 4 arquivos novos → 9 falham, todos pelo motivo esperado (módulo ou contrato ausente: `lastro.classification.layers`, `ClassificationContext`, `PartnerAccounts`, `classification_context`, `lastro.questions.service`, `lastro.export.service`, `TRANSFER_PREFIXES`). O c10 também falha por `lastro.classification.layers`.
