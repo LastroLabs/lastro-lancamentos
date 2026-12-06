@@ -45,7 +45,7 @@
       "descricao": "Testes atuais",
       "exemplo": {
         "entrada": "Testes atuais",
-        "saida": "tests/classification, tests/review e tests/ai verdes sem edição"
+        "saida": "tests/classification, tests/review e tests/ai verdes sem edição, exceto os testes do R16 (CLA-01 e INT-01), ajustados no commit de testes da CLA-03"
       }
     }
   ],
