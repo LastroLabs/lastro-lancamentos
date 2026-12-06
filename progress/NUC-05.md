@@ -20,7 +20,6 @@ Revisão do PR da NUC-05 (base `developer`). Depois de mergeado, LEI-02 e LEI-03
 
 ## Bloqueios e perguntas
 - A imagem `api` cresceu 89 MB (344 → 433 MB), contra ~20 MB estimados no plano: `pypdfium2`, `pillow` e `cryptography` vêm junto. Aceitar ou rever no PR.
-- Sugerir no PR a atualização da exceção F4 em `ARCHITECTURE.md:195` (`questions/models.py` e `export/models.py`).
 
 ## Feito
 - 05/12 · S1 · Plan e tasks aprovados (`8137f79`).
@@ -30,6 +29,7 @@ Revisão do PR da NUC-05 (base `developer`). Depois de mergeado, LEI-02 e LEI-03
 - 05/12 · S2 · T5: `uploads/service.py` usa `read_statement`; `tools/demo.py::MSG_PDF_RECUSADO` = texto do `PDF_UNKNOWN` (copiado: o `demo.py` roda sem o pacote `lastro`); `tools/pdf_sintetico.py::write_text_pdf`; o PDF da demo passou a usar as peças do gerador com os mesmos bytes (sha256 conferido antes e depois).
 - 05/12 · S2 · T6: migração `0010` (`pergunta`, `pergunta_movimentacao`, `exportacao`, RLS forçada, CHECKs ampliados, `sugestao.candidatas`) e ORM (`questions/models.py`, `export/models.py`, `classification/models.py`, `registry/models.py`).
 - 05/12 · S2 · Commit do código `d144060`; ficha `passing` gravada pelo `hx feature verify`.
+- 05/12 · S2 · `ARCHITECTURE.md:195`: exceção F4 ampliada a `questions/models.py` e `export/models.py` (e registrada a ampliação de 03/12 para `uploads.models`).
 
 ## Rodei
 - 05/12 · S1 · `docker compose run --rm dev ruff check tests/` → limpo
