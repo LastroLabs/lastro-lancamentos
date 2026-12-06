@@ -491,6 +491,20 @@ html[data-theme="dark"] .sun-core {
 .state-chip[data-state="pendente"]::before {
   background: var(--pe);
 }
+/* Linha já revisada (aceita ou com a conta trocada): fundo levemente verde e barra à esquerda. */
+.review-row[data-state="aceita"],
+.review-row[data-state="trocada"] {
+  margin-inline: -8px;
+  padding-inline: 8px;
+  border-radius: 4px;
+  background: var(--okb);
+  box-shadow: inset 3px 0 0 var(--ok);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .review-row {
+    transition: background 300ms;
+  }
+}
 /* Abas: texto 15 px; a atual em --ink com sublinhado de 2 px, sem fundo (DESIGN.md, "Abas"). */
 .tabs {
   display: flex;
@@ -2706,4 +2720,104 @@ html[data-theme="dark"] .pilot {
   display: flex;
   flex-direction: column;
   gap: 20px;
+}
+
+/* Página do cliente (modelo do protótipo): cabeçalho com a inicial, passos, boas-vindas e barra de ação embaixo. */
+.client-who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.client-who b,
+.client-who span:not(.client-avatar) {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.client-who span:not(.client-avatar) {
+  color: var(--ink2);
+  font-size: 14px;
+}
+.client-avatar {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--navy);
+  color: #fff;
+  font-weight: 700;
+}
+.steps-label {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink2);
+}
+.steps-bars {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.steps-bars i {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--bd);
+}
+.steps-bars i[data-state="current"] {
+  background: var(--ink);
+}
+.steps-bars i[data-state="done"] {
+  background: var(--act);
+}
+.welcome-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  font-size: 18px;
+}
+.welcome-steps li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.welcome-steps .icon {
+  color: var(--ok);
+  flex: none;
+}
+.privacy {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--ink2);
+}
+.file-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.checking-icon {
+  color: var(--ink);
+}
+.client-bottom {
+  margin-top: auto;
+  padding-top: 24px;
+  display: flex;
+  flex-direction: column;
+}
+.upload-form {
+  flex: 1;
+}
+.upload-form h1,
+.result h1 {
+  margin: 0;
 }

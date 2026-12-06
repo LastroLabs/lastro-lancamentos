@@ -21,22 +21,18 @@ describe("WEB-02 presentation components", () => {
     expect(() => formatMoney(1.5)).toThrow();
   });
 
-  test("c5 upload form validates account and OFX file before invoking its callback", () => {
+  test("c5 upload form asks for the account before sending and sends only when it is chosen", () => {
     const onSubmit = vi.fn();
     const accounts = [{ id: "bank-1", nickname: "Conta movimento", bankCode: "001", bankName: "Banco do Brasil S.A." }];
-    const { rerender } = render(<UploadForm accounts={accounts} onSubmit={onSubmit} busy={false} />);
-    fireEvent.click(screen.getByRole("button", { name: "Enviar extrato" }));
-    expect(screen.getByText("Escolha o arquivo OFX do extrato.")).toBeTruthy();
-    expect(onSubmit).not.toHaveBeenCalled();
-    rerender(<UploadForm accounts={[]} onSubmit={onSubmit} busy={false} />);
-    fireEvent.change(screen.getByLabelText("Arquivo OFX"), { target: { files: [new File(["OFX"], "extrato.ofx")] } });
-    fireEvent.click(screen.getByRole("button", { name: "Enviar extrato" }));
+    const files = [new File(["OFX"], "extrato.ofx")];
+    const props = { accounts, onAccountChange: vi.fn(), files, onFilesChange: vi.fn(), onSubmit, busy: false };
+    const { rerender } = render(<UploadForm {...props} accountId="" />);
+    fireEvent.click(screen.getByRole("button", { name: "Enviar 1 arquivo" }));
     expect(screen.getByText("Escolha a conta bancária.")).toBeTruthy();
     expect(onSubmit).not.toHaveBeenCalled();
-    rerender(<UploadForm accounts={accounts} onSubmit={onSubmit} busy={false} defaultAccountId="bank-1" />);
-    fireEvent.change(screen.getByLabelText("Arquivo OFX"), { target: { files: [new File(["OFX"], "extrato.ofx")] } });
-    fireEvent.click(screen.getByRole("button", { name: "Enviar extrato" }));
-    expect(onSubmit).toHaveBeenCalledWith("bank-1", expect.any(File));
+    rerender(<UploadForm {...props} accountId="bank-1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Enviar 1 arquivo" }));
+    expect(onSubmit).toHaveBeenCalledOnce();
   });
 
   test("c5 upload result displays the server message and the next action", () => {

@@ -41,3 +41,24 @@ export function previousPeriod(now: Date): string {
   const previous = new Date(Date.UTC(year, month - 2, 1));
   return `${String(previous.getUTCMonth() + 1).padStart(2, "0")}/${previous.getUTCFullYear()}`;
 }
+
+const MONTH_NAMES = [
+  "janeiro",
+  "fevereiro",
+  "março",
+  "abril",
+  "maio",
+  "junho",
+  "julho",
+  "agosto",
+  "setembro",
+  "outubro",
+  "novembro",
+  "dezembro",
+];
+
+/** Competência `MM/AAAA` as the month name and the year; `null` if the text is not a competência. */
+export function monthParts(period: string): { month: string; year: string } | null {
+  const match = /^(0[1-9]|1[0-2])\/(\d{4})$/.exec(period);
+  return match ? { month: MONTH_NAMES[Number(match[1]) - 1], year: match[2] } : null;
+}

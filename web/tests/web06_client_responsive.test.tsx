@@ -2,24 +2,9 @@
 import { File as NodeFile } from "node:buffer";
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import type { ReactNode } from "react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { createApiClient } from "../src/api/client";
 import { createAppRouter } from "../src/router";
-
-const questionsProps: Array<Record<string, unknown>> = [];
-
-vi.mock("../src/pages/client/ClientQuestions", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../src/pages/client/ClientQuestions")>();
-  return {
-    ...actual,
-    ClientQuestions: (props: Record<string, unknown>) => {
-      questionsProps.push(props);
-      const original = actual.ClientQuestions as unknown as (received: Record<string, unknown>) => ReactNode;
-      return original(props);
-    },
-  };
-});
 
 // Synthetic data only. Files come from node:buffer: jsdom's File is refused by Node's FormData.
 const CODE = "abc123";
@@ -33,8 +18,7 @@ const ACCOUNTS = [
 ];
 const RECEIVED = "Recebemos o extrato da Conta movimento de 10/2026: 30 movimentações. Obrigado!";
 const DEAD = "Este link não vale mais. Peça um novo ao seu contador.";
-const LOADING = "Abrindo o link…";
-const FILE_HINT = "Envie o extrato em OFX ou o PDF do extrato mensal do banco.";
+const FILE_HINT = "PDF ou OFX. Pode ser mais de um.";
 const PHONE_SHELL_SELECTOR = ".phone-wrap, .phone, .phone-head, .phone-main, .phone-foot, .phone-notice";
 
 type FakeFetch = (request: Request) => Promise<Response>;
@@ -76,32 +60,38 @@ function open(fakeFetch: FakeFetch) {
   render(<RouterProvider router={router} />);
 }
 
+/** Goes through the welcome screen, if it is showing, and returns the account and file fields. */
 async function form() {
+  if (!screen.queryByLabelText("Conta bancária"))
+    fireEvent.click(await screen.findByRole("button", { name: "Começar" }));
   const account = (await screen.findByLabelText("Conta bancária")) as HTMLSelectElement;
-  const input = screen.getByLabelText("Arquivo OFX") as HTMLInputElement;
-  const send = screen.getByRole("button", { name: "Enviar extrato" }) as HTMLButtonElement;
-  return { account, input, send };
+  const input = screen.getByLabelText("Arquivo do extrato (PDF ou OFX)") as HTMLInputElement;
+  return { account, input };
+}
+
+/** The send button shows up only after a file is chosen. */
+async function sendButton(name = "Enviar 1 arquivo") {
+  return (await screen.findByRole("button", { name })) as HTMLButtonElement;
 }
 
 async function sendFile(accountId: string, name: string) {
-  const { account, input, send } = await form();
+  const { account, input } = await form();
   fireEvent.change(account, { target: { value: accountId } });
   fireEvent.change(input, { target: { files: [file(name)] } });
-  fireEvent.click(send);
+  fireEvent.click(await sendButton());
 }
 
 afterEach(() => {
   cleanup();
-  questionsProps.length = 0;
   vi.restoreAllMocks();
 });
 
 describe("WEB-06 responsive client page", () => {
   test("c1 renders valid link page without any PhoneShell elements", async () => {
     open(publicApi(async () => problem(500, "unused")).fetch);
-    expect(await screen.findByRole("heading", { name: "Envio do extrato" })).toBeTruthy();
-    await screen.findByRole("button", { name: "Enviar extrato" });
-    expect(screen.getByText("CLIENTE SINTETICO 1 · Extrato de 10/2026")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Envie o extrato de outubro" })).toBeTruthy();
+    expect(screen.getByText("Extrato de outubro de 2026")).toBeTruthy();
+    await form();
     expect(screen.getByRole("main")).toBeTruthy();
     expect(document.querySelector(PHONE_SHELL_SELECTOR)).toBeNull();
   });
@@ -117,7 +107,7 @@ describe("WEB-06 responsive client page", () => {
       Response.json({ result: "recebido", message: RECEIVED, transaction_count: 30, warnings: [] }, { status: 201 }),
     );
     open(api.fetch);
-    const { account, input, send } = await form();
+    const { account, input } = await form();
     expect(input.getAttribute("accept")).toBe(".ofx,.pdf");
 
     const hint = screen.getByText(FILE_HINT);
@@ -128,8 +118,8 @@ describe("WEB-06 responsive client page", () => {
     const pdfFile = file("extrato.pdf");
     fireEvent.change(account, { target: { value: MOVIMENTO } });
     fireEvent.change(input, { target: { files: [pdfFile] } });
-    fireEvent.click(send);
-    expect(await screen.findByText(RECEIVED)).toBeTruthy();
+    fireEvent.click(await sendButton());
+    expect(await screen.findByRole("heading", { name: "Extrato recebido" })).toBeTruthy();
 
     const posts = api.calls.filter((call) => call.method === "POST");
     expect(posts).toHaveLength(1);
@@ -158,11 +148,10 @@ describe("WEB-06 responsive client page", () => {
     );
     await sendFile(MOVIMENTO, "extrato.ofx");
 
-    const success = await screen.findByText(RECEIVED);
+    const success = await screen.findByRole("heading", { name: "Extrato recebido" });
     const firstWarning = screen.getByText(firstWarningText);
     const secondWarning = screen.getByText(secondWarningText);
 
-    expect(success.closest(".ban.success")).toBeTruthy();
     expect(firstWarning.closest(".ban.warning")).toBeTruthy();
     expect(firstWarning.closest('[role="status"]')).toBeTruthy();
     expect(secondWarning.closest(".ban.warning")).toBeTruthy();
@@ -186,54 +175,28 @@ describe("WEB-06 responsive client page", () => {
     await sendFile(MOVIMENTO, "extrato-1.ofx");
     expect(await screen.findByText(warningText)).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "Enviar outro extrato" }));
+    fireEvent.click(screen.getByRole("button", { name: "Concluir" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Enviar outro extrato" }));
     expect(screen.queryByText(warningText)).toBeNull();
 
     await sendFile(RESERVA, "extrato-2.ofx");
-    expect(await screen.findByText(RECEIVED)).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Extrato recebido" })).toBeTruthy();
     expect(screen.queryByText(warningText)).toBeNull();
     expect(document.querySelector(".ban.warning")).toBeNull();
   });
 
-  test("c4 mounts ClientQuestions with apiClient, code and refreshKey on open and increments refreshKey after upload", async () => {
+  test("c4 does not show the questions section on any step, until the questions screen exists", async () => {
     open(
       publicApi(async () =>
         Response.json({ result: "recebido", message: RECEIVED, transaction_count: 30, warnings: [] }, { status: 201 }),
       ).fetch,
     );
-
-    const { send } = await form();
-    const questionsBefore = screen.getByRole("heading", { name: "Perguntas" });
-    expect(questionsBefore).toBeTruthy();
-    expect(Boolean(send.compareDocumentPosition(questionsBefore) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
-
-    const propsBefore = questionsProps.at(-1);
-    expect(propsBefore).toBeDefined();
-    expect(propsBefore?.apiClient).toBeTruthy();
-    expect(propsBefore?.code).toBe(CODE);
-    expect(typeof propsBefore?.refreshKey).toBe("number");
-
-    await sendFile(MOVIMENTO, "extrato.ofx");
-    const success = await screen.findByText(RECEIVED);
-    const questionsAfter = screen.getByRole("heading", { name: "Perguntas" });
-    expect(questionsAfter).toBeTruthy();
-    expect(Boolean(success.compareDocumentPosition(questionsAfter) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
-
-    const propsAfter = questionsProps.at(-1);
-    expect(propsAfter?.apiClient).toBeTruthy();
-    expect(propsAfter?.code).toBe(CODE);
-    expect(typeof propsAfter?.refreshKey).toBe("number");
-    expect(Number(propsAfter?.refreshKey)).toBeGreaterThan(Number(propsBefore?.refreshKey));
-  });
-
-  test("c4 does not mount ClientQuestions while loading or on an invalid link", async () => {
-    open(publicApi(async () => problem(500, "unused"), { link: () => new Promise<Response>(() => {}) }).fetch);
-    expect(await screen.findByText(LOADING)).toBeTruthy();
+    await screen.findByRole("button", { name: "Começar" });
     expect(screen.queryByRole("heading", { name: "Perguntas" })).toBeNull();
-
-    cleanup();
-    open(publicApi(async () => problem(500, "unused"), { link: async () => problem(404, DEAD) }).fetch);
-    expect(await screen.findByText(DEAD)).toBeTruthy();
+    await form();
+    expect(screen.queryByRole("heading", { name: "Perguntas" })).toBeNull();
+    await sendFile(MOVIMENTO, "extrato.ofx");
+    expect(await screen.findByRole("heading", { name: "Extrato recebido" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Perguntas" })).toBeNull();
   });
 });

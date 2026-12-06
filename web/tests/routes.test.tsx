@@ -18,7 +18,7 @@ const ROUTES: ReadonlyArray<readonly [string, string]> = [
   ["/convite/abc123", "Criar sua senha"],
   ["/chefe", "Área do chefe"],
   ["/contador", "Área do contador"],
-  ["/enviar/abc123", "Envio do extrato"],
+  ["/enviar/abc123", "Feito com"],
   ["/qualquer-coisa", NOT_FOUND],
 ];
 

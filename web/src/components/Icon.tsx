@@ -15,6 +15,7 @@ const PATHS = {
   bank: ["M3 10l9-6 9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 21h18"],
   search: ["M4 10.5a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0-13 0M15.5 15.5L21 21"],
   logout: ["M10 4H4v16h6", "M9 12h11M16 8l4 4-4 4"],
+  chat: ["M4 5h16v11H10l-6 4z"],
   spin: ["M12 3a9 9 0 109 9"],
 } as const;
 

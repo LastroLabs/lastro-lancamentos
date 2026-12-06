@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { File as NodeFile } from "node:buffer";
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test } from "vitest";
 import { createApiClient } from "../src/api/client";
 import { createAppRouter } from "../src/router";
@@ -64,24 +64,32 @@ function open(fakeFetch: FakeFetch) {
   render(<RouterProvider router={router} />);
 }
 
+/** Goes through the welcome screen, if it is showing, and returns the account and file fields. */
 async function form() {
+  if (!screen.queryByLabelText("Conta bancária"))
+    fireEvent.click(await screen.findByRole("button", { name: "Começar" }));
   const account = (await screen.findByLabelText("Conta bancária")) as HTMLSelectElement;
-  const input = screen.getByLabelText("Arquivo OFX") as HTMLInputElement;
-  const send = screen.getByRole("button", { name: "Enviar extrato" }) as HTMLButtonElement;
-  return { account, input, send };
+  const input = screen.getByLabelText("Arquivo do extrato (PDF ou OFX)") as HTMLInputElement;
+  return { account, input };
+}
+
+/** The send button shows up only after a file is chosen. */
+async function sendButton(name = "Enviar 1 arquivo") {
+  return (await screen.findByRole("button", { name })) as HTMLButtonElement;
 }
 
 async function sendFile(accountId: string, name: string) {
-  const { account, input, send } = await form();
+  const { account, input } = await form();
   fireEvent.change(account, { target: { value: accountId } });
   fireEvent.change(input, { target: { files: [file(name)] } });
-  fireEvent.click(send);
+  fireEvent.click(await sendButton());
 }
 
 function expectNoForm() {
-  expect(screen.queryByLabelText("Arquivo OFX")).toBeNull();
+  expect(screen.queryByLabelText("Arquivo do extrato (PDF ou OFX)")).toBeNull();
   expect(screen.queryByLabelText("Conta bancária")).toBeNull();
-  expect(screen.queryByRole("button", { name: "Enviar extrato" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Começar" })).toBeNull();
+  expect(screen.queryByRole("button", { name: /^Enviar \d+ arquivo/ })).toBeNull();
 }
 
 afterEach(cleanup);
@@ -89,9 +97,11 @@ afterEach(cleanup);
 describe("c1 link page shows client, period, validity and accounts", () => {
   test("c1 shows the client, the period, the validity and the account options", async () => {
     open(publicApi(async () => problem(500, "unused")).fetch);
-    expect(await screen.findByRole("heading", { name: "Envio do extrato" })).toBeTruthy();
-    expect(await screen.findByText("CLIENTE SINTETICO 1 · Extrato de 10/2026")).toBeTruthy();
-    expect(screen.getByText("Este link vale até 10/12/2026")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Envie o extrato de outubro" })).toBeTruthy();
+    expect(screen.getByText("CLIENTE SINTETICO 1")).toBeTruthy();
+    expect(screen.getByText("Extrato de outubro de 2026")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Começar" }));
+    expect(await screen.findByText("Passo 1 de 3 · Enviar")).toBeTruthy();
     expect(await screen.findByRole("option", { name: "Conta movimento · Banco do Brasil S.A." })).toBeTruthy();
     expect(screen.getByRole("option", { name: "Conta reserva · Banco Inter S.A." })).toBeTruthy();
     const { input } = await form();
@@ -100,7 +110,6 @@ describe("c1 link page shows client, period, validity and accounts", () => {
 
   test("c1 shows the title and a loading message before the API answers", async () => {
     open(publicApi(async () => problem(500, "unused"), { link: () => new Promise<Response>(() => {}) }).fetch);
-    expect(await screen.findByRole("heading", { name: "Envio do extrato" })).toBeTruthy();
     expect(await screen.findByText(LOADING)).toBeTruthy();
     expectNoForm();
   });
@@ -108,7 +117,7 @@ describe("c1 link page shows client, period, validity and accounts", () => {
   test("c1 without accounts says what to do and shows no form", async () => {
     open(publicApi(async () => problem(500, "unused"), { accounts: async () => Response.json([]) }).fetch);
     expect(await screen.findByText(NO_ACCOUNTS)).toBeTruthy();
-    expect(screen.getByText("CLIENTE SINTETICO 1 · Extrato de 10/2026")).toBeTruthy();
+    expect(screen.getByText("Extrato de outubro de 2026")).toBeTruthy();
     expectNoForm();
   });
 });
@@ -116,7 +125,6 @@ describe("c1 link page shows client, period, validity and accounts", () => {
 describe("c2 link that is no longer valid shows what to do and no form", () => {
   test("c2 404 on opening shows the server message and no form", async () => {
     open(publicApi(async () => problem(500, "unused"), { link: async () => problem(404, DEAD) }).fetch);
-    expect(await screen.findByRole("heading", { name: "Envio do extrato" })).toBeTruthy();
     expect(await screen.findByText(DEAD)).toBeTruthy();
     expectNoForm();
   });
@@ -179,15 +187,18 @@ describe("c3 sending shows the server message and allows trying again with the s
     expect(await screen.findByText(PDF)).toBeTruthy();
     const again = await form();
     expect(again.account.value).toBe(MOVIMENTO);
+    // The refused file stays in the list; the client removes it and picks another.
+    fireEvent.click(screen.getByRole("button", { name: "Remover arquivo extrato.pdf" }));
     fireEvent.change(again.input, { target: { files: [file("extrato.ofx")] } });
-    fireEvent.click(again.send);
-    expect(await screen.findByText(RECEIVED)).toBeTruthy();
+    fireEvent.click(await sendButton());
+    expect(await screen.findByRole("heading", { name: "Extrato recebido" })).toBeTruthy();
     expect(screen.queryByText(PDF)).toBeNull();
     expectNoForm();
-    fireEvent.click(screen.getByRole("button", { name: "Enviar outro extrato" }));
+    fireEvent.click(screen.getByRole("button", { name: "Concluir" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Enviar outro extrato" }));
     const clean = await form();
-    expect(clean.account.value).toBe("");
-    expect(screen.queryByText(RECEIVED)).toBeNull();
+    expect(clean.account.value).toBe(MOVIMENTO);
+    expect(screen.queryByRole("heading", { name: "Extrato recebido" })).toBeNull();
   });
 
   test("c3 409 shows the server message and the form again", async () => {
@@ -203,29 +214,25 @@ describe("c3 sending shows the server message and allows trying again with the s
     const api = publicApi(() => new Promise<Response>((resolve) => (finish = resolve)));
     open(api.fetch);
     await sendFile(MOVIMENTO, "extrato.ofx");
-    const send = screen.getByRole("button", { name: "Enviar extrato" }) as HTMLButtonElement;
-    await waitFor(() => expect(send.disabled).toBe(true));
-    fireEvent.click(send);
+    // While sending, the page shows the checking screen: there is no send button to click twice.
+    expect(await screen.findByRole("heading", { name: "Conferindo o seu extrato…" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Enviar \d+ arquivo/ })).toBeNull();
     expect(api.calls.filter((call) => call.method === "POST")).toHaveLength(1);
     finish(Response.json({ result: "recebido", message: RECEIVED, transaction_count: 30 }, { status: 201 }));
-    expect(await screen.findByText(RECEIVED)).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Extrato recebido" })).toBeTruthy();
   });
 });
 
 describe("c4 account and file are required, and each server refusal shows as it came", () => {
-  test("c4 requires the account and then the file, linked to each field, without calling the API", async () => {
+  test("c4 requires the account, linked to its field, without calling the API", async () => {
     const api = publicApi(async () => problem(500, "unused"));
     open(api.fetch);
-    const { account, input, send } = await form();
-    fireEvent.click(send);
+    const { account, input } = await form();
+    fireEvent.change(input, { target: { files: [file("extrato.ofx")] } });
+    fireEvent.click(await sendButton());
     const noAccount = await screen.findByText("Escolha a conta bancária.");
     expect(account.getAttribute("aria-invalid")).toBe("true");
     expect(account.getAttribute("aria-describedby")).toBe(noAccount.id);
-    fireEvent.change(account, { target: { value: MOVIMENTO } });
-    fireEvent.click(send);
-    const noFile = await screen.findByText("Escolha o arquivo OFX do extrato.");
-    expect(input.getAttribute("aria-invalid")).toBe("true");
-    expect(input.getAttribute("aria-describedby")).toBe(noFile.id);
     expect(api.calls.filter((call) => call.method === "POST")).toHaveLength(0);
   });
 
@@ -273,12 +280,13 @@ describe("c5 client page uses no session and calls only the link routes", () => 
     ];
     const api = publicApi(async () => (answers.shift() as () => Response)());
     open(api.fetch);
-    await screen.findByText("Este link vale até 10/12/2026");
+    await screen.findByRole("heading", { name: "Envie o extrato de outubro" });
     await sendFile(MOVIMENTO, "extrato.pdf");
     await screen.findByText(PDF);
+    fireEvent.click(screen.getByRole("button", { name: "Remover arquivo extrato.pdf" }));
     fireEvent.change((await form()).input, { target: { files: [file("extrato.ofx")] } });
-    fireEvent.click((await form()).send);
-    await screen.findByText(RECEIVED);
+    fireEvent.click(await sendButton());
+    await screen.findByRole("heading", { name: "Extrato recebido" });
 
     expect(api.calls.length).toBeGreaterThanOrEqual(4);
     for (const call of api.calls) {
