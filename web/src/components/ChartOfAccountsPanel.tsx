@@ -34,8 +34,12 @@ export function ChartOfAccountsPanel({ apiClient, clientId }: ChartOfAccountsPan
         </button>
       </div>
       {open && (
-        <div className="chart-body" id={bodyId}>
-          <ChartOfAccountsBody apiClient={apiClient} clientId={clientId} busy={busy} onBusyChange={setBusy} />
+        <div className="reveal">
+          <div className="reveal-inner">
+            <div className="chart-body" id={bodyId}>
+              <ChartOfAccountsBody apiClient={apiClient} clientId={clientId} busy={busy} onBusyChange={setBusy} />
+            </div>
+          </div>
         </div>
       )}
     </section>

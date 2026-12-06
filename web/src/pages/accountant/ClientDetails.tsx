@@ -202,32 +202,36 @@ export function ClientDetails({ apiClient, clientId, now }: ClientDetailsProps) 
         </Banner>
       )}
       <div className="client-grid">
-        <BankAccountsSection
-          apiClient={apiClient}
-          clientId={clientId}
-          accounts={accounts}
-          feedback={feedback}
-          onChanged={reloadAccounts}
-        />
-        <LinkSection
-          period={period}
-          link={link}
-          address={address}
-          busy={busy}
-          onPeriodChange={setPeriod}
-          onGenerate={generateLink}
-          onCopy={copyLink}
-          onInvalidate={invalidateLink}
-        />
+        <div className="client-col">
+          <BankAccountsSection
+            apiClient={apiClient}
+            clientId={clientId}
+            accounts={accounts}
+            feedback={feedback}
+            onChanged={reloadAccounts}
+          />
+          <RuleAccountsSection />
+          <PartnersSection
+            apiClient={apiClient}
+            clientId={clientId}
+            partners={client?.partners ?? null}
+            feedback={feedback}
+            onChanged={reloadClient}
+          />
+        </div>
+        <div className="client-col">
+          <LinkSection
+            period={period}
+            link={link}
+            address={address}
+            busy={busy}
+            onPeriodChange={setPeriod}
+            onGenerate={generateLink}
+            onCopy={copyLink}
+            onInvalidate={invalidateLink}
+          />
+        </div>
       </div>
-      <RuleAccountsSection />
-      <PartnersSection
-        apiClient={apiClient}
-        clientId={clientId}
-        partners={client?.partners ?? null}
-        feedback={feedback}
-        onChanged={reloadClient}
-      />
       {client?.id === clientId && <ChartOfAccountsPanel key={clientId} apiClient={apiClient} clientId={clientId} />}
     </AppShell>
   );

@@ -124,13 +124,15 @@ describe("CAD-10 partners", () => {
     const { requests } = openClient({ partners: [PARTNER_A], accounts: [] });
     expect(await screen.findByText(PARTNER_A.name)).toBeTruthy();
 
-    fireEvent.change(screen.getByLabelText("Nome do sócio"), { target: { value: PARTNER_B.name } });
+    expect(screen.queryByLabelText("Nome do sócio")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Adicionar sócio" }));
+    fireEvent.change(screen.getByLabelText("Nome do sócio"), { target: { value: PARTNER_B.name } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar sócio" }));
 
     expect(await screen.findByText(PARTNER_B.name)).toBeTruthy();
     expect(await screen.findByText("Sócio adicionado.")).toBeTruthy();
     expect(requests).toContainEqual({ method: "POST", path: `${BASE}/partners`, body: { name: PARTNER_B.name } });
-    expect((screen.getByLabelText("Nome do sócio") as HTMLInputElement).value).toBe("");
+    expect(screen.queryByLabelText("Nome do sócio")).toBeNull();
   });
 
   test("c1 empty list shows the empty state with the next step", async () => {
@@ -145,6 +147,7 @@ describe("CAD-10 partners", () => {
     await screen.findByText(PARTNER_A.name);
 
     fireEvent.click(screen.getByRole("button", { name: "Adicionar sócio" }));
+    fireEvent.click(screen.getByRole("button", { name: "Salvar sócio" }));
 
     expect((await screen.findByRole("alert")).textContent).toContain(EMPTY_PARTNER_MESSAGE);
     expect(requests).toContainEqual({ method: "POST", path: `${BASE}/partners`, body: { name: "" } });
@@ -155,8 +158,10 @@ describe("CAD-10 partners", () => {
     handlers.post = (path) => (path.endsWith("/partners") ? problem(403, NOT_ASSIGNED_MESSAGE) : undefined);
     await screen.findByText(PARTNER_A.name);
 
-    fireEvent.change(screen.getByLabelText("Nome do sócio"), { target: { value: PARTNER_B.name } });
+    expect(screen.queryByLabelText("Nome do sócio")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Adicionar sócio" }));
+    fireEvent.change(screen.getByLabelText("Nome do sócio"), { target: { value: PARTNER_B.name } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar sócio" }));
 
     expect((await screen.findByRole("alert")).textContent).toContain(NOT_ASSIGNED_MESSAGE);
     expect(screen.queryByText(PARTNER_B.name)).toBeNull();
@@ -168,14 +173,17 @@ describe("CAD-10 bank accounts", () => {
     const { requests } = openClient({ partners: [], accounts: [] });
     await screen.findByText("Nenhum sócio cadastrado");
 
-    const form = formOf("Adicionar conta");
+    expect(screen.queryByLabelText("Código do banco")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar conta bancária" }));
+    const form = formOf("Salvar conta");
     fireEvent.change(within(form).getByLabelText("Código do banco"), { target: { value: "077" } });
     fireEvent.change(within(form).getByLabelText("Apelido da conta"), { target: { value: "CONTA TESTE" } });
     fireEvent.change(within(form).getByLabelText("Primeiro mês de uso"), { target: { value: "2026-10" } });
     fireEvent.change(within(form).getByLabelText("Último mês de uso"), { target: { value: "2026-12" } });
-    fireEvent.click(within(form).getByRole("button", { name: "Adicionar conta" }));
+    fireEvent.click(within(form).getByRole("button", { name: "Salvar conta" }));
 
     expect(await screen.findByText("Conta adicionada.")).toBeTruthy();
+    expect(screen.queryByLabelText("Código do banco")).toBeNull();
     expect(screen.getByText("CONTA TESTE · 077 Banco Inter S.A.")).toBeTruthy();
     expect(requests).toContainEqual({
       method: "POST",
@@ -232,14 +240,15 @@ describe("CAD-10 bank accounts", () => {
     await screen.findByText("CONTA ANTIGA · 001 Banco do Brasil S.A.");
 
     handlers.post = (path) => (path.endsWith("/bank-accounts") ? problem(409, DUPLICATE_MESSAGE) : undefined);
-    const form = formOf("Adicionar conta");
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar conta bancária" }));
+    const form = formOf("Salvar conta");
     fireEvent.change(within(form).getByLabelText("Código do banco"), { target: { value: "001" } });
     fireEvent.change(within(form).getByLabelText("Apelido da conta"), { target: { value: "CONTA ANTIGA" } });
-    fireEvent.click(within(form).getByRole("button", { name: "Adicionar conta" }));
+    fireEvent.click(within(form).getByRole("button", { name: "Salvar conta" }));
     expect((await screen.findByRole("alert")).textContent).toContain(DUPLICATE_MESSAGE);
 
     handlers.post = (path) => (path.endsWith("/bank-accounts") ? problem(403, NOT_ASSIGNED_MESSAGE) : undefined);
-    fireEvent.click(within(formOf("Adicionar conta")).getByRole("button", { name: "Adicionar conta" }));
+    fireEvent.click(within(formOf("Salvar conta")).getByRole("button", { name: "Salvar conta" }));
     await waitFor(() => expect(screen.getByRole("alert").textContent).toContain(NOT_ASSIGNED_MESSAGE));
   });
 });

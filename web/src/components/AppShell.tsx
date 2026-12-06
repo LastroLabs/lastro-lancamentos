@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { SessionIdentity } from "../api/session";
 import { copy } from "../copy";
 import { Brand } from "./Brand";
+import { Icon } from "./Icon";
 import { ThemeToggle } from "./ThemeToggle";
 
 export interface AppShellProps {
@@ -23,12 +24,22 @@ export function AppShell({ children, onSignOut, signingOut = false, identity, na
           {nav}
           <div className="topbar-actions">
             {identity && (
-              <div className="who">
-                <b>{identity.name}</b>
-                {` · ${identity.role === "manager" ? copy.general.roleManager : copy.general.roleAccountant}`}
-                <br />
-                <span>{identity.firm_name}</span>
-              </div>
+              <>
+                <div className="who">
+                  <b>{identity.name}</b>
+                  {` · ${identity.role === "manager" ? copy.general.roleManager : copy.general.roleAccountant}`}
+                  <br />
+                  <span>{identity.firm_name}</span>
+                </div>
+                <span
+                  className="avatar"
+                  role="img"
+                  aria-label={`${identity.name}, ${identity.role === "manager" ? copy.general.roleManager : copy.general.roleAccountant}, ${identity.firm_name}`}
+                  title={`${identity.name} · ${identity.firm_name}`}
+                >
+                  {(identity.name ?? "").trim().charAt(0).toUpperCase()}
+                </span>
+              </>
             )}
             <ThemeToggle />
             {onSignOut && (
@@ -38,7 +49,8 @@ export function AppShell({ children, onSignOut, signingOut = false, identity, na
                 onClick={onSignOut}
                 disabled={signingOut}
               >
-                {copy.general.signOut}
+                <Icon name="logout" size={16} />
+                <span className="signout-label">{copy.general.signOut}</span>
               </button>
             )}
           </div>
