@@ -12,7 +12,7 @@ import json
 import uuid
 import xml.etree.ElementTree as ET
 import zipfile
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from uuid import UUID
@@ -597,7 +597,7 @@ def test_exp01_c4_faltas(demo_world, synthetic_fixtures_dir):
     # 6. Transaction classified into the bank's own ledger account (debit == credit).
     _set_transitory(demo_world, "9999")
     client_id = demo_world.client_id(CLIENT)
-    with demo_world.client_as("contador_a", _app_at(demo_world)) as member:
+    with demo_world.client_as("contador_a", _app_at(demo_world, NOW + timedelta(minutes=1))) as member:
         board = member.get(f"/api/v1/clients/{client_id}/review?period={PERIOD}").json()
         fee_item = next(
             item
@@ -654,7 +654,7 @@ def test_exp01_c5_totais_hash(demo_world, synthetic_fixtures_dir):
 
     # Immutability (I-10): changing a review afterwards does not alter the saved snapshot.
     client_id = demo_world.client_id(CLIENT)
-    with demo_world.client_as("contador_a", _app_at(demo_world)) as member:
+    with demo_world.client_as("contador_a", _app_at(demo_world, NOW + timedelta(minutes=1))) as member:
         board = member.get(f"/api/v1/clients/{client_id}/review?period={PERIOD}").json()
         first_ready = board["groups"]["ready"]["items"][0]
         assert (

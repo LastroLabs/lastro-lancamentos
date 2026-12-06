@@ -64,3 +64,26 @@ class ExportReadiness:
     to_review: int
     missing: tuple[str, ...]
     bank_accounts: tuple[BankAccountLedger, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class ExportFile:
+    """Immutable exported file bytes and metadata for download (EXP-01, I-10)."""
+
+    filename: str
+    content: bytes
+    sha256: str
+
+
+class ExportNotReadyError(Exception):
+    """The month has blocking readiness issues and cannot be exported (409)."""
+
+    def __init__(self, missing: tuple[str, ...]) -> None:
+        message = " ".join(missing)
+        super().__init__(message)
+        self.missing = missing
+        self.message = message
+
+
+class ExportNotFoundError(Exception):
+    """Malformed, missing or cross-client export id: same 404 body as missing client (P-01)."""

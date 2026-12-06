@@ -145,14 +145,13 @@ Regras que a estrutura precisa garantir. As de negócio e de dados (centavos, sa
 | review → questions (onda final) | somente leitura |
 | questions → classification (onda final) | pelo `service` |
 | questions → registry (onda final) | pelo `service` |
-| questions, export → uploads (`NUC-06`) | `statement_period` e `month_period` (`lastro.uploads.service`): o `competencia_id` de um extrato ou de um mês. `count_open` já usa; `create_questions` (PER-01) e `generate_export` (EXP-01) vão usar |
-| export → uploads (onda final) | pelo `service` |
+| questions, export → uploads (`NUC-06`, `EXP-01`) | `statement_period`, `month_period` e `list_transactions` (`lastro.uploads.service`): o `competencia_id` e as movimentações na ordem do extrato para `create_questions` (PER-01), `check_readiness` e `generate_export` (EXP-01) |
 | api → questions (`NUC-06`; rotas na PER-01 e REV-02) | contratos e leituras de `lastro.questions` (`answers_for`, `count_open`, `open_questions_for`); `statement_flow` chama `create_questions` e `reapply_answers` depois de classificar, com `reviewed_ids` por parâmetro. Detalhes em `docs/modulos/questions.md` |
 | api → classification (onda final) | classificação do extrato |
-| api → export (onda final) | rotas de exportação |
-| export → review (onda final) | via `get_board` |
-| export → registry (onda final) | plano de contas e contas do cliente |
-| export → access (`NUC-06`) | `member_names(db, firm_id, member_ids)` (`lastro.access.service`), para o `generated_by_name` de `export.service.last_export`. Detalhes em `docs/modulos/export.md` |
+| export → api (`EXP-01`) | `ExportSummary`, `ExportReadiness`, `BankAccountLedger`, `ExportFile`, `ExportNotReadyError`, `ExportNotFoundError` (`lastro.export.contracts`); `check_readiness`, `generate_export`, `list_exports`, `last_export`, `export_file` (`lastro.export.service`). Rotas em `api/export_routes.py`. Detalhes em `docs/modulos/export.md` |
+| review → export (`EXP-01`) | `get_board` (`lastro.review.service`) para conta efetiva e estado de revisão (`ReviewState`) na prontidão e geração da planilha |
+| registry → export, api (`EXP-01`) | `set_bank_ledger_account`, `bank_account_ledger_codes`, `classification_context` e `lock_client` (`lastro.registry.service`). Detalhes em `docs/modulos/registry.md` |
+| export → access (`NUC-06`, `EXP-01`) | `member_names(db, firm_id, member_ids)` (`lastro.access.service`), para o `generated_by_name` em `export.service`. Detalhes em `docs/modulos/export.md` |
 
 **Onda final (05/12/2026, `DECISIONS.md`, seção 17):** as setas marcadas "(onda final)" são planejadas; os contratos estão no plano v1.4, seção 6 (`lastro_onda_final/plano/`), e entram com as fichas. `questions` **nunca** importa `review` (R17).
 

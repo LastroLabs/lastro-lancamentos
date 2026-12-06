@@ -359,3 +359,10 @@ Pelo terminal: `python -m lastro.registry.rule_accounts --escritorio-id <id> --c
 --socio saida --conta 4104`. `--socio` e `--tipo` são exclusivos (os dois juntos → código 2
 do `argparse`); `--conta` é sempre obrigatório. É o caminho do `hx demo setup` e o plano B se
 a CAD-09 não entrar.
+
+## Conta contábil das contas bancárias (EXP-01, versão 0)
+
+Cada conta bancária do cliente pode apontar para uma conta analítica do plano atual (`conta_bancaria.conta_contabil_id`, remapeada ou anulada pela carga da CAD-05). A configuração pertence ao cliente e sobrevive à reatribuição (RF-EXP-04).
+
+- `set_bank_ledger_account(db, firm_id, client_id, bank_account_id, account_code, member_id=None) -> LedgerAccountSummary`: para chamador que já autorizou o cliente (P-09). Trava o cliente (`lock_client`), valida existência do cliente e da conta bancária (`ClientNotFoundError` se ausente, malformada ou de outro cliente), valida a conta analítica no plano atual via `_current_analytic_account` (`InvalidRuleAccountError` para sem plano, ausente ou grupo), grava com `update_bank_account_ledger`, faz `commit` no sucesso e `rollback` no erro.
+- `bank_account_ledger_codes(db, firm_id, client_id) -> dict[str, str]`: leitura sem escrita que devolve `{bank_account_id: classification}` apenas para contas bancárias ligadas a uma conta analítica do plano atual (id malformado → `{}`). Consumida por `export.service`.
