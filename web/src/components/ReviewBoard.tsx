@@ -127,7 +127,7 @@ export function ReviewBoard({
                 </li>
               )}
               {items.map((item) => (
-                <li className="review-row" key={item.transactionId}>
+                <li className="review-row" data-state={item.state} key={item.transactionId}>
                   <span className="review-check">
                     {section.key === "ready" && (
                       <input
@@ -161,7 +161,7 @@ export function ReviewBoard({
                   <div className="review-actions">
                     {onAcceptOne && (
                       <button
-                        className="button button-small"
+                        className="button button-small button-primary"
                         type="button"
                         disabled={busy}
                         onClick={() => onAcceptOne(item.transactionId)}
