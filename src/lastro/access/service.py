@@ -858,3 +858,25 @@ def _to_member(row: repository.MembershipRow) -> SignedInMember:
         role=_ROLES[row.role],
         firm_name=row.firm_name,
     )
+
+
+async def member_names(
+    db: AsyncSession, firm_id: str, member_ids: Sequence[str]
+) -> dict[str, str]:
+    """Name of each member of the firm, for an authorized caller (NUC-06, `export.last_export`).
+
+    Members that left the firm keep their name (an old export still says who made it). A
+    malformed id, or a member of another firm, is absent from the answer. Nothing is written.
+    """
+    try:
+        firm = UUID(firm_id)
+    except TypeError, ValueError, AttributeError:
+        return {}
+    wanted = set()
+    for member_id in member_ids:
+        try:
+            wanted.add(UUID(member_id))
+        except TypeError, ValueError, AttributeError:
+            continue
+    names = await repository.find_member_names(db, firm, wanted)
+    return {str(member_id): name for member_id, name in names.items()}

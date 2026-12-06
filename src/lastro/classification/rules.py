@@ -9,6 +9,36 @@ _DAS_CONTEXT = frozenset({"PAGTO", "PAGAMENTO", "PGTO", "DEB", "SIMPLES", "MEI"}
 _INVESTMENT_KEYWORDS = frozenset({"APLICACAO", "RESGATE"})
 _BANK_FEE_KEYWORDS = frozenset({"TARIFA", "TAR"})
 
+# Transfers to a counterparty: what follows the prefix is the counterparty's name (plan 9.13,
+# plus the types of `leitores_pdf.md` §6.3; plan NUC-06, section 5). Already in the form of
+# `normalize_pattern`, the longer first, so `PIX ENVIADO DEVOLVIDO` is not read as `PIX ENVIADO`.
+TRANSFER_PREFIXES: tuple[str, ...] = tuple(
+    sorted(
+        (
+            "PIX RECEBIDO",
+            "PIX RECEBIDA",
+            "PIX ENVIADO",
+            "PIX ENVIADO DEVOLVIDO",
+            "PIX TRANSF",
+            "TED RECEBIDA",
+            "TED ENVIADA",
+            "DOC RECEBIDO",
+            "DOC ENVIADO",
+            "TRANSFERENCIA RECEBIDA",
+            "TRANSFERENCIA ENVIADA",
+            "TRANSF RECEBIDA",
+            "TRANSF ENVIADA",
+            "COMPRA NO DEBITO",
+            "PAGAMENTO DE BOLETO OUTROS BANCOS",
+            "PAGAMENTO DE BOLETO",
+            "TRANSFERENCIA ENTRE CONTAS",
+            "TRANSF VALOR P CONTA DIF TITULAR",
+        ),
+        key=len,
+        reverse=True,
+    )
+)
+
 
 def normalize_pattern(description: str) -> str:
     """Return the normalized pattern used by the keyword and history layers."""

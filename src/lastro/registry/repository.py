@@ -12,6 +12,7 @@ from uuid import UUID, uuid7
 from sqlalchemy import func, insert, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from lastro.registry.contracts import ChartAccountEntry, RuleKind
 from lastro.registry.models import (
@@ -635,6 +636,66 @@ async def upsert_rule_account(
             },
         )
     )
+
+
+async def find_partner_account_codes(
+    db: AsyncSession, firm_id: UUID, client_id: UUID
+) -> tuple[str | None, str | None]:
+    """Read `(inflow, outflow)` partner account codes that belong to the current chart (NUC-06).
+
+    Same rule as `find_transitory_account`: an id that is not in the current chart reads as
+    `None`. A missing client reads `(None, None)`.
+    """
+    inflow, outflow = aliased(LedgerAccount), aliased(LedgerAccount)
+
+    def _configured(account, column):
+        return (
+            (account.escritorio_id == Client.escritorio_id)
+            & (account.cliente_id == Client.id)
+            & (account.plano_id == Client.plano_atual_id)
+            & (account.id == column)
+            & (account.tipo == "A")
+        )
+
+    row = (
+        await db.execute(
+            select(inflow.codigo, outflow.codigo)
+            .select_from(Client)
+            .outerjoin(inflow, _configured(inflow, Client.conta_entrada_socio_id))
+            .outerjoin(outflow, _configured(outflow, Client.conta_saida_socio_id))
+            .where(Client.escritorio_id == firm_id, Client.id == client_id)
+        )
+    ).one_or_none()
+    return (None, None) if row is None else (row[0], row[1])
+
+
+async def set_partner_account_id(
+    db: AsyncSession,
+    firm_id: UUID,
+    client_id: UUID,
+    direction: str,
+    account_id: UUID,
+) -> None:
+    """Change one partner account pointer (`entrada` or `saida`) of a locked client."""
+    column = "conta_entrada_socio_id" if direction == "entrada" else "conta_saida_socio_id"
+    await db.execute(
+        update(Client)
+        .where(Client.escritorio_id == firm_id, Client.id == client_id)
+        .values({column: account_id})
+    )
+
+
+async def list_configured_rule_codes(
+    db: AsyncSession, firm_id: UUID, client_id: UUID
+) -> dict[RuleKind, str]:
+    """Read every saved rule-account code, even one that left the current chart (NUC-06)."""
+    rows = await db.execute(
+        select(RuleAccount.tipo, RuleAccount.conta_codigo).where(
+            RuleAccount.escritorio_id == firm_id,
+            RuleAccount.cliente_id == client_id,
+        )
+    )
+    return {RuleKind(kind): code for kind, code in rows}
 
 
 async def update_client_name(

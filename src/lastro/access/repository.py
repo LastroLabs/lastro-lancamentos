@@ -713,3 +713,17 @@ async def find_period_month(
             )
         )
     ).scalar_one_or_none()
+
+
+async def find_member_names(
+    db: AsyncSession, firm_id: UUID, member_ids: set[UUID]
+) -> dict[UUID, str]:
+    """Names of the firm's members with these ids, active or not (NUC-06). Reads the name only."""
+    if not member_ids:
+        return {}
+    rows = await db.execute(
+        select(Member.id, User.nome)
+        .join(User, User.id == Member.usuario_id)
+        .where(Member.escritorio_id == firm_id, Member.id.in_(member_ids))
+    )
+    return {member_id: name for member_id, name in rows}

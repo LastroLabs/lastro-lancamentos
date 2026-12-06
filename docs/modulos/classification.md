@@ -27,3 +27,41 @@ troca a regra ativa do cliente. A revisão controla o commit do aprendizado.
 `models.py` carrega `uploads.models`, porque `sugestao` aponta para `movimentacao`. Sem
 isso, usar o módulo sozinho falha com `NoReferencedTableError` (amplia a exceção F4 do
 `DECISIONS.md`). O travamento do cliente vem de `registry.service.lock_client`.
+
+## Camadas (NUC-06, versão 0)
+
+A classificação é uma fila de camadas, em `classification/layers/`, chamada nesta ordem
+(plano da onda final, seção 4.2):
+
+| Ordem | Camada | Arquivo | Ficha que preenche | Origem e confiança |
+|---|---|---|---|---|
+| 1 | Palavra-chave | `keyword.py` | CLA-01 (+ maquininha, CLA-04) | `regra`, alta |
+| 2 | Sócio | `partner.py` | CLA-04 | `regra`, alta |
+| 3 | Transferência própria | `own_transfer.py` | CLA-04 | `regra`, alta |
+| 4 | Histórico | `history.py` | CLA-01 | `historico`, alta |
+| 5 | Parecidas | `similar.py` | CLA-02 | `parecidas`, média |
+| 6 | Regra por tipo de operação | `operation.py` | CLA-04 | `regra`, média |
+| 7 | IA | `ai.py` | CLA-01 (+ transitória, CLA-03) | `ia`, média |
+| — | Sobrou | orquestração em `service.py` | — | `nenhuma`, baixa |
+
+As camadas 2, 3, 5 e 6 ainda não resolvem nada (devolvem `{}`). Cada camada expõe
+`async def suggest(context, pending) -> dict[int, Suggestion]` e só recebe as linhas que
+as anteriores não resolveram. `keyword.missing_rule_kind` marca a linha cujo tipo de regra
+não tem conta analítica; a marca segue nas sugestões das camadas seguintes e no `nenhuma`.
+
+`layers/base.py` (interno ao módulo): `PendingLine(index, transaction_id, description,
+amount_cents, missing_rule_kind)`, imutável, descrição fora do `repr`; `LayerContext` com
+`db`, `firm_id`, `client_id`, `candidates` (analíticas), `rule_accounts`, `partners`,
+`partner_accounts`, `transitory_code`, `client_name`, `llm_client`, `level` e os campos
+mutáveis `sent_to_ai` e `ai_failed`, que a camada de IA preenche.
+
+`classify_transactions` mantém a assinatura da CLA-01 e ganha três opcionais neutros:
+`partner_accounts=None`, `transitory_code=None`, `client_name=""`. A orquestração grava as
+sugestões e faz `commit`, como antes. A camada `ai.py` usa o logger
+`lastro.classification.service`.
+
+`SuggestionSource` ganhou `CLIENT = "cliente"` (resposta do cliente, PER-01 e CAD-09).
+`service.py` publica `TRANSFER_PREFIXES` (18 prefixos de transferência a contraparte, já na
+forma de `normalize_pattern`, do mais longo ao mais curto) e reexporta `normalize_pattern`,
+para a CLA-02 e o agrupamento das perguntas. A regra de imports (só `service.py` e
+`contracts.py` de outro módulo) vale também dentro de `layers/`.
