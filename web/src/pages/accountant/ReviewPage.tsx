@@ -217,12 +217,12 @@ export function ReviewPage({ apiClient, clientId, period }: ReviewPageProps) {
           </Link>
           <h1>{copy.accountant.reviewBoard}</h1>
           {board && <p className="page-lede">{board.period}</p>}
-          {board && (
-            <Link className="button" to="/contador/clientes/$clientId/exportacao/$period" params={{ clientId, period }}>
-              {copy.export.goToExport}
-            </Link>
-          )}
         </div>
+        {board && (
+          <Link className="button" to="/contador/clientes/$clientId/exportacao/$period" params={{ clientId, period }}>
+            {copy.export.goToExport}
+          </Link>
+        )}
       </div>
       {error && <Banner role="alert">{error}</Banner>}
       {notice && (
