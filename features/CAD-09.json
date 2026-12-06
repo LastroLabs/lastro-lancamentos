@@ -16,7 +16,9 @@
   "responsavel": "guin409",
   "depende_de": [
     "NUC-06",
-    "NUC-07"
+    "NUC-07",
+    "PER-01",
+    "REV-02"
   ],
   "bloqueada_por": null,
   "tipo_verificacao": "comando",

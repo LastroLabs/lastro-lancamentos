@@ -12,7 +12,8 @@
   "responsavel": "marrathomaz",
   "depende_de": [
     "NUC-06",
-    "NUC-07"
+    "NUC-07",
+    "EXP-01"
   ],
   "bloqueada_por": null,
   "tipo_verificacao": "comando",
