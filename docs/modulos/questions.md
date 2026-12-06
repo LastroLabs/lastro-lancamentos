@@ -36,7 +36,7 @@ algo? Issue `contrato:` antes, avisando PER-01, REV-02, CAD-09, ENV-06 e EXP-01.
 | `list_public_questions(db, scope, reviewed_ids) -> QuestionsView` | real | PER-01 |
 | `answer_question(db, scope, question_id, kind, now, reviewed_ids) -> int` | real | PER-01 |
 | `reapply_answers(db, firm_id, client_id, statement_id, now, reviewed_ids) -> int` | em `reapply.py`, devolve `0` | CAD-09 |
-| `cancel_question(db, firm_id, client_id, question_id, member_id, now)` | em `cancel.py`, levanta `NotImplementedError` (a rota responde 501) | REV-02 |
+| `cancel_question(db, firm_id, client_id, question_id, member_id, now)` | real em `cancel.py`; 404 para id fora do cliente, 409 para pergunta encerrada | REV-02 |
 | `open_questions_for(db, firm_id, client_id, transaction_ids) -> dict[str, str]` | real | NUC-06 |
 | `answers_for(db, firm_id, client_id, transaction_ids) -> dict[str, ClientAnswer]` | real | NUC-06 |
 | `count_open(db, firm_id, client_id, month) -> int` | real | NUC-06 |
@@ -48,8 +48,8 @@ algo? Issue `contrato:` antes, avisando PER-01, REV-02, CAD-09, ENV-06 e EXP-01.
   `uploads.service.month_period` (mês sem extrato → `0`).
 - As leituras são para quem já autorizou o cliente: id malformado fica de fora (firma ou
   cliente malformado → resposta vazia) e nada é gravado.
-- `cancel.py` e `reapply.py` ficam fora do `service.py` para a REV-02 e a CAD-09 não
-  editarem o arquivo da PER-01 (R11); o `service.py` os reexporta.
+- `cancel.py` e `reapply.py` ficam fora do `service.py` para separar os donos de cada entrega;
+  o `service.py` os reexporta.
 
 ## Criação das perguntas (`create_questions`, PER-01)
 
@@ -91,6 +91,18 @@ classificação a linha com sugestão `cliente` nem a de pergunta respondida, me
   `classification.set_client_suggestion`. Senão, ou com "Não sei", ficam pendentes e
   `answers_for` mostra a resposta. Resposta e sugestões entram no mesmo `commit`; devolve
   quantas linhas viraram `cliente`. A resposta não ensina o histórico (D-N).
+
+## Cancelamento pelo contador (REV-02)
+
+`POST /clients/{client_id}/questions/{question_id}/cancel` autoriza o cliente pela P-09 antes
+da operação. O serviço bloqueia o cliente, só muda uma pergunta `aberta` para `cancelada`, grava
+`cancelada_por` e `cancelada_em` e marca as linhas como não vivas no mesmo commit. Repetir a
+operação devolve 409; pergunta inexistente ou de outro cliente devolve 404. O quadro deixa de
+mostrar `open_question_id` nas linhas canceladas, que continuam para a revisão do contador.
+
+As operações que alteram pergunta usam a ordem de bloqueio cliente → pergunta. A PER-01 ainda
+precisa incorporar a mesma ordem em `answer_question` (revisão complementar do PR #186); a
+branch da REV-02 inclui esse ajuste para evitar espera circular com cancelamento e classificação.
 
 ## Dependências
 

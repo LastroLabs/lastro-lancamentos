@@ -149,9 +149,7 @@ export function ReviewBoard({
                     <div className="review-description">{item.description}</div>
                     <div className="review-meta">{item.bankAccountNickname}</div>
                     <ClientAnswerNote answer={item.clientAnswer} />
-                    {item.openQuestionId && (
-                      <div className="review-meta">{copy.accountant.questionSentToClient}</div>
-                    )}
+                    {item.openQuestionId && <div className="review-meta">{copy.accountant.questionSentToClient}</div>}
                   </div>
                   <span className={`money ${item.amountCents < 0 ? "neg" : "pos"}`}>
                     {formatMoney(item.amountCents)}
@@ -173,7 +171,9 @@ export function ReviewBoard({
                         className="button button-small button-ghost"
                         type="button"
                         disabled={busy}
-                        onClick={() => onCancelQuestion(item.openQuestionId!)}
+                        onClick={() => {
+                          if (item.openQuestionId) onCancelQuestion?.(item.openQuestionId);
+                        }}
                       >
                         {copy.accountant.cancelQuestion}
                       </button>

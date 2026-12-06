@@ -240,6 +240,8 @@ async def answer_question(
         wanted = UUID(question_id)
     except TypeError, ValueError, AttributeError:
         raise QuestionNotFoundError from None
+    # Keep the same lock order as creation and cancellation: client before question row.
+    await registry.lock_client(db, firm_id, client_id)
     question = await repository.find_question(db, firm, client, wanted)
     if question is None or str(question.period_id) != str(scope.period_id):
         raise QuestionNotFoundError

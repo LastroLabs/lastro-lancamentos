@@ -85,6 +85,16 @@ de celular) e mantém `ClientQuestions` montada abaixo do conteúdo quando o lin
    com `bank_account_id` e `file`).
 4. Mostra a confirmação do servidor seguida dos `warnings` devolvidos (na ordem) e oferece enviar outro extrato.
 
+Na seção de perguntas (REV-02), `ClientQuestions` consulta `GET /publico/{code}/questions` após
+o link abrir. `classificando` repete a consulta após 3 segundos, sem recarregar a página; o
+temporizador é cancelado quando o componente desmonta. Em `pronto`, mostra cada linha com data,
+descrição e valor e as cinco opções do sinal. O toque chama `POST …/answer` com `{kind}` uma vez;
+depois do sucesso, consulta as perguntas restantes e mostra “Respondido. Obrigado!”. 409 mostra
+o `detail` da API; lista vazia mostra “Nenhuma pergunta por enquanto. Obrigado!”.
+
+Na revisão do contador, o item exibe a resposta do cliente e os selos “Parecida” e “Cliente”.
+Linha com `open_question_id` oferece “Cancelar pergunta”; o 204 recarrega o quadro.
+
 Um 404 em qualquer passo mostra a mensagem de link inválido do servidor e esconde o formulário.
 Outras recusas no envio mostram a mensagem como veio e mantêm a conta escolhida.
 
