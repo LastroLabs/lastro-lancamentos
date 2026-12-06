@@ -14,7 +14,7 @@ accounts (`fixtures/planos/EMP-1.txt`) and invented descriptions.
 import asyncio
 from fractions import Fraction
 
-from nuc06_support import DECEMBER, NOW, client_session, seed_statement
+from nuc06_support import DECEMBER, NOVEMBER, NOW, client_session, seed_statement
 
 from lastro.ai.contracts import NameProtectionLevel
 from lastro.classification.contracts import TransactionToClassify
@@ -60,9 +60,9 @@ async def _classify(session, firm_id, client_id, lines, fake):
     ]
 
 
-def _run_case(world, rules, description):
+def _run_case(world, rules, description, month=DECEMBER):
     """One line against the taught rules: returns (suggestion key, fake AI)."""
-    _, _, lines = seed_statement(world, [(description, -1_000)], month=DECEMBER)
+    _, _, lines = seed_statement(world, [(description, -1_000)], month=month)
     fake = FakeAI()
 
     async def run():
@@ -111,7 +111,10 @@ def test_cla02_c2_prefixo_nao_sugere(demo_world):
 
     # Regression kept from the old example of the ficha (below the limit anyway).
     key, fake = _run_case(
-        demo_world, [("PIX RECEBIDO CLIENTE", "1103")], "PIX RECEBIDO CONTRAPARTE"
+        demo_world,
+        [("PIX RECEBIDO CLIENTE", "1103")],
+        "PIX RECEBIDO CONTRAPARTE",
+        month=NOVEMBER,  # December of the client already holds the case above
     )
     _assert_goes_on(key, fake)
 
