@@ -5,4 +5,4 @@
 - [x] T3. Mostrar faltas, configurar a conta contábil de cada banco e recarregar a prontidão.
 - [x] T4. Gerar a exportação, mostrar os totais e baixar o arquivo atual ou do histórico.
 - [x] T5. Tratar 409, erros de acesso e de rede; alinhar copy e microcopy.
-- [ ] T6. Rodar as verificações, atualizar o progresso e preparar o PR da WEB-08.
+- [x] T6. Rodar as verificações, atualizar o progresso e preparar o PR da WEB-08.

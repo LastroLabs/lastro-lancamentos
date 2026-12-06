@@ -17,7 +17,7 @@ Ligar a revisão mensal à exportação do mês. Mostrar faltas, configurar a co
 dos bancos, gerar e baixar a planilha com resumo e histórico.
 
 ## Próxima ação
-Revisar o PR da WEB-08; depois do merge da EXP-01, atualizar a branch pela `developer`
+Revisar o PR #185; depois do merge da EXP-01, atualizar a branch pela `developer`
 e conferir o fluxo com a API real.
 
 ## Bloqueios e perguntas
@@ -31,6 +31,7 @@ e conferir o fluxo com a API real.
 - 06/12 · S1 · Tela ligada às rotas tipadas; navegação pela revisão, faltas,
   conta do banco, geração, resumo, histórico e download.
 - 06/12 · S1 · Copy e microcopy da exportação alinhados.
+- 06/12 · S1 · Branch publicada e PR #185 aberto em rascunho para `developer`.
 
 ## Rodei
 - 06/12 · S1 · `pnpm run test tests/web08_export.test.tsx` antes do código → 4 falhas esperadas.
