@@ -11,7 +11,7 @@
   "prioridade": "must",
   "onda": 4,
   "essencial": false,
-  "estado": "in_progress",
+  "estado": "passing",
   "responsavel": "marrathomaz",
   "depende_de": [
     "NUC-05",
@@ -144,5 +144,60 @@
       "comando": "pytest tests/export/test_export_spreadsheet.py::test_exp01_c10_conta_banco -q"
     }
   ],
-  "evidencia": null
+  "evidencia": {
+    "verificado_em": "2026-12-06T23:58:21Z",
+    "commit": "6024bde0feb1",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/export/test_export_spreadsheet.py::test_exp01_c1_mes_pronto_gera_planilha -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/export/test_export_spreadsheet.py::test_exp01_c2_entrada_inverte -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/export/test_export_spreadsheet.py::test_exp01_c3_codigo_reduzido -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/export/test_export_spreadsheet.py::test_exp01_c4_faltas -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c5",
+        "comando": "pytest tests/export/test_export_spreadsheet.py::test_exp01_c5_totais_hash -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c6",
+        "comando": "pytest tests/export/test_export_spreadsheet.py::test_exp01_c6_valor_sem_float -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c7",
+        "comando": "pytest tests/export/test_export_spreadsheet.py::test_exp01_c7_layout_fora_codigo -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c8",
+        "comando": "pytest tests/export/test_export_spreadsheet.py::test_exp01_c8_baixar -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c9",
+        "comando": "pytest tests/export/test_export_spreadsheet.py::test_exp01_c9_p_09_isolamento -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c10",
+        "comando": "pytest tests/export/test_export_spreadsheet.py::test_exp01_c10_conta_banco -q",
+        "resultado": "ok"
+      }
+    ]
+  }
 }
