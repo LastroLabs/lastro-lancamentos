@@ -69,6 +69,7 @@ def test_env02_envio_pelo_link_recebido(demo_world, synthetic_fixtures_dir):
         "result": "recebido",
         "message": "Recebemos o extrato da Conta movimento de 10/2026: 30 movimentações. Obrigado!",
         "transaction_count": 30,
+        "warnings": [],
     }
     assert counts(world) == (1, 1, 30)
     with psycopg.connect(**world.database.conninfo(SUPERUSER)) as conn:
@@ -191,7 +192,7 @@ def test_env02_recusas_com_status_certo(demo_world, synthetic_fixtures_dir):
     assert wrong_period.status_code == 422
     assert (
         wrong_period.json()["detail"]
-        == "Este extrato tem movimentações de 11/2026, mas o envio é para 10/2026. Exporte o mês certo."
+        == "Este extrato tem movimentações de 11/2026, mas o envio é para 10/2026. Exporte de 01/10/2026 a 31/10/2026."
     )
     assert wrong_account.status_code == 422
     assert (

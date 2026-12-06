@@ -34,10 +34,18 @@ ai_enabled)` aceita `aguardando`, `concluida` ou `falhou`.
 As rotas públicas são `GET /api/v1/publico/{code}/bank-accounts` e
 `POST /api/v1/publico/{code}/statements` (multipart com `bank_account_id` e `file`). O link
 é validado antes da leitura do corpo, e o limitador da ACE-05 conta só links recusados. A
-resposta de sucesso traz mensagem e quantidade, sem IDs internos. `api.statement_flow`
-contém o gancho de classificação para a INT-01.
+resposta de sucesso traz mensagem, quantidade e `warnings` (lista, vazia sem aviso), sem
+IDs internos. `api.statement_flow` contém o gancho de classificação para a INT-01.
+
+Período (ENV-05): linha de outro mês recusa o arquivo, citando o mês mais comum entre as
+linhas de fora e o período exato a exportar ("Exporte de 01/10/2026 a 31/10/2026."). Depois
+dessa recusa, só o período declarado no OFX (`DTSTART`/`DTEND`), nunca as datas das linhas,
+gera no máximo um aviso de cobertura, sem recusar. Início depois do dia 1 ou fim antes do
+último dia aponta os dias que faltam; as duas lacunas juntas saem numa frase só. Período que
+passa do mês avisa "mas o envio é para MM/AAAA" e, sem lacuna, indica o período certo. Lado
+não declarado conta como coberto; sem `DTSTART` nem `DTEND`, não há aviso. Os avisos vão em
+`warnings`, na ordem banco ausente, cobertura e FITIDs repetidos, e não são gravados.
 
 Limites da demo: um OFX por envio; PDF e vários arquivos ficam para depois (RF-ENV-02).
-Não há conferência de saldo nem alerta de período faltando (RF-AVI-01). FITID repetido não
-duplica a movimentação, mas linhas idênticas sem FITID ainda não geram aviso ao contador
-(RF-LEI-05). Ver `planos/ENV-01/plan.md` §5.
+Não há conferência de saldo (RF-AVI-01). FITID repetido não duplica a movimentação, mas
+linhas idênticas sem FITID ainda não geram aviso ao contador (RF-LEI-05). Ver `planos/ENV-01/plan.md` §5.

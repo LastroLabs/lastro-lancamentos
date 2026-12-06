@@ -66,7 +66,7 @@
       "descricao": "As movimentações do arquivo têm de ser do mês da competência",
       "exemplo": {
         "entrada": "EMP-1-01.ofx (outubro) com escopo da competência 11/2026",
-        "saida": "recusa wrong_period com 'Este extrato tem movimentações de 10/2026, mas o envio é para 11/2026. Exporte o mês certo.'"
+        "saida": "recusa wrong_period com 'Este extrato tem movimentações de 10/2026, mas o envio é para 11/2026. Exporte de 01/11/2026 a 30/11/2026.'"
       }
     },
     {

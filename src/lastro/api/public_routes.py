@@ -65,6 +65,7 @@ class StatementResponse(BaseModel):
     result: str
     message: str
     transaction_count: int
+    warnings: list[str]
 
 
 async def _statement_refused(_request: Request, error: Exception) -> JSONResponse:
@@ -245,4 +246,5 @@ async def receive_statement(
         result="recebido",
         message=received.message,
         transaction_count=received.new_count,
+        warnings=list(received.warnings),
     )

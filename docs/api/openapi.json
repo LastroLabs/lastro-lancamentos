@@ -1785,12 +1785,20 @@
           "transaction_count": {
             "title": "Transaction Count",
             "type": "integer"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
           }
         },
         "required": [
           "result",
           "message",
-          "transaction_count"
+          "transaction_count",
+          "warnings"
         ],
         "title": "StatementResponse",
         "type": "object"
@@ -2326,7 +2334,7 @@
         "summary": "Get Client"
       },
       "patch": {
-        "description": "Reserve client editing for CAD-10.",
+        "description": "Change the client name; access is checked before the name (CAD-10, c4).",
         "operationId": "patch_client_api_v1_clients__client_id__patch",
         "parameters": [
           {
@@ -2360,17 +2368,7 @@
             },
             "description": "Successful Response"
           },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          },
-          "501": {
+          "401": {
             "content": {
               "application/json": {
                 "schema": {
@@ -2378,7 +2376,37 @@
                 }
               }
             },
-            "description": "Not Implemented"
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
           }
         },
         "summary": "Patch Client"
@@ -3111,7 +3139,7 @@
     },
     "/api/v1/clients/{client_id}/deactivate": {
       "post": {
-        "description": "Reserve client deactivation for a manager.",
+        "description": "Deactivate the client: only the responsible manager (CAD-10, c5).",
         "operationId": "deactivate_client_api_v1_clients__client_id__deactivate_post",
         "parameters": [
           {
@@ -3128,6 +3156,36 @@
           "204": {
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -3137,16 +3195,6 @@
               }
             },
             "description": "Validation Error"
-          },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Not Implemented"
           }
         },
         "summary": "Deactivate Client"

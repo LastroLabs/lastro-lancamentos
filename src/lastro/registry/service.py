@@ -65,6 +65,7 @@ __all__ = [
     "add_bank_account",
     "classification_context",
     "client_exists",
+    "deactivate_client",
     "find_client_bank_account",
     "get_client",
     "get_configured_rule_codes",
@@ -83,6 +84,7 @@ __all__ = [
     "read_chart_of_accounts",
     "register_client",
     "register_partner",
+    "rename_client",
     "set_partner_account",
     "set_rule_account",
     "set_transitory_account",
@@ -168,11 +170,7 @@ async def register_client(
     firm_id = _firm_id(membership)
     if firm_id is None or membership.role is not Role.MANAGER:
         raise ManagerOnlyError
-    clean_name = name.strip()
-    if not clean_name:
-        raise InvalidClientDataError(EMPTY_NAME_MESSAGE)
-    if len(clean_name) > NAME_MAX_LENGTH:
-        raise InvalidClientDataError(LONG_NAME_MESSAGE)
+    clean_name = _clean_client_name(name)
     result = validate_cnpj(cnpj)
     if not result.is_valid or result.normalized is None:
         raise InvalidClientDataError(result.error_message or "")
@@ -1093,3 +1091,92 @@ async def get_configured_rule_codes(
     except TypeError, ValueError, AttributeError:
         return {}
     return await repository.list_configured_rule_codes(db, firm, client)
+
+
+def _clean_client_name(name: str) -> str:
+    """Trimmed client name, or `InvalidClientDataError` when empty or too long."""
+    clean_name = name.strip()
+    if not clean_name:
+        raise InvalidClientDataError(EMPTY_NAME_MESSAGE)
+    if len(clean_name) > NAME_MAX_LENGTH:
+        raise InvalidClientDataError(LONG_NAME_MESSAGE)
+    return clean_name
+
+
+async def rename_client(
+    db: AsyncSession,
+    membership: Membership,
+    client_id: str,
+    name: str,
+    find_responsibles: FindResponsibles,
+) -> ClientDetail:
+    """Change the name of one client, if the access rule allows it (CAD-10, P-09).
+
+    Access is checked before validating `name`.
+
+    Args:
+        db: database session; committed only when the name is stored.
+        membership: membership of the session.
+        client_id: id from the address.
+        name: new name typed by the responsible member.
+        find_responsibles: finds the active responsible member of each client.
+
+    Returns:
+        The client sheet with the new name and its active partners.
+
+    Raises:
+        ClientNotFoundError: missing, malformed or of another firm, or not visible.
+        ClientNotAssignedError: manager of the same firm who is not the responsible.
+        InvalidClientDataError: empty or too long name.
+    """
+    firm_id, row = await _require_client_access(
+        db, membership, client_id, find_responsibles
+    )
+    clean_name = _clean_client_name(name)
+    try:
+        await repository.update_client_name(db, firm_id, row.client_id, clean_name)
+        partners = await repository.list_partners(db, firm_id, row.client_id)
+        await db.commit()
+    except BaseException:
+        await db.rollback()
+        raise
+    return ClientDetail(
+        client_id=str(row.client_id),
+        name=clean_name,
+        cnpj=row.cnpj,
+        partners=tuple(_partner_summary(partner) for partner in partners),
+    )
+
+
+async def deactivate_client(
+    db: AsyncSession,
+    membership: Membership,
+    client_id: str,
+    find_responsibles: FindResponsibles,
+) -> None:
+    """Deactivate a client: it leaves the portfolio and keeps its data (CAD-10, P-09).
+
+    Doing it twice is not an error.
+
+    Args:
+        db: database session; committed only when the client is deactivated.
+        membership: membership of the session.
+        client_id: id from the address.
+        find_responsibles: finds the active responsible member of each client.
+
+    Raises:
+        ClientNotFoundError: missing, malformed or of another firm, or not visible.
+        ClientNotAssignedError: manager of the same firm who is not the responsible.
+        ManagerOnlyError: the member is not the manager.
+    """
+    firm_id, row = await _require_client_access(
+        db, membership, client_id, find_responsibles
+    )
+    if membership.role is not Role.MANAGER:
+        raise ManagerOnlyError
+    try:
+        await repository.set_client_inactive(db, firm_id, row.client_id)
+        await db.commit()
+    except BaseException:
+        await db.rollback()
+        raise

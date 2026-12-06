@@ -16,8 +16,8 @@ Não aparece como passo próprio no roteiro; sustenta os passos de outras fichas
 
 ## 2. Dependências
 
-- **`depende_de` (`passing` para o `start`):** NUC-06, NUC-07.
-- **Dependências que o `hx` não vê (conferidas pelo revisor no PR):** CAD-09 só mergeia depois da PER-01 (a reapply_answers usa o que a PER-01 grava). O revisor do PR confere essas dependências (seção 12).
+- **`depende_de` (`passing` para o `start`):** NUC-06, NUC-07, PER-01, REV-02.
+- **Por que PER-01 e REV-02 estão no `depende_de`:** o c7 e o c8 usam `classification.service.set_client_suggestion` e o filtro da reclassificação (PER-01); o c7 espera o grupo "Confirmadas pelo cliente", que `review/service.py::_group` só devolve depois da REV-02.
 - **Sequência do dono (WIP=1):** CLA-02 → IA-07 → CAD-09.
 
 ## 3. O que já existe (conferido em `85e3101` pelo plano e pelas auditorias)
@@ -54,7 +54,7 @@ Contratos novos ou alterados abrem issue `contrato:` antes do código (regra 11)
 
 ### CAD-09 — Contas das regras e dos sócios, e a resposta reaplicada (junta o "reaplicar" da PER-02)
 
-- **Módulos:** api, web. **Requisitos:** RF-CLA-02a, RF-CLA-02c, RF-CLA-10, RF-MAQ-01, RF-PER-05 (mapeamento do tipo respondido configurável pelo contador). **Depende de:** NUC-06, NUC-07; **no merge:** PER-01. **Esforço:** 6–9 h (os serviços de conta já existem: `set_rule_account` ✔ e `set_partner_account` da NUC-06). **Dono:** guin409. **Janela:** segunda, até 18h (merge até 20h). **Prioridade:** should.
+- **Módulos:** api, web. **Requisitos:** RF-CLA-02a, RF-CLA-02c, RF-CLA-10, RF-MAQ-01, RF-PER-05 (mapeamento do tipo respondido configurável pelo contador). **Depende de:** NUC-06, NUC-07, PER-01, REV-02. **Esforço:** 6–9 h (os serviços de conta já existem: `set_rule_account` ✔ e `set_partner_account` da NUC-06). **Dono:** guin409. **Janela:** segunda, até 18h (merge até 20h). **Prioridade:** should.
 - **Objetivo:** o contador configura, pela tela, a conta de cada tipo de regra e de cada direção do sócio; com isso, as respostas do cliente que estavam sem conta passam a virar sugestão.
 - **Escopo:** corpo das rotas da seção 7 com P-09 e as mensagens de `InvalidRuleAccountError` ✔; `RuleAccountsSection` com uma linha por tipo (nomes simples: "Tarifas bancárias", "Impostos (DARF, DAS, GPS, FGTS)", "IOF", "Aplicações e resgates", "Vendas na maquininha de cartão", "Transferências entre contas da empresa", "Vendas e recebimentos de clientes", "Despesas gerais (resposta do cliente)", "Empréstimos e financiamentos", "Entrada de dinheiro do sócio", "Retirada do sócio"), seletor só de analíticas, "Não indicada" quando vazio; regra cujo código saiu do plano atual → "Não indicada (a conta <código> saiu do plano)" `[planejar]`; sem plano → aviso e seletores desabilitados.
 - **Reaplicar** (`questions/reapply.py::reapply_answers`, stub da NUC-06, que já a chama no `statement_flow` depois da `create_questions`): para cada linha de pergunta respondida, sem revisão e sem sugestão `cliente`, se o tipo respondido agora tem conta analítica do plano atual → `set_client_suggestion`. "Não sei" nunca é reaplicado. Ao salvar uma conta, a tela diz: "Vale para as próximas classificações. Para aplicar às respostas que o cliente já deu, use Classificar de novo na revisão."

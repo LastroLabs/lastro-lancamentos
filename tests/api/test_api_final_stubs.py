@@ -41,6 +41,11 @@ PRIVATE_CASES = [
     ("PATCH", f"/clients/{CLIENT}", {"name": "CLIENTE_TESTE"}),
     ("POST", f"/clients/{CLIENT}/deactivate", None),
 ]
+# CAD-10 implements these two: they keep the 401 and OpenAPI checks, but no longer answer 501.
+IMPLEMENTED = {
+    ("PATCH", f"/clients/{CLIENT}"),
+    ("POST", f"/clients/{CLIENT}/deactivate"),
+}
 
 
 def _client():
@@ -87,6 +92,8 @@ def test_nuc07_c1_rotas_existem_respondem_501(monkeypatch):
     )
     with TestClient(authorized) as client:
         for method, path, body in PRIVATE_CASES:
+            if (method, path) in IMPLEMENTED:
+                continue
             _assert_problem(client.request(method, f"/api/v1{path}", json=body), 501)
 
     versioned = json.loads((ROOT / "docs/api/openapi.json").read_text(encoding="utf-8"))

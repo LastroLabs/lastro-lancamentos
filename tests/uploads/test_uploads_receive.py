@@ -189,7 +189,7 @@ def test_env01_movimentacoes_do_mes_da_competencia(demo_world, synthetic_fixture
     assert caught.value.kind is RefusalKind.WRONG_PERIOD
     assert (
         caught.value.message
-        == "Este extrato tem movimentações de 10/2026, mas o envio é para 11/2026. Exporte o mês certo."
+        == "Este extrato tem movimentações de 10/2026, mas o envio é para 11/2026. Exporte de 01/11/2026 a 30/11/2026."
     )
     assert counts(world) == (0, 0, 0)
 
