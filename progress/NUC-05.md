@@ -13,16 +13,17 @@ Como preencher (agente, ao encerrar a sessão):
 -->
 
 ## Objetivo
-Fundação da onda 4: `pdfplumber` e `openpyxl`, `read_statement` com as recusas de PDF, gerador de PDF sintético e a migração `0010` (perguntas e exportação). Implementada; ficha `passing`; PR #177 aberto para a `developer`, com a CI verde.
+Fundação da onda 4: `pdfplumber` e `openpyxl`, `read_statement` com as recusas de PDF, gerador de PDF sintético e a migração `0010` (perguntas e exportação). Implementada, com as proteções para hospedagem pequena (leitura fora do loop, página liberada, limite de 50 páginas); ficha `passing`; PR #177 aberto para a `developer`, com a CI verde.
 
 ## Próxima ação
-Revisão e merge do PR #177 (base `developer`); rodar `hx check-clean` com `LASTRO_NOMES_PROIBIDOS` definida antes do merge. Depois do merge, LEI-02 e LEI-03 podem rodar o `hx feature start`; próxima ficha do dono: NUC-06.
+Revisão e merge do PR #177 (base `developer`); antes do merge, rodar `hx check-clean` com `LASTRO_NOMES_PROIBIDOS` definida. Depois do merge, LEI-02 e LEI-03 podem rodar o `hx feature start`; próxima ficha do dono: NUC-06.
 
 ## Bloqueios e perguntas
-- A imagem `api` cresceu 89 MB (344 → 433 MB), contra ~20 MB estimados no plano: `pypdfium2`, `pillow` e `cryptography` vêm junto. Aceitar ou rever no PR.
+- A imagem `api` cresceu 89 MB (344 → 433 MB), contra ~20 MB estimados no plano: `pypdfium2`, `pillow` e `cryptography` vêm junto. Aceitar no PR. Otimização possível, fora desta ficha: tirar o `uv` (41 MB) da imagem `runtime`.
 - O `Dockerfile` (fora dos arquivos previstos da ficha) mudou para corrigir o cache do `uv` na imagem `dev`: avisar o revisor, porque afeta a imagem de todos.
-- Mensagem nova `PDF_TOO_MANY_PAGES` ("Este PDF tem mais de 50 páginas. Envie o extrato de um mês só, em OFX ou no PDF baixado do banco."): texto proposto pelo agente, confirmar; sem teste automatizado ainda.
-- Com a leitura fora do loop, vários PDFs podem ser lidos ao mesmo tempo, e a memória soma (um PDF de 7 páginas levou o processo a ~180 MB). Sem limite de leituras simultâneas por enquanto: avaliar ao escolher a hospedagem.
+- Mensagem `PDF_TOO_MANY_PAGES` ("Este PDF tem mais de 50 páginas. Envie o extrato de um mês só, em OFX ou no PDF baixado do banco."): texto proposto pelo agente, confirmar. Confirmar também, nos extratos reais (LEI-02/03, issue #176), que nenhum mês passa de 50 páginas.
+- Sem teste automatizado para o limite de páginas, o `page.close()` e o `asyncio.to_thread` (`tests/` não se edita ao implementar): abrir como mudança de teste à parte.
+- Leituras simultâneas somam memória (com o `page.close()`, cerca de 45 MB por leitura além da API). Sem limite de leituras simultâneas: avaliar ao escolher a hospedagem.
 
 ## Feito
 - 05/12 · S1 · Plan e tasks aprovados (`8137f79`).
