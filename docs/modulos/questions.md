@@ -23,12 +23,18 @@ algo? Issue `contrato:` antes, avisando PER-01, REV-02, CAD-09, ENV-06 e EXP-01.
 | `PublicQuestion` | `question_id`, `description` (da linha mais recente), `total_cents`, `lines`, `options` |
 | `QuestionsView` | `status` (`classificando` ou `pronto`), `questions` (só as abertas) |
 | `ClientAnswer` | `transaction_id`, `kind`, `label` (texto da opção, pelo tipo e pelo sinal), `answered_at` |
+| `LinkScope` (PER-01) | `Protocol` com `firm_id`, `client_id`, `period_id`, `month`, `link_id`; `access.contracts.ClientLinkScope` o satisfaz, sem `questions` importar `access` |
+| `QuestionNotFoundError` (PER-01) | pergunta inexistente, id malformado, de outro cliente ou de outra competência: a rota responde 404 "Pergunta não encontrada" (não conta no limitador do link) |
+| `QuestionClosedError` (PER-01) | a pergunta não está aberta (já respondida, cancelada ou resolvida): 409 "Esta pergunta já foi respondida. Obrigado!" |
+| `InvalidAnswerError` (PER-01) | opção que não é do sinal da pergunta: 422 "Escolha uma das opções da lista." |
 
 ## Serviço (`questions/service.py`)
 
 | Função | Situação | Quem implementa |
 |---|---|---|
-| `create_questions(db, firm_id, client_id, statement_id, now, reviewed_ids) -> int` | devolve `0` | PER-01 |
+| `create_questions(db, firm_id, client_id, statement_id, now, reviewed_ids) -> int` | real | PER-01 |
+| `list_public_questions(db, scope, reviewed_ids) -> QuestionsView` | real | PER-01 |
+| `answer_question(db, scope, question_id, kind, now, reviewed_ids) -> int` | real | PER-01 |
 | `reapply_answers(db, firm_id, client_id, statement_id, now, reviewed_ids) -> int` | em `reapply.py`, devolve `0` | CAD-09 |
 | `cancel_question(db, firm_id, client_id, question_id, member_id, now)` | em `cancel.py`, levanta `NotImplementedError` (a rota responde 501) | REV-02 |
 | `open_questions_for(db, firm_id, client_id, transaction_ids) -> dict[str, str]` | real | NUC-06 |
@@ -45,8 +51,48 @@ algo? Issue `contrato:` antes, avisando PER-01, REV-02, CAD-09, ENV-06 e EXP-01.
 - `cancel.py` e `reapply.py` ficam fora do `service.py` para a REV-02 e a CAD-09 não
   editarem o arquivo da PER-01 (R11); o `service.py` os reexporta.
 
+## Criação das perguntas (`create_questions`, PER-01)
+
+Roda no fim da classificação de um extrato (`statement_flow`), com `registry.lock_client` e um
+`commit` só, no fim.
+
+1. **Linhas resolvidas saem.** Linha viva de pergunta `aberta` da competência cuja sugestão
+   atual deixou de ser `nenhuma` vira `viva = false`; pergunta aberta sem linha viva passa a
+   `resolvida`.
+2. **O que vira pergunta.** Linhas do extrato com sugestão `nenhuma`, valor diferente de zero,
+   não revisadas, sem pergunta viva e nunca numa pergunta `cancelada`. Linha que só não tem a
+   conta de uma regra de `RULE_KINDS_WITHOUT_QUESTION` (tarifa, imposto, IOF, aplicação) não
+   vira pergunta: o contador vê o aviso da regra. Maquininha, receita e sócio sem conta geram
+   pergunta (para a maquininha deixar de gerar, acrescente-a à constante).
+3. **Agrupamento.** Grupo = (padrão de `normalize_pattern`, sinal). Valor > 0 é `entrada`,
+   < 0 é `saida`. Padrão **sem nome** (nada além do prefixo de transferência e de CPF, CNPJ,
+   AG, CC) é uma pergunta por linha, que nunca recebe outra linha.
+4. **Grupo já perguntado.** Grupo com nome que já tem pergunta `aberta` na competência recebe
+   as linhas novas (não conta no teto).
+5. **Teto.** No máximo `MAX_OPEN_QUESTIONS` (30) abertas por competência, contando as que já
+   existem. Ficam as de maior soma absoluta; empate pelo padrão em ordem alfabética e depois
+   pela data da linha mais antiga. As de fora continuam `nenhuma`, sem pergunta. O log traz só
+   contagens.
+
+Linha de pergunta respondida continua viva; a reclassificação (`statement_flow`) não manda à
+classificação a linha com sugestão `cliente` nem a de pergunta respondida, mesmo sem conta.
+
+## O lado do cliente (PER-01)
+
+- `list_public_questions`: perguntas `aberta` do escritório, cliente **e** competência do link;
+  `classificando` enquanto algum extrato da competência estiver `aguardando`. Linha revisada
+  pelo contador não aparece; pergunta sem linha restante também não. Linhas por data e ordem
+  do arquivo; perguntas pela maior soma absoluta. Nunca o código de conta.
+- `answer_question`: a opção tem de ser do sinal da pergunta. Grava a resposta (`UPDATE`
+  condicional a `aberta`, com a data e o link); 0 linhas → `QuestionClosedError`. Se o tipo
+  tem conta analítica no plano atual (regra do tipo por `registry.get_rule_accounts`; no
+  sócio, a conta de entrada ou de saída pelo sinal, por `registry.get_partner_accounts`), as
+  linhas vivas não revisadas ganham sugestão `cliente`/`media` por
+  `classification.set_client_suggestion`. Senão, ou com "Não sei", ficam pendentes e
+  `answers_for` mostra a resposta. Resposta e sugestões entram no mesmo `commit`; devolve
+  quantas linhas viraram `cliente`. A resposta não ensina o histórico (D-N).
+
 ## Dependências
 
-`questions` chama `uploads` e, a partir da PER-01, `classification` e `registry`, sempre pelo
-`service.py`. **Nunca importa `review`** (R17): `reviewed_ids` é
+`questions` chama `uploads`, `classification` e `registry`, sempre pelo `service.py`. **Nunca importa `review`** (R17): `reviewed_ids` é
 `review.service.reviewed_transaction_ids`, passado pela `api/` (`statement_flow`).

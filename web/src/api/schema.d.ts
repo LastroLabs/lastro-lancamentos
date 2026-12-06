@@ -681,7 +681,7 @@ export interface paths {
         };
         /**
          * List Questions
-         * @description Expose the authenticated link contract until PER-01 implements the listing.
+         * @description Open questions of the link's client and period, or `classificando` (RF-PER-03).
          */
         get: operations["list_questions_api_v1_publico__code__questions_get"];
         put?: never;
@@ -703,7 +703,7 @@ export interface paths {
         put?: never;
         /**
          * Answer Question
-         * @description Expose the authenticated answer contract until PER-01 implements it.
+         * @description Record the client's answer once (RF-PER-04, RF-PER-05).
          */
         post: operations["answer_question_api_v1_publico__code__questions__question_id__answer_post"];
         delete?: never;
@@ -3907,15 +3907,6 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Not Implemented */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
         };
     };
     answer_question_api_v1_publico__code__questions__question_id__answer_post: {
@@ -3952,17 +3943,8 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3970,8 +3952,17 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Not Implemented */
-            501: {
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

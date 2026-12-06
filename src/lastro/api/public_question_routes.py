@@ -1,4 +1,4 @@
-"""Public question contract; PER-01 will replace the 501 bodies."""
+"""The client's questions through the public link (NUC-07 contract, PER-01 bodies)."""
 
 from datetime import date, datetime
 from typing import Annotated, Literal
@@ -12,10 +12,25 @@ from lastro.api.problems import Problem, problem
 from lastro.api.public_routes import live_scope
 from lastro.api.routes import get_clock
 from lastro.core.db import get_session
+from lastro.questions import service as questions
+from lastro.questions.contracts import (
+    InvalidAnswerError,
+    QuestionClosedError,
+    QuestionNotFoundError,
+)
+from lastro.review.service import reviewed_transaction_ids
 
 router = APIRouter()
-UNAVAILABLE = {501: {"model": Problem}}
-PUBLIC_ERRORS = {404: {"model": Problem}, 429: {"model": Problem}, **UNAVAILABLE}
+PUBLIC_ERRORS = {404: {"model": Problem}, 429: {"model": Problem}}
+ANSWER_ERRORS = {**PUBLIC_ERRORS, 409: {"model": Problem}, 422: {"model": Problem}}
+
+# Plan PER-01, question 1: what happened and what to do (RF-AVI-02).
+NOT_FOUND = (
+    "Pergunta não encontrada",
+    "Esta pergunta não está mais disponível. Abra o link de novo para ver as que faltam.",
+)
+CLOSED = ("Pergunta já respondida", "Esta pergunta já foi respondida. Obrigado!")
+INVALID = ("Opção inválida", "Escolha uma das opções da lista.")
 
 
 class AnswerOptionResponse(BaseModel):
@@ -65,13 +80,6 @@ class AnswerResponse(BaseModel):
     updated: int
 
 
-async def _check_link(
-    request: Request, code: str, db: AsyncSession, now: datetime
-) -> JSONResponse | None:
-    scope = await live_scope(request, code, db, now)
-    return scope if isinstance(scope, JSONResponse) else None
-
-
 @router.get(
     "/publico/{code}/questions",
     response_model=QuestionsViewResponse,
@@ -83,15 +91,41 @@ async def list_questions(
     db: Annotated[AsyncSession, Depends(get_session)],
     now: Annotated[datetime, Depends(get_clock)],
 ) -> QuestionsViewResponse | JSONResponse:
-    """Expose the authenticated link contract until PER-01 implements the listing."""
-    refused = await _check_link(request, code, db, now)
-    return refused or problem(501, "Ainda não disponível", "Ainda não disponível.")
+    """Open questions of the link's client and period, or `classificando` (RF-PER-03)."""
+    scope = await live_scope(request, code, db, now)
+    if isinstance(scope, JSONResponse):
+        return scope
+    view = await questions.list_public_questions(db, scope, reviewed_transaction_ids)
+    return QuestionsViewResponse(
+        status=view.status,
+        questions=[
+            PublicQuestionResponse(
+                question_id=item.question_id,
+                description=item.description,
+                total_cents=item.total_cents,
+                lines=[
+                    PublicQuestionLineResponse(
+                        posted_on=line.posted_on,
+                        amount_cents=line.amount_cents,
+                        description=line.description,
+                        bank_account_nickname=line.bank_account_nickname,
+                    )
+                    for line in item.lines
+                ],
+                options=[
+                    AnswerOptionResponse(kind=option.kind.value, label=option.label)
+                    for option in item.options
+                ],
+            )
+            for item in view.questions
+        ],
+    )
 
 
 @router.post(
     "/publico/{code}/questions/{question_id}/answer",
     response_model=AnswerResponse,
-    responses=PUBLIC_ERRORS,
+    responses=ANSWER_ERRORS,
 )
 async def answer_question(
     request: Request,
@@ -101,6 +135,18 @@ async def answer_question(
     db: Annotated[AsyncSession, Depends(get_session)],
     now: Annotated[datetime, Depends(get_clock)],
 ) -> AnswerResponse | JSONResponse:
-    """Expose the authenticated answer contract until PER-01 implements it."""
-    refused = await _check_link(request, code, db, now)
-    return refused or problem(501, "Ainda não disponível", "Ainda não disponível.")
+    """Record the client's answer once (RF-PER-04, RF-PER-05)."""
+    scope = await live_scope(request, code, db, now)
+    if isinstance(scope, JSONResponse):
+        return scope
+    try:
+        updated = await questions.answer_question(
+            db, scope, question_id, body.kind, now, reviewed_transaction_ids
+        )
+    except QuestionNotFoundError:
+        return problem(404, *NOT_FOUND)
+    except QuestionClosedError:
+        return problem(409, *CLOSED)
+    except InvalidAnswerError:
+        return problem(422, *INVALID)
+    return AnswerResponse(updated=updated)
