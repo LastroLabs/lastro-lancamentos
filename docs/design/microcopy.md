@@ -246,6 +246,7 @@ Cabeçalho, sócios e contas da página do cliente (`copy/accountant.json`).
 | `linkValidUntil` | Este link vale até |
 | `noAccounts` | Ainda não há conta bancária cadastrada para este envio. Peça ao seu contador para cadastrar a conta. |
 | `invalidLink` | Este link não vale mais. Peça um novo ao seu contador. |
+| `fileHint` | Envie o extrato em OFX ou o PDF do extrato mensal do banco. |
 
 ## Geral
 

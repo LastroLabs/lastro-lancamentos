@@ -9,6 +9,7 @@ import { Banner } from "../../components/Banner";
 import { ChartOfAccountsPanel } from "../../components/ChartOfAccountsPanel";
 import { copy } from "../../copy";
 import { previousPeriod } from "../../format/formatDate";
+import { buildPublicUrl } from "../../format/publicUrl";
 import { BankAccountsSection } from "./client/BankAccountsSection";
 import { ClientHeader } from "./client/ClientHeader";
 import type { Feedback } from "./client/feedback";
@@ -151,7 +152,7 @@ export function ClientDetails({ apiClient, clientId, now }: ClientDetailsProps) 
     }
   }
 
-  const address = link ? `${window.location.origin}/enviar/${encodeURIComponent(link.code)}` : "";
+  const address = link ? buildPublicUrl(`/enviar/${encodeURIComponent(link.code)}`) : "";
 
   async function copyLink() {
     try {

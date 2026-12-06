@@ -2345,95 +2345,83 @@ html[data-theme="dark"] .pilot {
     align-items: flex-start;
   }
 }
-/* Tela do cliente: moldura de 360 px no computador e largura total no celular. */
+/* Tela do cliente: coluna única fluida (320 a 1280 px), sem moldura artificial. */
 .button-large {
   min-height: 52px;
   width: 100%;
   font-size: 16px;
 }
-.phone-wrap {
+.client-page {
   min-height: 100vh;
   display: flex;
-  justify-content: center;
-  padding: 24px 12px 48px;
-  background: var(--bg);
-}
-.phone {
-  width: 360px;
-  min-height: 700px;
-  display: flex;
   flex-direction: column;
-  overflow: hidden;
-  border: 1px solid var(--bds);
-  border-radius: 24px;
-  background: var(--surf);
+  background: var(--bg);
+  color: var(--ink);
   font-size: 16px;
 }
-.phone-head {
+.client-header {
+  border-bottom: 1px solid var(--bd);
+  background: var(--surf);
+}
+.client-header-inner {
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 12px clamp(16px, 4vw, 24px);
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--bd);
+  justify-content: space-between;
+  gap: 12px;
 }
-.phone-head .theme-toggle {
-  margin-left: auto;
-  width: 34px;
-  height: 34px;
+.client-header .theme-toggle {
+  width: 44px;
+  height: 44px;
   color: var(--ink);
   border-color: var(--bds);
 }
-.monogram {
-  width: 36px;
-  height: 36px;
-  flex: none;
-  display: grid;
-  place-items: center;
-  border-radius: 11px 3px 11px 3px;
-  background: var(--navy);
-  color: #fff;
-  font:
-    800 14px Archivo,
-    system-ui,
-    sans-serif;
-}
-.phone-head-text {
-  min-width: 0;
-  line-height: 1.2;
-}
-.phone-head-text b {
-  display: block;
-  font:
-    700 15px Archivo,
-    system-ui,
-    sans-serif;
-  overflow-wrap: anywhere;
-}
-.phone-head-text span {
-  font-size: 13px;
-  color: var(--ink2);
-}
-.phone-main {
+.client-main {
+  width: 100%;
+  max-width: 600px;
   flex: 1;
+  margin: 0 auto;
+  padding: clamp(20px, 4vw, 32px) clamp(16px, 4vw, 24px);
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 20px 16px;
+  gap: 20px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
-.phone-main h1 {
+.client-intro {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.client-main h1 {
   margin: 0 0 6px;
   font-size: 24px;
 }
-.phone-main .page-lede,
-.phone-main .muted {
+.client-main .page-lede,
+.client-main .muted {
   margin: 0;
 }
-.phone-foot {
+.client-questions {
+  margin-top: 8px;
+  padding-top: 20px;
+  border-top: 1px solid var(--bd);
+  min-width: 0;
+}
+.client-questions h2 {
+  margin: 0 0 12px;
+  font-size: 18px;
+}
+.client-footer {
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 16px clamp(16px, 4vw, 24px) 24px;
   display: flex;
   justify-content: center;
   align-items: center;
   gap: 6px;
-  padding: 12px 16px;
   font-size: 13px;
   color: var(--ink2);
 }
@@ -2476,9 +2464,18 @@ html[data-theme="dark"] .pilot {
   background: var(--surf);
   font-size: 15px;
 }
+.file-row .grow {
+  min-width: 0;
+}
 .file-row b {
   display: block;
   overflow-wrap: anywhere;
+}
+.file-remove {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  flex: none;
 }
 .result {
   display: flex;
@@ -2489,7 +2486,7 @@ html[data-theme="dark"] .pilot {
 .chk {
   align-self: flex-start;
 }
-.phone-notice {
+.client-notice {
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -2518,17 +2515,6 @@ html[data-theme="dark"] .pilot {
 @keyframes draw {
   to {
     stroke-dashoffset: 0;
-  }
-}
-@media (max-width: 480px) {
-  .phone-wrap {
-    padding: 0;
-  }
-  .phone {
-    width: 100%;
-    min-height: 100vh;
-    border: 0;
-    border-radius: 0;
   }
 }
 @media (max-width: 760px) {

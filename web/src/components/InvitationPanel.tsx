@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { components } from "../api/schema";
 import { copy } from "../copy";
 import { formatDate, formatTime } from "../format/formatDate";
+import { buildPublicUrl } from "../format/publicUrl";
 
 export interface InvitationPanelProps {
   invitation: components["schemas"]["InvitationResponse"];
@@ -21,7 +22,7 @@ export function InvitationPanel({ invitation, replaced, onHide }: InvitationPane
   const linkRef = useRef<HTMLInputElement>(null);
   const titleId = useId();
   const linkId = useId();
-  const address = `${window.location.origin}${invitation.invitation_path}`;
+  const address = buildPublicUrl(invitation.invitation_path);
   const expiry = `${copy.accountant.expiresAt} ${formatDate(invitation.expires_at)} ${copy.manager.atTime} ${formatTime(invitation.expires_at)}`;
 
   useEffect(() => {
