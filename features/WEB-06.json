@@ -11,8 +11,8 @@
   "prioridade": "must",
   "onda": 4,
   "essencial": false,
-  "estado": "not_started",
-  "responsavel": "jvsauma",
+  "estado": "in_progress",
+  "responsavel": "marrathomaz",
   "depende_de": [
     "NUC-07"
   ],
