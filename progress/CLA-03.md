@@ -13,25 +13,31 @@ Como preencher (agente, ao encerrar a sessão):
 -->
 
 ## Objetivo
-(1 a 2 linhas: o comportamento que esta feature entrega)
+A IA nunca recebe a conta transitória do cliente (configurada, ou reserva pelo nome sem configuração) e uma resposta com ela vale "não sei" (`nenhuma`).
 
 ## Próxima ação
-(a primeira coisa a fazer ao retomar; de preferência um comando ou um arquivo)
+Rodar `hx verify` e `hx feature verify CLA-03` (via PowerShell/docker, fora do ambiente do agente); depois abrir o PR com a exceção R16 descrita.
 
 ## Bloqueios e perguntas
-- (nenhum)
+- Revisão humana do plan/tasks ainda sem nome e data (plan.md, seção 8).
+- PR deve explicar a exceção R16: testes da CLA-01 e da INT-01 ajustados no commit de testes.
 
 ## Feito
-- DD/MM · S1 ·
+- 06/12 · S1 · `layers/ai.py`: `_allowed_accounts` filtra uma cópia das candidatas; envio e validação da resposta usam a lista filtrada; lista vazia não chama a IA (commit 6f522a6).
+- 06/12 · S1 · `docs/modulos/classification.md`: parágrafo da IA sem a transitória.
+- 06/12 · S1 · Testes ajustados pelo dev (R16): teste da INT-01 (12 `ia` e 4 `nenhuma`), imports do teste da CLA-03; c4 da ficha com a exceção. Commits 2cd63e0, 123d745, d547d2b.
 
 ## Rodei
-- DD/MM · S1 · `comando` → resultado resumido
+- 06/12 · S1 · `pytest tests/classification tests/review tests/ai` (PYTHONPATH=src) → 109 passed
+- 06/12 · S1 · `ruff check .` → limpo após o ajuste dos imports do teste
+- 06/12 · S1 · `hx verify` (dev, antes do ajuste de imports) → pytest 870 passed, ruff I001; `hx check-clean` → OK (verificação de nomes pulada, variável não definida)
 
 ## Falhou
-- DD/MM · S1 · o que falhou e a causa, se souber
+- 06/12 · S1 · `test_int01_classificar_de_novo_preserva_revisado` falhou (esperava `ia` 16): conflito com o c2; resolvido ajustando o teste (R16).
+- 06/12 · S1 · ruff I001 em `test_classification_transitory.py`: ordem dos imports, corrigido.
 
 ## Decisões
-- DD/MM · S1 · decisão e o porquê (se for D-xx, registre também em `docs/decisoes/DECISIONS.md`)
+- 06/12 · S1 · Teste da INT-01 ajustado em vez de limitar a IA falsa: mantém a IA respondendo `9999` para provar que é descartada.
 
 ## Fim de sessão
 - [ ] `hx verify` verde, ou a falha está descrita em "Falhou"
