@@ -11,6 +11,7 @@ from lastro.parsing.inter_pdf import read_inter_pdf
 from lastro.parsing.pdf_text import (
     PDF_INCOMPLETE,
     PDF_NO_TEXT,
+    PDF_TOO_MANY_PAGES,
     PDF_UNKNOWN,
     extract_lines,
 )
@@ -19,6 +20,7 @@ from lastro.parsing.santander_pdf import read_santander_pdf
 __all__ = [
     "PDF_INCOMPLETE",
     "PDF_NO_TEXT",
+    "PDF_TOO_MANY_PAGES",
     "PDF_UNKNOWN",
     "read_ofx",
     "read_statement",
@@ -62,7 +64,8 @@ def read_statement(data: bytes) -> ParsedStatement:
 
     Raises:
         UnreadableStatementError: the file cannot be read; the `message` says what to do
-            (`PDF_UNKNOWN`, `PDF_NO_TEXT`, `PDF_INCOMPLETE` or a message of `read_ofx`).
+            (`PDF_UNKNOWN`, `PDF_NO_TEXT`, `PDF_TOO_MANY_PAGES`, `PDF_INCOMPLETE` or a
+            message of `read_ofx`).
     """
     if not ofx._is_pdf(data):
         return read_ofx(data)

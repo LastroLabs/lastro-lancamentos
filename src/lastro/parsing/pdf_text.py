@@ -30,6 +30,14 @@ PDF_INCOMPLETE = (
     " de novo."
 )
 
+# More pages than this is refused before any text is read: the time grows with the pages
+# (300 pages: about 20 s); a monthly statement is far below it (caio-nascime, 06/12).
+MAX_PAGES = 50
+PDF_TOO_MANY_PAGES = (
+    f"Este PDF tem mais de {MAX_PAGES} páginas. Envie o extrato de um mês só, em OFX ou no PDF"
+    " baixado do banco."
+)
+
 _UTF8_BOM = b"\xef\xbb\xbf"
 
 logger = logging.getLogger(__name__)
@@ -49,13 +57,16 @@ def extract_lines(data: bytes) -> list[list[str]]:
 
     Raises:
         UnreadableStatementError: `PDF_UNKNOWN` when the PDF does not open or a page cannot be
-            read; `PDF_NO_TEXT` when no page has text.
+            read; `PDF_TOO_MANY_PAGES` above `MAX_PAGES`; `PDF_NO_TEXT` when no page has text.
     """
     pdf_bytes = data.removeprefix(_UTF8_BOM).lstrip()
+    page_count = 0
+    pages: list[list[str]] = []
     try:
         with pdfplumber.open(io.BytesIO(pdf_bytes)) as pdf:
-            pages = []
-            for page in pdf.pages:
+            page_count = len(pdf.pages)
+            # Above the limit nothing is read: the refusal comes after the `try`.
+            for page in pdf.pages if page_count <= MAX_PAGES else ():
                 pages.append((page.extract_text() or "").splitlines())
                 # Frees the characters and positions of the page: without it they pile up
                 # until the end, and memory grows with the page count (300 pages: ~1.2 GB;
@@ -65,6 +76,9 @@ def extract_lines(data: bytes) -> list[list[str]]:
         logger.info("PDF não abriu: %s", type(error).__name__)
         raise UnreadableStatementError(PDF_UNKNOWN) from None
 
+    # Outside the `try`: the broad `except` above would turn this refusal into PDF_UNKNOWN.
+    if page_count > MAX_PAGES:
+        raise UnreadableStatementError(PDF_TOO_MANY_PAGES)
     if not pages:
         raise UnreadableStatementError(PDF_UNKNOWN)
     if not any(line.strip() for page in pages for line in page):

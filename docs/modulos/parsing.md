@@ -26,7 +26,7 @@ except UnreadableStatementError as error:
 
 | `read_statement(data) -> ParsedStatement` | Porta única (NUC-05): PDF vai para o leitor do banco; o resto, para `read_ofx` |
 | `read_ofx(data) -> ParsedStatement` | Só OFX; mantém a mensagem antiga de PDF |
-| `PDF_UNKNOWN`, `PDF_NO_TEXT`, `PDF_INCOMPLETE` | Mensagens do caminho do PDF, públicas em `parsing.service` |
+| `PDF_UNKNOWN`, `PDF_NO_TEXT`, `PDF_TOO_MANY_PAGES`, `PDF_INCOMPLETE` | Mensagens do caminho do PDF, públicas em `parsing.service` |
 
 Consumidores: `uploads` (ENV-01) e `classification` (CLA-01). Mudou um campo? Issue `contrato:`
 e aviso aos dois (regra 11).
@@ -37,8 +37,10 @@ e aviso aos dois (regra 11).
    PDF → `read_ofx`, sem mudança.
 2. **Texto:** `pdf_text.extract_lines(data)` tira o BOM e os espaços iniciais, abre com
    `pdfplumber` e devolve uma lista de linhas por página. Qualquer erro da biblioteca (arquivo
-   corrompido, senha) vira `PDF_UNKNOWN`; no log vai só o tipo da exceção. Nenhuma página com
-   texto → `PDF_NO_TEXT` (página vazia no meio segue para o leitor do banco).
+   corrompido, senha) vira `PDF_UNKNOWN`; no log vai só o tipo da exceção. Mais de 50 páginas
+   (`MAX_PAGES`) → `PDF_TOO_MANY_PAGES`, antes de ler qualquer texto. Nenhuma página com
+   texto → `PDF_NO_TEXT` (página vazia no meio segue para o leitor do banco). Cada página é
+   liberada (`page.close()`) logo depois de lida: a memória não cresce com as páginas.
 3. **Banco pelo texto:** Inter = "Instituição: Banco Inter" **e** "Saldo do dia:"; Santander =
    "EXTRATO CONSOLIDADO INTELIGENTE" **e** "Extrato_PJ_A4_Inteligente". Sem as marcas →
    `PDF_UNKNOWN`.
@@ -81,6 +83,7 @@ Do `read_statement` (constantes em `parsing/pdf_text.py`, reexportadas em `parsi
 | Caso | Texto |
 |---|---|
 | PDF sem banco conhecido, corrompido ou com senha (`PDF_UNKNOWN`) | Não reconhecemos este PDF. Envie o extrato em OFX ou o PDF do extrato mensal do Inter ou do Santander. |
+| PDF com mais de 50 páginas (`PDF_TOO_MANY_PAGES`) | Este PDF tem mais de 50 páginas. Envie o extrato de um mês só, em OFX ou no PDF baixado do banco. |
 | PDF só com imagem (`PDF_NO_TEXT`) | Este PDF é uma imagem e não dá para ler. Envie o extrato em OFX ou o PDF original baixado do banco. |
 | Leitor do banco não leu tudo (`PDF_INCOMPLETE`) | Não conseguimos ler todas as movimentações deste PDF. Envie o extrato em OFX ou baixe o PDF de novo. |
 
