@@ -1,0 +1,116 @@
+{
+  "id": "WEB-04",
+  "titulo": "Tela do cliente no celular: abrir o link, escolher a conta, enviar o extrato e ver o resultado",
+  "modulo": "web",
+  "requisitos": [
+    "RF-ENV-02",
+    "RF-AVI-01",
+    "RF-AVI-02",
+    "RF-SEG-01"
+  ],
+  "prioridade": "must",
+  "onda": 3,
+  "essencial": false,
+  "estado": "passing",
+  "responsavel": "camposs04",
+  "depende_de": [
+    "ENV-01"
+  ],
+  "bloqueada_por": null,
+  "tipo_verificacao": "comando",
+  "criterios": [
+    {
+      "id": "c1",
+      "descricao": "A página do link mostra o cliente, a competência, a validade e as contas",
+      "exemplo": {
+        "entrada": "/enviar/abc123 com API falsa: GET /publico/abc123 → {client_name: 'CLIENTE SINTETICO 1', period: '10/2026', expires_at: '2026-12-10T17:05:00Z'} e GET /publico/abc123/bank-accounts com 2 contas",
+        "saida": "'Envio do extrato'; 'CLIENTE SINTETICO 1 · Extrato de 10/2026'; 'Este link vale até 10/12/2026'; as opções 'Conta movimento · Banco do Brasil S.A.' e 'Conta reserva · Banco Inter S.A.'"
+      }
+    },
+    {
+      "id": "c2",
+      "descricao": "Link que não vale mais mostra o que fazer e nenhum formulário",
+      "exemplo": {
+        "entrada": "GET /publico/abc123 → 404 com detail 'Este link não vale mais. Peça um novo ao seu contador.'",
+        "saida": "'Envio do extrato' e 'Este link não vale mais. Peça um novo ao seu contador.'; nenhum campo de arquivo nem botão de envio"
+      }
+    },
+    {
+      "id": "c3",
+      "descricao": "O envio mostra a mensagem do servidor e permite tentar de novo com a mesma conta",
+      "exemplo": {
+        "entrada": "enviar um arquivo na Conta movimento: 422 com detail 'Ainda não lemos PDF. Envie o extrato em OFX, que o banco oferece no internet banking.'; depois 201 com message 'Recebemos o extrato da Conta movimento de 10/2026: 30 movimentações. Obrigado!'",
+        "saida": "a mensagem do PDF e o formulário de novo com a Conta movimento escolhida; depois a mensagem de recebido e o botão 'Enviar outro extrato', que volta ao formulário"
+      }
+    },
+    {
+      "id": "c4",
+      "descricao": "Conta e arquivo são exigidos, e cada recusa do servidor aparece como veio",
+      "exemplo": {
+        "entrada": "enviar sem conta; enviar sem arquivo; 422 de banco errado; 413; falha de rede",
+        "saida": "'Escolha a conta bancária.'; 'Escolha o arquivo OFX do extrato.'; 'Este extrato é do banco 077, mas a conta escolhida é do banco 001. Escolha a conta certa.'; 'O arquivo passa de 20 MB. Exporte um período menor.'; 'Não foi possível falar com o Lastro. Confira sua conexão e tente de novo.'"
+      }
+    },
+    {
+      "id": "c5",
+      "descricao": "A página do cliente não usa sessão nem chama rota fora do link",
+      "exemplo": {
+        "entrada": "o fluxo de c1 e c3 com um fetch falso que grava cada caminho chamado",
+        "saida": "só caminhos que começam com /api/v1/publico/abc123; nenhuma chamada a /api/v1/session; o POST vai como multipart com bank_account_id e file"
+      }
+    }
+  ],
+  "verificacao": [
+    {
+      "criterio": "c1",
+      "comando": "pytest tests/web/test_web04_tela_do_cliente.py::test_web04_link_mostra_cliente_competencia_e_contas -q"
+    },
+    {
+      "criterio": "c2",
+      "comando": "pytest tests/web/test_web04_tela_do_cliente.py::test_web04_link_invalido_sem_formulario -q"
+    },
+    {
+      "criterio": "c3",
+      "comando": "pytest tests/web/test_web04_tela_do_cliente.py::test_web04_envio_mostra_resultado_e_tenta_de_novo -q"
+    },
+    {
+      "criterio": "c4",
+      "comando": "pytest tests/web/test_web04_tela_do_cliente.py::test_web04_exige_conta_e_arquivo_e_mostra_recusa -q"
+    },
+    {
+      "criterio": "c5",
+      "comando": "pytest tests/web/test_web04_tela_do_cliente.py::test_web04_sem_sessao_so_rotas_do_link -q"
+    }
+  ],
+  "evidencia": {
+    "verificado_em": "2026-12-03T11:03:36Z",
+    "commit": "31816f79e5ea",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/web/test_web04_tela_do_cliente.py::test_web04_link_mostra_cliente_competencia_e_contas -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/web/test_web04_tela_do_cliente.py::test_web04_link_invalido_sem_formulario -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/web/test_web04_tela_do_cliente.py::test_web04_envio_mostra_resultado_e_tenta_de_novo -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/web/test_web04_tela_do_cliente.py::test_web04_exige_conta_e_arquivo_e_mostra_recusa -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c5",
+        "comando": "pytest tests/web/test_web04_tela_do_cliente.py::test_web04_sem_sessao_so_rotas_do_link -q",
+        "resultado": "ok"
+      }
+    ]
+  }
+}

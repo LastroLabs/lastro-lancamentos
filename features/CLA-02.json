@@ -1,0 +1,131 @@
+{
+  "id": "CLA-02",
+  "titulo": "Parecidas",
+  "modulo": "classification",
+  "requisitos": [
+    "RF-CLA-04"
+  ],
+  "prioridade": "must",
+  "onda": 4,
+  "essencial": false,
+  "estado": "not_started",
+  "responsavel": "guin409",
+  "depende_de": [
+    "NUC-06"
+  ],
+  "bloqueada_por": null,
+  "tipo_verificacao": "comando",
+  "criterios": [
+    {
+      "id": "c1",
+      "descricao": "Parecida antes da IA",
+      "exemplo": {
+        "entrada": "Regra PAGTO ALUGUEL → 4102; PAGTO ALUGUEL SALA",
+        "saida": "4102, parecidas, média; a IA falsa não recebe"
+      }
+    },
+    {
+      "id": "c2",
+      "descricao": "Com prefixo, não sugere",
+      "exemplo": {
+        "entrada": "Regra PIX RECEBIDO CLIENTE → 1103; PIX RECEBIDO CONTRAPARTE",
+        "saida": "segue"
+      }
+    },
+    {
+      "id": "c3",
+      "descricao": "Empate",
+      "exemplo": {
+        "entrada": "Duas regras empatadas com contas diferentes",
+        "saida": "segue"
+      }
+    },
+    {
+      "id": "c4",
+      "descricao": "Nomes diferentes",
+      "exemplo": {
+        "entrada": "Regra PIX RECEBIDO MARIA EXEMPLO SOUZA → 3101; PIX RECEBIDO JOAO TESTE LIMA",
+        "saida": "segue"
+      }
+    },
+    {
+      "id": "c5",
+      "descricao": "Depois do histórico",
+      "exemplo": {
+        "entrada": "Linha com histórico exato",
+        "saida": "historico"
+      }
+    },
+    {
+      "id": "c6",
+      "descricao": "Sobrenome igual não basta",
+      "exemplo": {
+        "entrada": "Regra PIX RECEBIDO ANA LIMA → 3101; PIX RECEBIDO JOAO LIMA",
+        "saida": "segue"
+      }
+    },
+    {
+      "id": "c7",
+      "descricao": "Prefixos diferentes não se comparam",
+      "exemplo": {
+        "entrada": "Regra PIX ENVIADO MARIA EXEMPLO → 4104; PIX RECEBIDO MARIA EXEMPLO",
+        "saida": "segue"
+      }
+    },
+    {
+      "id": "c8",
+      "descricao": "Nome parecido no Inter",
+      "exemplo": {
+        "entrada": "Regra PIX ENVIADO CP JOAO EXEMPLO → 4104; PIX ENVIADO CP JOSE EXEMPLO",
+        "saida": "segue"
+      }
+    },
+    {
+      "id": "c9",
+      "descricao": "Prefixo novo da lista",
+      "exemplo": {
+        "entrada": "Regra TRANSF RECEBIDA MARIA SILVA → 3101; TRANSF RECEBIDA MARIO SILVA",
+        "saida": "segue"
+      }
+    }
+  ],
+  "verificacao": [
+    {
+      "criterio": "c1",
+      "comando": "pytest tests/classification/test_classification_similar.py::test_cla02_c1_parecida_antes_ia -q"
+    },
+    {
+      "criterio": "c2",
+      "comando": "pytest tests/classification/test_classification_similar.py::test_cla02_c2_prefixo_nao_sugere -q"
+    },
+    {
+      "criterio": "c3",
+      "comando": "pytest tests/classification/test_classification_similar.py::test_cla02_c3_empate -q"
+    },
+    {
+      "criterio": "c4",
+      "comando": "pytest tests/classification/test_classification_similar.py::test_cla02_c4_nomes_diferentes -q"
+    },
+    {
+      "criterio": "c5",
+      "comando": "pytest tests/classification/test_classification_similar.py::test_cla02_c5_depois_historico -q"
+    },
+    {
+      "criterio": "c6",
+      "comando": "pytest tests/classification/test_classification_similar.py::test_cla02_c6_sobrenome_igual_nao_basta -q"
+    },
+    {
+      "criterio": "c7",
+      "comando": "pytest tests/classification/test_classification_similar.py::test_cla02_c7_prefixos_diferentes_nao_comparam -q"
+    },
+    {
+      "criterio": "c8",
+      "comando": "pytest tests/classification/test_classification_similar.py::test_cla02_c8_nome_parecido_inter -q"
+    },
+    {
+      "criterio": "c9",
+      "comando": "pytest tests/classification/test_classification_similar.py::test_cla02_c9_prefixo_novo_lista -q"
+    }
+  ],
+  "evidencia": null
+}

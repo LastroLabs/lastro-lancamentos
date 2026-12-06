@@ -1,0 +1,79 @@
+{
+  "id": "CLA-03",
+  "titulo": "Transitória de verdade",
+  "modulo": "classification",
+  "requisitos": [
+    "RF-CLA-06"
+  ],
+  "prioridade": "must",
+  "onda": 4,
+  "essencial": false,
+  "estado": "not_started",
+  "responsavel": "jvsauma",
+  "depende_de": [
+    "NUC-06"
+  ],
+  "bloqueada_por": null,
+  "tipo_verificacao": "comando",
+  "criterios": [
+    {
+      "id": "c1",
+      "descricao": "A IA não recebe a transitória configurada",
+      "exemplo": {
+        "entrada": "Transitória 9999 \"Valores a classificar\"",
+        "saida": "a IA falsa recebe as contas sem 9999"
+      }
+    },
+    {
+      "id": "c2",
+      "descricao": "Resposta com a transitória vira \"não sei\"",
+      "exemplo": {
+        "entrada": "IA falsa responde 9999",
+        "saida": "nenhuma"
+      }
+    },
+    {
+      "id": "c3",
+      "descricao": "Reserva pelo nome",
+      "exemplo": {
+        "entrada": "Sem conta_transitoria_id e conta \"CONTA TRANSITORIA\"",
+        "saida": "não enviada"
+      }
+    },
+    {
+      "id": "c4",
+      "descricao": "Testes atuais",
+      "exemplo": {
+        "entrada": "Testes atuais",
+        "saida": "tests/classification, tests/review e tests/ai verdes sem edição"
+      }
+    }
+  ],
+  "verificacao": [
+    {
+      "criterio": "c1",
+      "comando": "pytest tests/classification/test_classification_transitory.py::test_cla03_c1_ia_nao_recebe_transitoria_configurada -q"
+    },
+    {
+      "criterio": "c2",
+      "comando": "pytest tests/classification/test_classification_transitory.py::test_cla03_c2_resposta_transitoria_vira_nao_sei -q"
+    },
+    {
+      "criterio": "c3",
+      "comando": "pytest tests/classification/test_classification_transitory.py::test_cla03_c3_reserva_pelo_nome -q"
+    },
+    {
+      "criterio": "c4",
+      "comando": "pytest tests/classification -q"
+    },
+    {
+      "criterio": "c4",
+      "comando": "pytest tests/review -q"
+    },
+    {
+      "criterio": "c4",
+      "comando": "pytest tests/ai -q"
+    }
+  ],
+  "evidencia": null
+}

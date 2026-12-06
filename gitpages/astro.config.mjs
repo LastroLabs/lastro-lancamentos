@@ -7,6 +7,8 @@ import starlightThemeRapidePlugin from "starlight-theme-rapide";
 export default defineConfig({
 	site: "https://lastrolabs.github.io",
 	base: "/lastro-lancamentos/",
+	// Starlight 0.43 now follows Astro's default ("attribute"); keep the old CSS specificity.
+	scopedStyleStrategy: "where",
 	markdown:{
 		gfm:true,
 	},
@@ -34,6 +36,7 @@ export default defineConfig({
 					items: [
 						{ label: "O que é o Lastro", slug: "home/sobre" },
 						{ label: "Equipe", slug: "home/equipe" },
+						{ label: "Status da implementação", slug: "status/implementacao", badge: { text: "02/12", variant: "tip" } },
 					],
 				},
 				{

@@ -318,11 +318,11 @@
 		},
 		{
 			"id": "RF-SEG-03",
-			"selo": null,
+			"selo": "AJUSTADO",
 			"prioridade": "Must",
 			"area": "Acesso e segurança",
-			"requisito": "O sistema deve remover CPF, CNPJ e números de agência e conta das descrições antes de enviá-las a um serviço externo de IA.",
-			"criterio": "Teste com extratos que contêm esses dados: a requisição enviada ao serviço de IA não contém nenhum deles. Ver decisão D-03 sobre nomes.",
+			"requisito": "O sistema deve remover CPF, CNPJ, números de agência e conta, telefone, e-mail e chave Pix das descrições antes de enviá-las a um serviço externo de IA. (Ajustado em 26/11: no v0.2 eram só CPF, CNPJ, agência e conta; ver decisão RF-SEG-03/A1.)",
+			"criterio": "Teste com extratos que contêm esses dados: a requisição enviada ao serviço de IA não contém nenhum deles. Ver decisão D-03 sobre nomes. (Ajustado em 26/11, ver decisão RF-SEG-03/A1.)",
 			"origem": "v2 (riscos, regras do harness)",
 			"decisoes": [
 				"D-03"

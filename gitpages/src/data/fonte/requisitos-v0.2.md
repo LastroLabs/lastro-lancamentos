@@ -7,6 +7,13 @@ Fonte: **Requisitos funcionais v0.2, 07/11/2026**. É a fonte de verdade do esco
 
 Ajuste posterior à v0.2: o RF-CAD-01 foi relido em 18/11/2026 pela decisão P-02a (só o chefe cadastra cliente), registrada no `docs/decisoes/DECISIONS.md` e em [Decisão: acesso e cadastro](/lastro-lancamentos/decisoes/acesso-e-cadastro/). O RF-AUT-02 e o RF-AUT-03 foram ajustados em 22/11/2026 pela decisão P-09 (o chefe vê a lista do escritório, acessa só os clientes atribuídos a ele e pode se atribuir um cliente), no mesmo registro.
 
+Ajuste posterior à v0.2, para a onda final (05/12/2026, `docs/decisoes/DECISIONS.md`, seção 17). As tabelas abaixo mantêm o texto original, e estas restrições valem sobre ele:
+
+- **RF-LEI-03** (D-H, atualiza a D-04): os PDFs lidos são do **Inter e do Santander** (Extrato Consolidado Inteligente PJ). O Banco do Brasil fica fora desta onda.
+- **RF-PER-02** (D-J): não há a opção "outro" com texto livre.
+- **RF-CLA-02b** (D-R): a transferência própria é reconhecida pelo texto, não por par de movimentações de mesmo valor e data.
+- **RF-ENV-03** (D-S): "parcial" é o extrato aceito com aviso de cobertura incompleta.
+
 - **Selos:** NOVO e AJUSTADO marcam o que mudou na v0.2.
 - **Origem:** v2 (proposta v2), Esc.1 e Esc.2 (escritórios-piloto), Ata, Proposta e Equipe, como estão no documento.
 - **[definir]:** valor ainda aberto. A lista está em [Escopo do MVP](/lastro-lancamentos/visao/escopo-mvp/#valores-a-definir).
@@ -31,7 +38,7 @@ Ajuste posterior à v0.2: o RF-CAD-01 foi relido em 18/11/2026 pela decisão P-0
 | RF-AUT-04 (NOVO) | O sistema deve encerrar o acesso do contador anterior e conceder o acesso ao novo, imediatamente, quando o chefe reatribuir um cliente. | Depois de trocar as empresas 1 e 2 entre os contadores A e B, A recebe "sem acesso" ao abrir a empresa 1, mesmo com sessão aberta e por endereço direto, e B abre a empresa 1 sem novo login. Dados e aprendizado do cliente permanecem com o cliente. | Equipe |
 | RF-SEG-01 | O sistema deve gerar o link do cliente com um código imprevisível e com validade, e permitir que o contador o invalide. | Link expirado ou invalidado mostra mensagem de link inválido e não dá acesso a nenhum dado. O prazo de validade fica em configuração [definir]. | Proposta, v2 |
 | RF-SEG-02 | O sistema deve isolar os dados de cada escritório. | Um usuário de um escritório não consegue ler dados de outro escritório por nenhuma tela nem endereço. | Proposta |
-| RF-SEG-03 | O sistema deve remover CPF, CNPJ e números de agência e conta das descrições antes de enviá-las a um serviço externo de IA. | Teste com extratos que contêm esses dados: a requisição enviada ao serviço de IA não contém nenhum deles. Ver decisão D-03 sobre nomes. | v2 (riscos, regras do harness) |
+| RF-SEG-03 (AJUSTADO) | O sistema deve remover CPF, CNPJ, números de agência e conta, telefone, e-mail e chave Pix das descrições antes de enviá-las a um serviço externo de IA. (Ajustado em 26/11: no v0.2 eram só CPF, CNPJ, agência e conta; ver decisão RF-SEG-03/A1.) | Teste com extratos que contêm esses dados: a requisição enviada ao serviço de IA não contém nenhum deles. Ver decisão D-03 sobre nomes. (Ajustado em 26/11, ver decisão RF-SEG-03/A1.) | v2 (riscos, regras do harness) |
 
 ### Cadastro
 

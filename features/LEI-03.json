@@ -1,0 +1,120 @@
+{
+  "id": "LEI-03",
+  "titulo": "Ler o PDF do Santander (Extrato Consolidado Inteligente PJ)",
+  "modulo": "parsing",
+  "requisitos": [
+    "RF-LEI-03",
+    "RF-LEI-04"
+  ],
+  "prioridade": "must",
+  "onda": 4,
+  "essencial": false,
+  "estado": "not_started",
+  "responsavel": "camposs04",
+  "depende_de": [
+    "NUC-05"
+  ],
+  "bloqueada_por": null,
+  "tipo_verificacao": "comando",
+  "criterios": [
+    {
+      "id": "c1",
+      "descricao": "Lê o sintético",
+      "exemplo": {
+        "entrada": "Lê o sintético",
+        "saida": "Linhas, créditos e débitos = gabarito; 033; período do mês; saldo final do Resumo"
+      }
+    },
+    {
+      "id": "c2",
+      "descricao": "Data herdada na virada de página",
+      "exemplo": {
+        "entrada": "Data herdada na virada de página",
+        "saida": "Primeira linha da página 3 recebe a última data da página 2"
+      }
+    },
+    {
+      "id": "c3",
+      "descricao": "Complemento",
+      "exemplo": {
+        "entrada": "PIX RECEBIDO + NOME FICTICIO → PIX RECEBIDO NOME FICTICIO; PAGAMENTO DARF EM CANAIS + INTERNET SIMPLES NACIONAL",
+        "saida": "uma movimentação"
+      }
+    },
+    {
+      "id": "c4",
+      "descricao": "Sinal e documento",
+      "exemplo": {
+        "entrada": "1.700,00- → −170000; 200,00 → 20000; - 200,00 com documento vazio",
+        "saida": "+20000; página de 14 pt lê igual"
+      }
+    },
+    {
+      "id": "c5",
+      "descricao": "Integridade",
+      "exemplo": {
+        "entrada": "Total adulterado ou linha removida",
+        "saida": "PDF_INCOMPLETE"
+      }
+    },
+    {
+      "id": "c6",
+      "descricao": "Outros modelos",
+      "exemplo": {
+        "entrada": "Sintético Extrato_PF_A4_Inteligente → PDF_UNKNOWN; formato do comprovante do Internet Banking",
+        "saida": "PDF_UNKNOWN"
+      }
+    },
+    {
+      "id": "c7",
+      "descricao": "Investimentos fora",
+      "exemplo": {
+        "entrada": "Tabela de investimentos depois do SALDO EM final",
+        "saida": "ignorada"
+      }
+    },
+    {
+      "id": "c8",
+      "descricao": "Ponta a ponta",
+      "exemplo": {
+        "entrada": "Conta 033 criada no teste, PDF pelo link",
+        "saida": "201"
+      }
+    }
+  ],
+  "verificacao": [
+    {
+      "criterio": "c1",
+      "comando": "pytest tests/parsing/test_parsing_santander_pdf.py::test_lei03_c1_le_sintetico -q"
+    },
+    {
+      "criterio": "c2",
+      "comando": "pytest tests/parsing/test_parsing_santander_pdf.py::test_lei03_c2_data_herdada_virada_pagina -q"
+    },
+    {
+      "criterio": "c3",
+      "comando": "pytest tests/parsing/test_parsing_santander_pdf.py::test_lei03_c3_complemento -q"
+    },
+    {
+      "criterio": "c4",
+      "comando": "pytest tests/parsing/test_parsing_santander_pdf.py::test_lei03_c4_sinal_documento -q"
+    },
+    {
+      "criterio": "c5",
+      "comando": "pytest tests/parsing/test_parsing_santander_pdf.py::test_lei03_c5_integridade -q"
+    },
+    {
+      "criterio": "c6",
+      "comando": "pytest tests/parsing/test_parsing_santander_pdf.py::test_lei03_c6_outros_modelos -q"
+    },
+    {
+      "criterio": "c7",
+      "comando": "pytest tests/parsing/test_parsing_santander_pdf.py::test_lei03_c7_investimentos_fora -q"
+    },
+    {
+      "criterio": "c8",
+      "comando": "pytest tests/parsing/test_parsing_santander_pdf.py::test_lei03_c8_ponta_ponta -q"
+    }
+  ],
+  "evidencia": null
+}

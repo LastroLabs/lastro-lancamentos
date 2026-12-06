@@ -1,0 +1,138 @@
+{
+  "id": "CAD-09",
+  "titulo": "Contas das regras e dos sócios, e a resposta reaplicada",
+  "modulo": "registry",
+  "requisitos": [
+    "RF-CLA-02a",
+    "RF-CLA-02c",
+    "RF-CLA-10",
+    "RF-MAQ-01",
+    "RF-PER-05"
+  ],
+  "prioridade": "should",
+  "onda": 4,
+  "essencial": false,
+  "estado": "not_started",
+  "responsavel": "guin409",
+  "depende_de": [
+    "NUC-06",
+    "NUC-07",
+    "PER-01",
+    "REV-02"
+  ],
+  "bloqueada_por": null,
+  "tipo_verificacao": "comando",
+  "criterios": [
+    {
+      "id": "c1",
+      "descricao": "Ler",
+      "exemplo": {
+        "entrada": "EMP-1 com tarifa 4101",
+        "saida": "9 tipos, tarifa com 4101 e nome; sócios nulos"
+      }
+    },
+    {
+      "id": "c2",
+      "descricao": "Gravar regra",
+      "exemplo": {
+        "entrada": "PUT …/rule-accounts/maquininha {1104}",
+        "saida": "200; get_rule_accounts com maquininha"
+      }
+    },
+    {
+      "id": "c3",
+      "descricao": "Gravar sócio",
+      "exemplo": {
+        "entrada": "PUT …/partner-accounts/saida {4104}",
+        "saida": "200"
+      }
+    },
+    {
+      "id": "c4",
+      "descricao": "Só analítica",
+      "exemplo": {
+        "entrada": "41 → 422 de grupo; 7777",
+        "saida": "422 de conta ausente"
+      }
+    },
+    {
+      "id": "c5",
+      "descricao": "P-09",
+      "exemplo": {
+        "entrada": "contador_b → 404; chefe_1 não atribuído → 403; sem sessão",
+        "saida": "401"
+      }
+    },
+    {
+      "id": "c6",
+      "descricao": "Tela",
+      "exemplo": {
+        "entrada": "11 linhas; escolher \"1104\" na maquininha → PUT; sem plano",
+        "saida": "aviso"
+      }
+    },
+    {
+      "id": "c7",
+      "descricao": "Reaplicar",
+      "exemplo": {
+        "entrada": "Resposta despesa sem conta; o contador configura despesa → 4102; POST …/classify",
+        "saida": "as linhas com 4102/cliente, em \"Confirmadas pelo cliente\""
+      }
+    },
+    {
+      "id": "c8",
+      "descricao": "\"Não sei\" não reaplica",
+      "exemplo": {
+        "entrada": "Resposta nao_sei",
+        "saida": "continua nenhuma depois do classify"
+      }
+    },
+    {
+      "id": "c9",
+      "descricao": "Revisada fica de fora",
+      "exemplo": {
+        "entrada": "Linha aceita pelo contador antes da configuração",
+        "saida": "não muda"
+      }
+    }
+  ],
+  "verificacao": [
+    {
+      "criterio": "c1",
+      "comando": "pytest tests/registry/test_registry_rule_routes.py::test_cad09_c1_ler -q"
+    },
+    {
+      "criterio": "c2",
+      "comando": "pytest tests/registry/test_registry_rule_routes.py::test_cad09_c2_gravar_regra -q"
+    },
+    {
+      "criterio": "c3",
+      "comando": "pytest tests/registry/test_registry_rule_routes.py::test_cad09_c3_gravar_socio -q"
+    },
+    {
+      "criterio": "c4",
+      "comando": "pytest tests/registry/test_registry_rule_routes.py::test_cad09_c4_so_analitica -q"
+    },
+    {
+      "criterio": "c5",
+      "comando": "pytest tests/registry/test_registry_rule_routes.py::test_cad09_c5_p_09 -q"
+    },
+    {
+      "criterio": "c6",
+      "comando": "pytest tests/web/test_web_rule_accounts.py::test_cad09_c6_tela -q"
+    },
+    {
+      "criterio": "c7",
+      "comando": "pytest tests/questions/test_questions_reapply.py::test_cad09_c7_reaplicar -q"
+    },
+    {
+      "criterio": "c8",
+      "comando": "pytest tests/questions/test_questions_reapply.py::test_cad09_c8_nao_sei_nao_reaplica -q"
+    },
+    {
+      "criterio": "c9",
+      "comando": "pytest tests/questions/test_questions_reapply.py::test_cad09_c9_revisada_fica_fora -q"
+    }
+  ],
+  "evidencia": null
+}

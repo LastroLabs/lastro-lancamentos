@@ -1,0 +1,112 @@
+{
+  "id": "IA-07",
+  "titulo": "Vocabulário real na anonimização",
+  "modulo": "ai",
+  "requisitos": [
+    "RF-SEG-03",
+    "RF-CLA-05"
+  ],
+  "prioridade": "must",
+  "onda": 4,
+  "essencial": false,
+  "estado": "passing",
+  "responsavel": "guin409",
+  "depende_de": [],
+  "bloqueada_por": null,
+  "tipo_verificacao": "comando",
+  "criterios": [
+    {
+      "id": "c1",
+      "descricao": "Descrições bancárias legíveis",
+      "exemplo": {
+        "entrada": "As quatro do problema, mais TARIFA AVULSA ENVIO PIX, RESGATE CONTAMAX AUTOMATICO, DEP DINHEIRO ATM, TRANSF VALOR P/ CONTA DIF TITULAR",
+        "saida": "nenhuma palavra da operação vira PESSOA_ ou EMPRESA_ (exceto VALOR, CAIXA, TITULAR, aceitas como troca conhecida)"
+      }
+    },
+    {
+      "id": "c2",
+      "descricao": "Nomes inteiros",
+      "exemplo": {
+        "entrada": "TED RECEBIDA MARCOS NO TESTE → um só pseudônimo para \"MARCOS NO TESTE\"; PIX RECEBIDO JOAO CAIXA FICTICIO",
+        "saida": "um só pseudônimo"
+      }
+    },
+    {
+      "id": "c3",
+      "descricao": "Protegidos continuam",
+      "exemplo": {
+        "entrada": "PIX RECEBIDO MARIA EXEMPLO DA SILVA → PIX RECEBIDO PESSOA_001; Pix enviado: \"Cp :60701190-JOAO EXEMPLO\"",
+        "saida": "sem nome e sem número"
+      }
+    },
+    {
+      "id": "c4",
+      "descricao": "Testes da IA verdes",
+      "exemplo": {
+        "entrada": "Testes da IA verdes",
+        "saida": "pytest tests/ai -q verde (\"sem edição\" do test_anonimizar.py é conferido na revisão, regra 3)"
+      }
+    },
+    {
+      "id": "c5",
+      "descricao": "O YAML lê os conectores certos",
+      "exemplo": {
+        "entrada": "O YAML lê os conectores certos",
+        "saida": "load_preservation_lists().connectors contém NO, NA e EM e não contém FALSE"
+      }
+    }
+  ],
+  "verificacao": [
+    {
+      "criterio": "c1",
+      "comando": "pytest tests/ai/test_ai_preservation_real_banks.py::test_ia07_c1_descricoes_bancarias_legiveis -q"
+    },
+    {
+      "criterio": "c2",
+      "comando": "pytest tests/ai/test_ai_preservation_real_banks.py::test_ia07_c2_nomes_inteiros -q"
+    },
+    {
+      "criterio": "c3",
+      "comando": "pytest tests/ai/test_ai_preservation_real_banks.py::test_ia07_c3_protegidos_continuam -q"
+    },
+    {
+      "criterio": "c4",
+      "comando": "pytest tests/ai -q"
+    },
+    {
+      "criterio": "c5",
+      "comando": "pytest tests/ai/test_ai_preservation_real_banks.py::test_ia07_c5_yaml_le_conectores_certos -q"
+    }
+  ],
+  "evidencia": {
+    "verificado_em": "2026-12-05T21:37:05Z",
+    "commit": "cba89d677ae2",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/ai/test_ai_preservation_real_banks.py::test_ia07_c1_descricoes_bancarias_legiveis -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/ai/test_ai_preservation_real_banks.py::test_ia07_c2_nomes_inteiros -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/ai/test_ai_preservation_real_banks.py::test_ia07_c3_protegidos_continuam -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/ai -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c5",
+        "comando": "pytest tests/ai/test_ai_preservation_real_banks.py::test_ia07_c5_yaml_le_conectores_certos -q",
+        "resultado": "ok"
+      }
+    ]
+  }
+}

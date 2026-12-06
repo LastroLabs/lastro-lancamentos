@@ -1,0 +1,57 @@
+{
+  "id": "IA-08",
+  "titulo": "Lotes e max_tokens",
+  "modulo": "ai",
+  "requisitos": [
+    "RF-CLA-05"
+  ],
+  "prioridade": "could",
+  "onda": 4,
+  "essencial": false,
+  "estado": "not_started",
+  "responsavel": null,
+  "depende_de": [],
+  "bloqueada_por": null,
+  "tipo_verificacao": "comando",
+  "criterios": [
+    {
+      "id": "c1",
+      "descricao": "Ordem",
+      "exemplo": {
+        "entrada": "60 linhas, lote 25",
+        "saida": "3 chamadas; ordem mantida"
+      }
+    },
+    {
+      "id": "c2",
+      "descricao": "Falha isolada",
+      "exemplo": {
+        "entrada": "Timeout duas vezes na segunda",
+        "saida": "linhas 26 a 50 \"não sei\""
+      }
+    },
+    {
+      "id": "c3",
+      "descricao": "Cache",
+      "exemplo": {
+        "entrada": "Repetir",
+        "saida": "0 chamadas"
+      }
+    }
+  ],
+  "verificacao": [
+    {
+      "criterio": "c1",
+      "comando": "pytest tests/ai/test_ai_batches.py::test_ia08_c1_ordem -q"
+    },
+    {
+      "criterio": "c2",
+      "comando": "pytest tests/ai/test_ai_batches.py::test_ia08_c2_falha_isolada -q"
+    },
+    {
+      "criterio": "c3",
+      "comando": "pytest tests/ai/test_ai_batches.py::test_ia08_c3_cache -q"
+    }
+  ],
+  "evidencia": null
+}

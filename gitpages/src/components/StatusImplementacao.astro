@@ -1,0 +1,182 @@
+---
+// Tables of the "Status da implementação" page. Every number comes from src/data/status.json
+// (scripts/gerar-status.mjs); nothing here is computed by hand.
+import status from '../data/status.json';
+
+interface Props {
+	vista: 'resumo' | 'modulos' | 'ondas' | 'fichas' | 'escopo';
+}
+const { vista } = Astro.props;
+
+const fmt = (n: number | null) => (n === null ? 'sem dado' : `${n.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`);
+const g = status.geral;
+const e = status.escopoMust;
+const ROTULO: Record<string, string> = {
+	passing: 'passing',
+	in_progress: 'em andamento',
+	regressed: 'regrediu',
+	blocked: 'bloqueada',
+	not_started: 'não iniciada',
+};
+const SITUACAO: Record<string, string> = {
+	coberto: 'todas as fichas passing',
+	parcial: 'parte das fichas passing',
+	naoIniciado: 'só fichas não iniciadas',
+	semFicha: 'sem ficha',
+};
+const ficha = (id: string) => `https://github.com/LastroLabs/lastro-lancamentos/blob/developer/features/${id}.json`;
+---
+
+{
+	vista === 'resumo' && (
+		<div class="st-cards">
+			<div class="st-card st-card--main">
+				<span class="st-num">{fmt(g.pctCriterios)}</span>
+				<span class="st-rot">dos critérios de aceite das fichas</span>
+				<span class="st-det">{g.criteriosPassing} de {g.criterios} critérios, em fichas <code>passing</code></span>
+			</div>
+			<div class="st-card">
+				<span class="st-num">{fmt(g.pctFichas)}</span>
+				<span class="st-rot">das fichas</span>
+				<span class="st-det">{g.fichasPassing} de {g.fichas} fichas <code>passing</code></span>
+			</div>
+			<div class="st-card">
+				<span class="st-num">{fmt(e.pctCoberto)}</span>
+				<span class="st-rot">dos requisitos Must</span>
+				<span class="st-det">{e.coberto} de {e.total} com todas as fichas <code>passing</code>; {e.semFicha} ainda sem ficha</span>
+			</div>
+		</div>
+	)
+}
+
+{
+	(vista === 'modulos' || vista === 'ondas') && (
+		<table class="st-tab">
+			<thead>
+				<tr>
+					<th>{vista === 'modulos' ? 'Módulo' : 'Onda'}</th>
+					<th>Critérios passing</th>
+					<th>%</th>
+					<th>Fichas passing</th>
+					<th>Não iniciadas</th>
+				</tr>
+			</thead>
+			<tbody>
+				{(vista === 'modulos' ? status.porModulo : status.porOnda).map((l) => (
+					<tr>
+						<td>{vista === 'modulos' ? <code>{(l as { modulo: string }).modulo}</code> : `S${(l as { onda: number }).onda}`}</td>
+						<td>
+							{l.criteriosPassing} / {l.criterios}
+							<span class="st-barra" aria-hidden="true"><span style={`width:${l.pctCriterios ?? 0}%`} /></span>
+						</td>
+						<td>{fmt(l.pctCriterios)}</td>
+						<td>{l.fichasPassing} / {l.fichas}</td>
+						<td>{l.porEstado.not_started}</td>
+					</tr>
+				))}
+			</tbody>
+		</table>
+	)
+}
+
+{
+	vista === 'escopo' && (
+		<table class="st-tab">
+			<thead>
+				<tr><th>Situação do requisito Must</th><th>Requisitos</th><th>IDs</th></tr>
+			</thead>
+			<tbody>
+				{(['coberto', 'parcial', 'naoIniciado', 'semFicha'] as const).map((s) => (
+					<tr>
+						<td>{SITUACAO[s]}</td>
+						<td>{e[s]}</td>
+						<td class="st-ids">{status.requisitosMust.filter((r) => r.situacao === s).map((r) => r.id).join(', ')}</td>
+					</tr>
+				))}
+			</tbody>
+		</table>
+	)
+}
+
+{
+	vista === 'fichas' && (
+		<table class="st-tab">
+			<thead>
+				<tr><th>Ficha</th><th>Título</th><th>Módulo</th><th>Onda</th><th>Estado</th><th>Critérios</th><th>Responsável</th><th>Evidência</th></tr>
+			</thead>
+			<tbody>
+				{status.fichas.map((f) => (
+					<tr>
+						<td><a href={ficha(f.id)}><code>{f.id}</code></a></td>
+						<td>{f.titulo}</td>
+						<td><code>{f.modulo}</code></td>
+						<td>S{f.onda}</td>
+						<td><span class={`st-estado st-estado--${f.estado}`}>{ROTULO[f.estado] ?? f.estado}</span></td>
+						<td>{f.criterios}</td>
+						<td>{f.responsavel ?? '—'}</td>
+						<td>{f.evidencia?.commit ? <code>{f.evidencia.commit.slice(0, 7)}</code> : '—'}</td>
+					</tr>
+				))}
+			</tbody>
+		</table>
+	)
+}
+
+<style>
+	.st-cards {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+		gap: 0.75rem;
+	}
+	.st-card {
+		display: flex;
+		flex-direction: column;
+		gap: 0.2rem;
+		padding: 0.9rem 1rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.5rem;
+	}
+	.st-card--main {
+		border-color: var(--sl-color-accent);
+	}
+	.st-num {
+		font-size: var(--sl-text-3xl);
+		font-weight: 600;
+		line-height: 1.1;
+		color: var(--sl-color-white);
+	}
+	.st-rot {
+		font-weight: 600;
+	}
+	.st-det {
+		font-size: var(--sl-text-sm);
+		color: var(--sl-color-gray-3);
+	}
+	.st-barra {
+		display: block;
+		height: 0.3rem;
+		margin-top: 0.25rem;
+		background: var(--sl-color-gray-6);
+		border-radius: 0.2rem;
+	}
+	.st-barra > span {
+		display: block;
+		height: 100%;
+		background: var(--sl-color-accent);
+		border-radius: 0.2rem;
+	}
+	.st-ids {
+		font-size: var(--sl-text-xs);
+	}
+	.st-estado {
+		white-space: nowrap;
+		font-size: var(--sl-text-sm);
+	}
+	.st-estado--passing {
+		color: var(--sl-color-green);
+	}
+	.st-estado--regressed,
+	.st-estado--blocked {
+		color: var(--sl-color-red);
+	}
+</style>
