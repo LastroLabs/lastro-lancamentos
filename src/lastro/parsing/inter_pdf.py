@@ -8,8 +8,11 @@ from lastro.parsing.contracts import ParsedStatement, UnreadableStatementError
 from lastro.parsing.pdf_text import PDF_UNKNOWN
 
 
-def read_inter_pdf(lines: list[list[str]]) -> ParsedStatement:
-    """Read the lines of an Inter statement (one list per page, from `extract_lines`).
+def read_inter_pdf(data: bytes) -> ParsedStatement:
+    """Read an Inter statement in PDF; the text comes from `pdf_text.extract_lines(data)`.
+
+    Args:
+        data: bytes of the PDF, as received (BOM and leading spaces allowed).
 
     Raises:
         UnreadableStatementError: always, with `PDF_UNKNOWN`, until the LEI-02.

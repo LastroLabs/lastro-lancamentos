@@ -8,8 +8,11 @@ from lastro.parsing.contracts import ParsedStatement, UnreadableStatementError
 from lastro.parsing.pdf_text import PDF_UNKNOWN
 
 
-def read_santander_pdf(lines: list[list[str]]) -> ParsedStatement:
-    """Read the lines of a Santander statement (one list per page, from `extract_lines`).
+def read_santander_pdf(data: bytes) -> ParsedStatement:
+    """Read a Santander statement in PDF; the text comes from `pdf_text.extract_lines(data)`.
+
+    Args:
+        data: bytes of the PDF, as received (BOM and leading spaces allowed).
 
     Raises:
         UnreadableStatementError: always, with `PDF_UNKNOWN`, until the LEI-03.

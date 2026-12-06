@@ -19,7 +19,6 @@ Fundação da onda 4: `pdfplumber` e `openpyxl`, `read_statement` com as recusas
 Revisão do PR da NUC-05 (base `developer`). Depois de mergeado, LEI-02 e LEI-03 podem rodar o `hx feature start`; próxima ficha do dono: NUC-06.
 
 ## Bloqueios e perguntas
-- Assinatura dos leitores de PDF: a task T4 pede `read_inter_pdf(lines)` e `read_santander_pdf(lines)`; o plano da onda (§4 e §6) escreve `(data)`. Ficou `lines`; confirmar na issue #176 com quem faz LEI-02/LEI-03.
 - A imagem `api` cresceu 89 MB (344 → 433 MB), contra ~20 MB estimados no plano: `pypdfium2`, `pillow` e `cryptography` vêm junto. Aceitar ou rever no PR.
 - Sugerir no PR a atualização da exceção F4 em `ARCHITECTURE.md:195` (`questions/models.py` e `export/models.py`).
 
@@ -53,6 +52,7 @@ Revisão do PR da NUC-05 (base `developer`). Depois de mergeado, LEI-02 e LEI-03
 - 05/12 · S2 · Mensagens `PDF_*` definidas em `parsing/pdf_text.py` e reexportadas em `parsing/service.py` (evita import circular com os leitores).
 - 05/12 · S2 · PDF sem nenhuma página → `PDF_UNKNOWN` (não `PDF_NO_TEXT`), para o `%PDF` corrompido que o `pdfplumber` abre sem páginas.
 - 05/12 · S2 · `0010` com dois índices além do plano §5 (`pergunta` por escritório/cliente/competência e `pergunta_movimentacao` por escritório/pergunta): a onda tem uma só migração (D-O), então não daria para criá-los depois. Remover se o revisor não quiser.
+- 05/12 · S2 · Leitores de PDF recebem `data` (bytes), não as linhas: segue o contrato do plano da onda §6 e os contextos da LEI-02/03 (decisão de caio-nascime; a task T4 dizia "linhas" e foi anotada). O texto é extraído duas vezes (reconhecer o banco e ler).
 - 05/12 · S2 · `ruff format` só nos arquivos novos ou tocados; `tools/demo.py` já estava fora do formato e ficou assim (o `hx verify` roda só `ruff check`).
 
 ## Fim de sessão

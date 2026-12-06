@@ -42,9 +42,11 @@ e aviso aos dois (regra 11).
 3. **Banco pelo texto:** Inter = "Instituição: Banco Inter" **e** "Saldo do dia:"; Santander =
    "EXTRATO CONSOLIDADO INTELIGENTE" **e** "Extrato_PJ_A4_Inteligente". Sem as marcas →
    `PDF_UNKNOWN`.
-4. **Leitores:** `inter_pdf.read_inter_pdf(lines)` (LEI-02) e
-   `santander_pdf.read_santander_pdf(lines)` (LEI-03) recebem as linhas do passo 2. Na NUC-05
-   os dois ainda recusam com `PDF_UNKNOWN`. `PDF_INCOMPLETE` existe para eles.
+4. **Leitores:** `inter_pdf.read_inter_pdf(data)` (LEI-02) e
+   `santander_pdf.read_santander_pdf(data)` (LEI-03) recebem os bytes do PDF, como chegaram, e
+   chamam `extract_lines(data)` eles mesmos (o texto é extraído duas vezes: uma para reconhecer
+   o banco e outra no leitor). Na NUC-05 os dois ainda recusam com `PDF_UNKNOWN`.
+   `PDF_INCOMPLETE` existe para eles.
 
 PDFs de teste: `tools/pdf_sintetico.py::write_text_pdf(pages)` (Helvetica WinAnsi, texto
 cp1252). Linhas a **ao menos 8 pt** de distância, senão o `pdfplumber` intercala o texto. O

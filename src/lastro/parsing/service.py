@@ -67,10 +67,12 @@ def read_statement(data: bytes) -> ParsedStatement:
     if not ofx._is_pdf(data):
         return read_ofx(data)
 
-    lines = extract_lines(data)
-    text = "\n".join(line for page in lines for line in page)
+    # The text is read here only to recognize the bank; each reader reads the PDF itself
+    # (contract of the wave plan, §6: `read_inter_pdf(data)`, `read_santander_pdf(data)`).
+    pages = extract_lines(data)
+    text = "\n".join(line for page in pages for line in page)
     if all(mark in text for mark in _INTER_MARKS):
-        return read_inter_pdf(lines)
+        return read_inter_pdf(data)
     if all(mark in text for mark in _SANTANDER_MARKS):
-        return read_santander_pdf(lines)
+        return read_santander_pdf(data)
     raise UnreadableStatementError(PDF_UNKNOWN)

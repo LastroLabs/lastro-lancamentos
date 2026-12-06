@@ -56,7 +56,7 @@
 - **Critérios de aceite:**
   - [ ] `parsing/service.py::read_statement(data) -> ParsedStatement`; `ofx._is_pdf` decide o caminho
   - [ ] Marcas: Inter = "Instituição: Banco Inter" **e** "Saldo do dia:"; Santander = "EXTRATO CONSOLIDADO INTELIGENTE" **e** "Extrato_PJ_A4_Inteligente"
-  - [ ] `parsing/inter_pdf.py::read_inter_pdf` e `parsing/santander_pdf.py::read_santander_pdf` recebem as linhas e levantam `PDF_UNKNOWN`
+  - [ ] `parsing/inter_pdf.py::read_inter_pdf` e `parsing/santander_pdf.py::read_santander_pdf` recebem os bytes do PDF (`data`) e levantam `PDF_UNKNOWN` (05/12, por caio-nascime: era "recebem as linhas"; mudou para seguir o contrato do plano da onda §6 e os contextos da LEI-02/03, issue #176)
   - [ ] `PDF_UNKNOWN`, `PDF_NO_TEXT`, `PDF_INCOMPLETE` públicas em `parsing` com os textos do plano 9.1 (pergunta 1)
   - [ ] `read_ofx` e `MSG_PDF` intocados; `read_statement(OFX)` == `read_ofx(OFX)`
   - [ ] issue `contrato:` aberta para `parsing.read_statement` e as mensagens (regra 11); `docs/modulos/parsing.md` atualizado
