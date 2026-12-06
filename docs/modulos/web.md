@@ -11,7 +11,7 @@ Tudo roda no contêiner `dev`; não é preciso instalar Node na máquina.
 | `web/src/copy/` | todo texto de tela, em JSON: `general`, `manager`, `accountant`, `client`, `chart`; `index.ts` os reúne |
 | `web/src/pages/` | `SignIn`, `Invitation`, `NotFound`, `Home`, `PortfolioPage` (carteira do chefe e do contador); por papel: `manager/`, `accountant/`, `client/` |
 | `web/src/components/` | navegação, tema, diálogos, clientes e equipe do chefe, plano de contas, envio e revisão |
-| `web/src/format/` | CNPJ, datas, dinheiro e nome de pessoa |
+| `web/src/format/` | CNPJ, datas, dinheiro, nome de pessoa e URL pública (`publicUrl.ts`) |
 | `web/src/styles/` | tokens e layout claro/noturno do Pacote_Design |
 | `web/src/router.tsx` | TanStack Router em código; `createAppRouter({ history, apiClient, now })` |
 | `web/tests/` | testes de componente (Vitest + Testing Library) |
@@ -75,14 +75,15 @@ oferecida pelo próprio quadro ou deixa pendente. Cada extrato oferece `POST /st
 para classificar de novo. Toda ação recarrega o quadro. O tratamento das recusas da API usa o
 `detail` quando apropriado; a falha de conexão tem mensagem própria.
 
-**Tela do cliente pelo link (WEB-04).** `/enviar/$token` (`pages/client/ClientUpload.tsx`) não usa
-sessão e só chama rotas `/api/v1/publico/{code}`. O fluxo é sequencial:
+**Tela do cliente pelo link (WEB-04 e WEB-06).** `/enviar/$token` (`pages/client/ClientUpload.tsx`) não usa
+sessão e só chama rotas `/api/v1/publico/{code}`. A página usa coluna única fluida (320 a 1280 px, sem moldura
+de celular) e mantém `ClientQuestions` montada abaixo do conteúdo quando o link é válido. O fluxo é sequencial:
 
 1. Abre o link: `GET /api/v1/publico/{code}` (cliente, competência e validade).
 2. Só se o link abriu, busca as contas: `GET /api/v1/publico/{code}/bank-accounts`.
-3. O cliente escolhe a conta e envia o OFX: `POST /api/v1/publico/{code}/statements` (multipart
+3. O cliente escolhe a conta e envia o extrato em OFX ou PDF: `POST /api/v1/publico/{code}/statements` (multipart
    com `bank_account_id` e `file`).
-4. Mostra a confirmação do servidor e oferece enviar outro extrato.
+4. Mostra a confirmação do servidor seguida dos `warnings` devolvidos (na ordem) e oferece enviar outro extrato.
 
 Um 404 em qualquer passo mostra a mensagem de link inválido do servidor e esconde o formulário.
 Outras recusas no envio mostram a mensagem como veio e mantêm a conta escolhida.
@@ -109,6 +110,13 @@ Servidor de desenvolvimento: acrescente `-p 5173:5173` e troque o último comand
 `pnpm exec vite --host`. Com `VITE_API_URL` vazio, as chamadas `/api/v1` usam a mesma origem;
 o Vite encaminha `/api` para `http://localhost:8000` por padrão. Defina
 `LASTRO_API_PROXY` se a API estiver em outro endereço acessível ao processo do Vite.
+
+**Link público com túnel (`VITE_PUBLIC_APP_URL`, WEB-06).** Para compartilhar o link do cliente
+(`/enviar/{code}`) e o convite de contador (`/convite/{code}`) fora de `localhost` (por exemplo,
+em demonstração com `cloudflared`), defina `VITE_PUBLIC_APP_URL` com o endereço público do túnel
+(ex.: `https://exemplo.trycloudflare.com`). `buildPublicUrl` em `web/src/format/publicUrl.ts`
+remove espaços e barras finais para evitar barra dupla; com a variável vazia ou ausente, o link
+mantém `window.location.origin`. A variável fica documentada vazia em `web/.env.example`.
 
 ## Página do cliente (CAD-10)
 

@@ -80,9 +80,9 @@ export function UploadForm({ accounts, onSubmit, busy, defaultAccountId = "" }: 
           id="upload-file"
           className="file-input"
           type="file"
-          accept=".ofx"
+          accept=".ofx,.pdf"
           aria-invalid={errorField === "file" || undefined}
-          aria-describedby={errorField === "file" ? "upload-file-error" : undefined}
+          aria-describedby={errorField === "file" ? "upload-file-error" : "upload-file-hint"}
           onChange={(event) => setFile(event.target.files?.[0] ?? null)}
         />
         {file ? (
@@ -95,7 +95,7 @@ export function UploadForm({ accounts, onSubmit, busy, defaultAccountId = "" }: 
               </span>
             </div>
             <button
-              className="button button-small"
+              className="button file-remove"
               type="button"
               onClick={removeFile}
               aria-label={copy.general.removeFile}
@@ -109,6 +109,9 @@ export function UploadForm({ accounts, onSubmit, busy, defaultAccountId = "" }: 
             {copy.general.chooseFile}
           </label>
         )}
+        <p id="upload-file-hint" className="hint">
+          {copy.client.fileHint}
+        </p>
       </div>
       {error && (
         <Banner role="alert" id={errorField ? `upload-${errorField}-error` : undefined}>
