@@ -89,6 +89,14 @@
         "entrada": "Prefixos publicados",
         "saida": "from lastro.classification.service import TRANSFER_PREFIXES, normalize_pattern funciona; a lista tem os prefixos da 9.13"
       }
+    },
+    {
+      "id": "c10",
+      "descricao": "Contratos publicados",
+      "exemplo": {
+        "entrada": "Imports e assinaturas dos contratos de questions, export, registry, access e uploads; stubs cancel_question e reapply_answers; --socio do comando rule_accounts",
+        "saida": "Importam e têm a assinatura do plano; create_questions e reapply_answers devolvem 0; cancel_question levanta NotImplementedError; --socio entrada|saida grava a conta do sócio"
+      }
     }
   ],
   "verificacao": [
@@ -135,6 +143,10 @@
     {
       "criterio": "c9",
       "comando": "pytest tests/classification/test_classification_layers_base.py::test_nuc06_c9_prefixos_publicados -q"
+    },
+    {
+      "criterio": "c10",
+      "comando": "pytest tests/classification/test_classification_layers_base.py::test_nuc06_c10_contratos_publicados -q"
     }
   ],
   "evidencia": null
