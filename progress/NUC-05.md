@@ -13,13 +13,14 @@ Como preencher (agente, ao encerrar a sessão):
 -->
 
 ## Objetivo
-Fundação da onda 4: `pdfplumber` e `openpyxl`, `read_statement` com as recusas de PDF, gerador de PDF sintético e a migração `0010` (perguntas e exportação).
+Fundação da onda 4: `pdfplumber` e `openpyxl`, `read_statement` com as recusas de PDF, gerador de PDF sintético e a migração `0010` (perguntas e exportação). Implementada; ficha `passing`; PR #177 aberto para a `developer`, com a CI verde.
 
 ## Próxima ação
-Revisão do PR da NUC-05 (base `developer`). Depois de mergeado, LEI-02 e LEI-03 podem rodar o `hx feature start`; próxima ficha do dono: NUC-06.
+Revisão e merge do PR #177 (base `developer`); rodar `hx check-clean` com `LASTRO_NOMES_PROIBIDOS` definida antes do merge. Depois do merge, LEI-02 e LEI-03 podem rodar o `hx feature start`; próxima ficha do dono: NUC-06.
 
 ## Bloqueios e perguntas
 - A imagem `api` cresceu 89 MB (344 → 433 MB), contra ~20 MB estimados no plano: `pypdfium2`, `pillow` e `cryptography` vêm junto. Aceitar ou rever no PR.
+- O `Dockerfile` (fora dos arquivos previstos da ficha) mudou para corrigir o cache do `uv` na imagem `dev`: avisar o revisor, porque afeta a imagem de todos.
 
 ## Feito
 - 05/12 · S1 · Plan e tasks aprovados (`8137f79`).
@@ -30,6 +31,8 @@ Revisão do PR da NUC-05 (base `developer`). Depois de mergeado, LEI-02 e LEI-03
 - 05/12 · S2 · T6: migração `0010` (`pergunta`, `pergunta_movimentacao`, `exportacao`, RLS forçada, CHECKs ampliados, `sugestao.candidatas`) e ORM (`questions/models.py`, `export/models.py`, `classification/models.py`, `registry/models.py`).
 - 05/12 · S2 · Commit do código `d144060`; ficha `passing` gravada pelo `hx feature verify`.
 - 05/12 · S2 · `ARCHITECTURE.md:195`: exceção F4 ampliada a `questions/models.py` e `export/models.py` (e registrada a ampliação de 03/12 para `uploads.models`).
+- 05/12 · S2 · Leitores de PDF passam a receber `data` (`ab5f3f9`); comentário na issue #176; PR #177 aberto para a `developer`.
+- 06/12 · S2 · `Dockerfile`: `UV_CACHE_DIR=/root/.cache/uv` no `uv sync` da imagem `dev` (`6f2155c`), para o c3 passar na CI.
 
 ## Rodei
 - 05/12 · S1 · `docker compose run --rm dev ruff check tests/` → limpo
@@ -41,6 +44,9 @@ Revisão do PR da NUC-05 (base `developer`). Depois de mergeado, LEI-02 e LEI-03
 - 05/12 · S2 · `hx check-clean` → 0 achados (verificação de nomes pulada: `LASTRO_NOMES_PROIBIDOS` não definida)
 - 05/12 · S2 · `hx verify` → OK (ruff e pytest); `hx feature verify NUC-05` → c1 a c7 OK, ficha gravada
 - 05/12 · S2 · `git diff f2aaa34 -- tests/` → vazio
+- 05/12 · S2 · Depois da troca para `data`: `hx verify` → OK; `hx feature verify NUC-05` → c1 a c7 OK (evidência em `ab5f3f9`)
+- 06/12 · S2 · `docker compose run --rm --user 1000:1000 dev pytest ...::test_nuc05_c3_dependencias -q` → 1 passed; `hx verify` local → OK
+- 06/12 · S2 · CI do PR #177 no commit `6f2155c`: `verify` e `check-clean` → pass (duas execuções)
 
 ## Falhou
 - (nada além das falhas esperadas da T1)
@@ -53,6 +59,7 @@ Revisão do PR da NUC-05 (base `developer`). Depois de mergeado, LEI-02 e LEI-03
 - 05/12 · S2 · Mensagens `PDF_*` definidas em `parsing/pdf_text.py` e reexportadas em `parsing/service.py` (evita import circular com os leitores).
 - 05/12 · S2 · PDF sem nenhuma página → `PDF_UNKNOWN` (não `PDF_NO_TEXT`), para o `%PDF` corrompido que o `pdfplumber` abre sem páginas.
 - 05/12 · S2 · `0010` com dois índices além do plano §5 (`pergunta` por escritório/cliente/competência e `pergunta_movimentacao` por escritório/pergunta): a onda tem uma só migração (D-O), então não daria para criá-los depois. Remover se o revisor não quiser.
+- 06/12 · S2 · Os dois índices extras da `0010` ficam (decisão de caio-nascime).
 - 05/12 · S2 · Leitores de PDF recebem `data` (bytes), não as linhas: segue o contrato do plano da onda §6 e os contextos da LEI-02/03 (decisão de caio-nascime; a task T4 dizia "linhas" e foi anotada). O texto é extraído duas vezes (reconhecer o banco e ler).
 - 05/12 · S2 · `ruff format` só nos arquivos novos ou tocados; `tools/demo.py` já estava fora do formato e ficou assim (o `hx verify` roda só `ruff check`).
 
