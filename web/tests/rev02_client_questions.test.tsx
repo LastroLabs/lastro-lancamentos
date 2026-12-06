@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, test } from "vitest";
 import { createApiClient } from "../src/api/client";
 import { createAppRouter } from "../src/router";
 
@@ -83,10 +83,7 @@ function open(fetch: (request: Request) => Promise<Response>) {
   render(<RouterProvider router={router} />);
 }
 
-afterEach(() => {
-  vi.useRealTimers();
-  cleanup();
-});
+afterEach(cleanup);
 
 describe("c7 client sees grouped lines and five options", () => {
   test("c7 shows both credit lines, the debit and five choices per group", async () => {
@@ -127,13 +124,9 @@ describe("c9 classification finishes without reloading the page", () => {
     const api = fakeApi(() => Response.json(reads++ === 0 ? { status: "classificando", questions: [] } : questions));
     open(api.fetch);
     expect(await screen.findByText(/classifica/i)).toBeTruthy();
-    vi.useFakeTimers();
-    await act(async () => {
-      vi.advanceTimersByTime(3000);
-      await Promise.resolve();
-    });
-    vi.useRealTimers();
-    await waitFor(() => expect(screen.getByText("R$ 1.500,00")).toBeTruthy());
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    expect(api.calls.filter((call) => call.path === `${BASE}/questions`)).toHaveLength(1);
+    await waitFor(() => expect(screen.getByText("R$ 1.500,00")).toBeTruthy(), { timeout: 5000 });
     expect(api.calls.filter((call) => call.path === `${BASE}/questions`)).toHaveLength(2);
   });
 });
