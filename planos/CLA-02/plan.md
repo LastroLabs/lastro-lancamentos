@@ -1,6 +1,6 @@
 # Plan — CLA-02 · Parecidas
 
-**Status:** pronto para revisão
+**Status:** aprovado (caio-nascime, 06/12/2026)
 **Branch:** feat/CLA-02-parecidas · **Data:** 06/12/2026 · **Responsável:** caio-nascime (o contexto da onda indica guin409; vale a ficha)
 **Tasks:** planos/CLA-02/tasks.md
 
@@ -18,37 +18,37 @@ Mudanças sugeridas na ficha (o humano aplica em PR):
 ### D1 · Semelhança como fração exata e limite `3/5`, sem float
 - **Alternativas:** A) `Fraction` (comuns ÷ união) comparada com `Fraction(3, 5)` · B) `float` com `>= 0.6`.
 - **Escolhida:** A. Um par pode cair exatamente no limite (`MARIA SOUZA` × `MARIA SOUSA` = 3/5, medido). Com fração, a borda não depende de arredondamento. Biblioteca padrão.
-- **Impacto:** T2, c1, c3. [ ] confirmar
+- **Impacto:** T2, c1, c3. [x] confirmar (caio-nascime, 06/12)
 
 ### D2 · Trigramas como o `pg_trgm`, calculados em Python e sem extensão no banco
 - **Alternativas:** A) Python sobre o padrão de `normalize_pattern` · B) `pg_trgm` no PostgreSQL.
 - **Escolhida:** A, como manda a D15. O B exigiria `CREATE EXTENSION` e uma migração nova, e a D-O proíbe migração além da `0010`. Isso responde ao `[planejar: confirmar que não precisa da extensão no banco]`: não precisa.
 - **Regra:** cada palavra ganha dois espaços antes e um depois; os trigramas formam um conjunto; a semelhança é o índice de Jaccard. Na documentação, o exemplo `similarity('word','words')` = 0,571429 dá 4/7, que é Jaccard. A página mostra o número, mas não diz a fórmula; tirar Jaccard dele é inferência nossa.
 - **Fonte:** https://www.postgresql.org/docs/current/pgtrgm.html (PostgreSQL 19, acesso em 06/12/2026).
-- **Impacto:** T2. [ ] confirmar
+- **Impacto:** T2. [x] confirmar (caio-nascime, 06/12)
 
 ### D3 · Regra com prefixo também fica fora da comparação
 - **Alternativas:** A) compara só padrões **sem** prefixo dos dois lados · B) só a linha precisa estar sem prefixo.
 - **Escolhida:** A. No plano 9.13, item 2, "parecidas só valem para padrão sem prefixo". Com o B, uma linha sem prefixo poderia herdar a conta de uma contraparte aprendida.
-- **Impacto:** T4. [ ] confirmar
+- **Impacto:** T4. [x] confirmar (caio-nascime, 06/12)
 
 ### D4 · O prefixo é reconhecido pelo início do texto, como na `questions`
 - **Alternativas:** A) `pattern.startswith(prefix)`, igual a `questions/service.py::_has_name` · B) exigir palavra inteira depois do prefixo.
 - **Escolhida:** A. Assim as perguntas e as parecidas usam o mesmo critério, e o A é mais conservador: `PIX TRANSFERENCIA …` também conta como prefixado. A função `has_transfer_prefix` fica em `similarity.py`, porque o `rules.py` é da CLA-04 (R11).
-- **Impacto:** T2, c2, c6 a c9. [ ] confirmar
+- **Impacto:** T2, c2, c6 a c9. [x] confirmar (caio-nascime, 06/12)
 
 ### D5 · "Único melhor" se mede pela conta e só entre regras válidas
 - Antes de comparar, descarta as regras cuja conta não é analítica do plano atual (`context.candidates`), como a camada de histórico já faz.
 - Empate no topo com **a mesma conta** sugere; com contas diferentes, a linha segue. É o que diz o contexto §9 ("empate entre contas diferentes → segue").
 - A sugestão leva o `missing_rule_kind` da linha, como as outras camadas.
-- **Impacto:** T4, c3. [ ] confirmar
+- **Impacto:** T4, c3. [x] confirmar (caio-nascime, 06/12)
 
 ### D6 · Interface que os testes fixam
 - `lastro.classification.similarity`: `similarity(a, b) -> Fraction`, `THRESHOLD = Fraction(3, 5)` e `has_transfer_prefix(pattern) -> bool`. `classification.repository.active_history_rules(db, firm, client) -> list[tuple[str, str]]` devolve (padrão, conta).
 - Os testes passam por `classify_transactions` com o banco do `demo_world` e uma IA falsa. "Segue" = a origem não é `parecidas` e a IA falsa recebeu a linha.
 - c2, c6, c8 e c9 conferem antes que `similarity(padrão inteiro)` ≥ `THRESHOLD`. Assim o teste mostra que quem barra é o prefixo, e não a nota. O c2 também confere isso, pelo par `JOAO`/`JOSE` da ficha (0,79). O par antigo `CLIENTE`/`CONTRAPARTE` fica na T1 como regressão extra.
 - Se a implementação precisar de outra forma, parar e avisar (regra 3).
-- **Impacto:** T1 a T4. [ ] confirmar
+- **Impacto:** T1 a T4. [x] confirmar (caio-nascime, 06/12)
 
 ## 3. Resumo e abordagem
 A camada 5 (`layers/similar.py`) sugere a conta da regra de histórico mais parecida com a linha, com origem `parecidas` e confiança média. Ela só age quando há um único melhor com semelhança ≥ 0,6 e quando nem a linha nem a regra começam por prefixo de transferência.
@@ -93,6 +93,9 @@ A orquestração em `service.py` já chama `similar` entre `history` e `operatio
 ## 5. Decisões (já resolvidas)
 - 05/12 · D15 da demo e plano v1.4 §9.13: trigramas, Jaccard, ≥ 0,6, único melhor, `parecidas`/média, padrão com prefixo não sugere (caio-nascime, plano da onda)
 - 06/12 · `TRANSFER_PREFIXES` com 18 prefixos (NUC-06, seção 5, por caio-nascime)
+- 06/12 · Pergunta 1: função de leitura no fim de `classification/repository.py`; pergunta 2: D15 registrada no `DECISIONS.md` §16 (CLA-02/R1 e D15, por caio-nascime)
+- 06/12 · Limite 0,6 mantido; calibração nos pilotos (CLA-02/P1); exemplo do c2 trocado na ficha (por caio-nascime)
+- 06/12 · D1 a D6 confirmadas (por caio-nascime)
 
 ## 6. Avaliação da ficha
 | # | Achado | Gravidade | Critério |
@@ -111,6 +114,6 @@ A orquestração em `service.py` já chama `similar` entre `history` e `operatio
 - **Descrição em log.** → A camada não registra nada (SECURITY: logs sem descrições).
 
 ## 8. Aprovação
-- [ ] Perguntas 1 e 2 respondidas (ATENÇÃO; não bloqueiam)
-- [ ] Decisões do agente D1 a D6 confirmadas
-- [ ] Plan e tasks revisados por ____ em __/12
+- [x] Perguntas 1 e 2 respondidas (ATENÇÃO; não bloqueiam)
+- [x] Decisões do agente D1 a D6 confirmadas
+- [x] Plan e tasks revisados por caio-nascime em 06/12
