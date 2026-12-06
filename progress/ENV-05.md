@@ -16,10 +16,10 @@ Como preencher (agente, ao encerrar a sessão):
 Aceitar o OFX que cobre só parte do mês com um aviso dos dias que faltam, recusar o mês errado dizendo o período exato a exportar e devolver os avisos ao cliente na resposta do link.
 
 ## Próxima ação
-PR aberto, aguardando revisão: https://github.com/LastroLabs/lastro-lancamentos/pull/178
+Publicar o rebase depois do ok: `git push --force-with-lease`, `gh pr edit 178 --body-file …` com o corpo novo e acompanhar a CI (`gh run watch`). PR: https://github.com/LastroLabs/lastro-lancamentos/pull/178
 
 ## Bloqueios e perguntas
-- O `test_web01_cliente_da_api_gerado_do_openapi_e_estavel` só passa com os gerados commitados (compara com o índice do git).
+- Follow-up a abrir: período declarado totalmente fora do mês (ver Decisões 06/12 e plan §5).
 
 ## Feito
 - 05/12 · S1 · T1: testes dos critérios c1 a c5, extras do plan §5 e R16 commitados (só `tests/`). **Âncora dos testes: `aad207a`** (commit da branch). Nota: `54730e4` tem a mesma árvore, com a mensagem de antes do amend.
@@ -27,6 +27,10 @@ PR aberto, aguardando revisão: https://github.com/LastroLabs/lastro-lancamentos
 - 05/12 · S2 · T3: aviso de cobertura pelo período declarado, no máximo um por arquivo (regras do plan §5), entre banco ausente e FITIDs.
 - 05/12 · S2 · T4: `StatementResponse.warnings: list[str]` obrigatório; gerados regerados.
 - 05/12 · S2 · T5: `docs/modulos/uploads.md` descreve o aviso de cobertura, a recusa com período exato e o `warnings` na resposta.
+- 06/12 · S3 · Rebase em `origin/developer`: a NUC-05 (#177) mergeou antes da ENV-05, ao contrário da ordem prevista. Único conflito: imports de `uploads/service.py` (`asyncio` da NUC-05 + `calendar` da ENV-05); os dois ficaram. A troca da NUC-05 (`asyncio.to_thread(read_statement, …)`) ficou intacta. Sem conflito em `tests/`.
+- 06/12 · S3 · **Âncora nova dos testes: `5d5ddfe`** (era `aad207a`; mesmo patch, `git patch-id` igual).
+- 06/12 · S3 · T1–T6 marcadas em `planos/ENV-05/tasks.md`; caso fora de escopo registrado no plan §5.
+- 06/12 · S3 · Sugestões do plan §1 (ENV-05 c4, ENV-01 c6, `docs/contexto/ENV-01.md:95`) aplicadas na branch local `docs/ENV-05-fichas`, fora deste PR (sem push).
 
 ## Rodei
 - 05/12 · S2 · `pytest tests/uploads -q` (container `dev`) → 12 falhas antes; 9 depois da T2; 2 depois da T3; 27 passed depois da T4
@@ -35,13 +39,23 @@ PR aberto, aguardando revisão: https://github.com/LastroLabs/lastro-lancamentos
 - 05/12 · S2 · `ruff check .` → All checks passed; `ruff format` aplicado só em `uploads/service.py` (10 arquivos antigos de outros módulos ficam como estão)
 - 05/12 · S2 · `git diff aad207a -- tests/` → vazio
 - 05/12 · S2 · `tools/harness.py check-clean` com `LASTRO_NOMES_PROIBIDOS` → 0 achados, OK
+- 06/12 · S3 · `gh run view 47600168052 --log-failed` (head `b27334a`) → 1 failed, 826 passed: `test_web01_front_instala_lint_testes_e_build_no_conteiner` (Vitest com código 1). O run anterior, `2851b91`, com o mesmo código, passou.
+- 06/12 · S3 · `git diff 5d5ddfe -- tests/` → vazio
+- 06/12 · S3 · `hx check-clean` (com `LASTRO_NOMES_PROIBIDOS`) → 0 achados, OK
+- 06/12 · S3 · `docker compose build dev` → imagem com `pdfplumber`/`openpyxl` da NUC-05
+- 06/12 · S3 · `hx verify` → ruff OK, pytest OK, RESULTADO: OK
+- 06/12 · S3 · `hx feature verify ENV-05` → c1 a c5 OK, RESULTADO: OK (commit `45a1fd1`)
 
 ## Falhou
 - 05/12 · S2 · `test_web01_cliente_da_api_gerado_do_openapi_e_estavel` na suíte inteira: os gerados regerados não estavam commitados. Não é bug do código.
 - 05/12 · S2 · `tools/hx verify` e `tools/hx feature verify ENV-05` não rodados (esperam o commit; o `feature verify` grava a ficha).
+- 06/12 · S3 · Primeiro `hx verify`/`hx feature verify` depois do rebase: `ModuleNotFoundError: pdfplumber` (imagem `dev` anterior à NUC-05). Ambiente, não a ENV-05. Corrigido com `docker compose build dev`; a ficha marcada `regressed` por essa rodada foi restaurada com `git restore` e o `feature verify` rodou de novo.
 
 ## Decisões
 - 05/12 · S1 · Âncora dos testes da ENV-05 = `aad207a`. Daqui em diante `tests/` não muda; conferir com `git diff aad207a -- tests/` (vazio). Nota: `54730e4` tem a mesma árvore, com a mensagem de antes do amend.
+- 06/12 · S3 · Âncora dos testes = `5d5ddfe` (depois do rebase). Nota: `aad207a` era a âncora antes do rebase (e `54730e4`, a mesma árvore antes do amend).
+- 06/12 · S3 · Fora de escopo (follow-up): período declarado totalmente fora do mês, com as linhas dentro do mês. Ex. da revisão: `DTSTART` 05/11/2026 num envio de 10/2026 → "O extrato vai de 05/11/2026 a 30/11/2026, mas o envio é para 10/2026. …". Código e testes não mudam.
+- 06/12 · S3 · Melhoria não aplicada: dividir o c5 em dois testes. O nome do teste do c5 vem da ficha, e teste novo depois da âncora quebraria a prova do diff vazio de `tests/`. Fica para uma ficha futura.
 
 ## Fim de sessão
 - [ ] `hx verify` verde, ou a falha está descrita em "Falhou"
