@@ -52,10 +52,13 @@ ENV pnpm_config_store_dir=/app/web/node_modules/.pnpm-store \
 RUN mkdir -p /app/web/node_modules && chmod 0777 /app/web/node_modules
 
 # --locked: the build fails if uv.lock is out of date with pyproject.toml.
+# UV_CACHE_DIR: the XDG_CACHE_HOME above would send the cache to /tmp/.cache/uv, owned by root
+# and kept in the image; then `uv lock` run with `--user uid:gid` (hx on Linux, CI) fails with
+# "Permission denied" (NUC-05 c3). With it, the cache stays in the build mount.
 RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
     --mount=type=bind,source=uv.lock,target=uv.lock \
-    uv sync --locked --no-install-project
+    UV_CACHE_DIR=/root/.cache/uv uv sync --locked --no-install-project
 
 
 FROM base AS runtime

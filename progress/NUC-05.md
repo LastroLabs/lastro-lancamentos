@@ -44,6 +44,7 @@ Revisão do PR da NUC-05 (base `developer`). Depois de mergeado, LEI-02 e LEI-03
 
 ## Falhou
 - (nada além das falhas esperadas da T1)
+- 06/12 · S2 · `hx verify` na CI: c3 falhou (`uv lock --locked` → "Permission denied" em `/tmp/.cache/uv`). Causa: o `uv sync` do build gravava o cache em `/tmp/.cache/uv` (dono root, por causa do `XDG_CACHE_HOME`) e a CI roda com `--user uid:gid`. Corrigido no `Dockerfile` com `UV_CACHE_DIR=/root/.cache/uv` no `uv sync`; c3 passa com `--user 1000:1000`; imagem `dev` 1,14 GB → 942 MB.
 - 05/12 · S2 · `ruff check` acusou BLE001 na captura ampla do `extract_lines` (decisão D5): resolvido com `# noqa: BLE001` e motivo, como no resto do repositório.
 
 ## Decisões
