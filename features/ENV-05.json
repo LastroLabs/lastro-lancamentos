@@ -10,7 +10,7 @@
   "prioridade": "must",
   "onda": 4,
   "essencial": false,
-  "estado": "in_progress",
+  "estado": "passing",
   "responsavel": "camposs04",
   "depende_de": [],
   "bloqueada_por": null,
@@ -79,5 +79,35 @@
       "comando": "pytest tests/uploads/test_uploads_period_warning.py::test_env05_c5_cliente_recebe_avisos -q"
     }
   ],
-  "evidencia": null
+  "evidencia": {
+    "verificado_em": "2026-12-06T02:19:11Z",
+    "commit": "93cb8f2daec4",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/uploads/test_uploads_period_warning.py::test_env05_c1_mes_inteiro_sem_aviso_novo -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/uploads/test_uploads_period_warning.py::test_env05_c2_inicio_depois_dia_1 -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/uploads/test_uploads_period_warning.py::test_env05_c3_fim_antes_ultimo_dia -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/uploads/test_uploads_period_warning.py::test_env05_c4_fora_mes_recusa_periodo_certo -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c5",
+        "comando": "pytest tests/uploads/test_uploads_period_warning.py::test_env05_c5_cliente_recebe_avisos -q",
+        "resultado": "ok"
+      }
+    ]
+  }
 }
