@@ -207,6 +207,24 @@ export function ReviewPage({ apiClient, clientId, period }: ReviewPageProps) {
     }
   }
 
+  async function cancelQuestion(questionId: string) {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const { error: problem, response } = await apiClient.POST(
+        "/api/v1/clients/{client_id}/questions/{question_id}/cancel",
+        { params: { path: { client_id: clientId, question_id: questionId } } },
+      );
+      if (response.status === 204) await loadBoard();
+      else handleProblem(problem, response);
+    } catch {
+      setError(copy.general.networkError);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <AppShell onSignOut={signOut} signingOut={signingOut} identity={identity}>
       <div className="ph">
@@ -330,6 +348,7 @@ export function ReviewPage({ apiClient, clientId, period }: ReviewPageProps) {
               sourceFilter={sourceFilter}
               onAccept={acceptSelected}
               onAcceptOne={(id) => reviewOne(id, "aceitar")}
+              onCancelQuestion={cancelQuestion}
               onChange={openChange}
               onPending={(id) => reviewOne(id, "pendente")}
               busy={busy}

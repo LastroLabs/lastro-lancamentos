@@ -484,6 +484,31 @@
         "title": "ClassifyResponse",
         "type": "object"
       },
+      "ClientAnswerResponse": {
+        "description": "The answer associated with the transaction, even after the accountant reviews it.",
+        "properties": {
+          "answered_at": {
+            "format": "date-time",
+            "title": "Answered At",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "label",
+          "answered_at"
+        ],
+        "title": "ClientAnswerResponse",
+        "type": "object"
+      },
       "ClientDetailResponse": {
         "description": "Client sheet including its active partners (plan CAD-07, D5).",
         "properties": {
@@ -1467,6 +1492,16 @@
             "title": "Bank Account Nickname",
             "type": "string"
           },
+          "client_answer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClientAnswerResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "confidence": {
             "title": "Confidence",
             "type": "string"
@@ -1474,6 +1509,17 @@
           "description": {
             "title": "Description",
             "type": "string"
+          },
+          "open_question_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open Question Id"
           },
           "posted_on": {
             "format": "date",

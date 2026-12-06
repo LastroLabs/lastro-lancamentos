@@ -1,6 +1,7 @@
 import { copy } from "../copy";
 import { formatDay } from "../format/formatDate";
 import { formatMoney } from "../format/formatMoney";
+import { ClientAnswerNote } from "../pages/accountant/review/ClientAnswerNote";
 import { Banner } from "./Banner";
 import { Icon } from "./Icon";
 import { SourceBadge } from "./SourceBadge";
@@ -16,6 +17,8 @@ export interface ReviewItemView {
   source: string;
   confidence: string;
   state: string;
+  clientAnswer?: { kind: string; label: string; answered_at: string } | null;
+  openQuestionId?: string | null;
 }
 
 export interface ReviewGroups {
@@ -35,6 +38,7 @@ export interface ReviewBoardProps {
   onChange: (id: string) => void;
   onPending: (id: string) => void;
   onAcceptOne?: (id: string) => void;
+  onCancelQuestion?: (id: string) => void;
   busy?: boolean;
   reviewedCount: number;
   totalCount: number;
@@ -58,6 +62,7 @@ export function ReviewBoard({
   onChange,
   onPending,
   onAcceptOne,
+  onCancelQuestion,
   busy = false,
   reviewedCount,
   totalCount,
@@ -143,6 +148,10 @@ export function ReviewBoard({
                   <div className="review-main">
                     <div className="review-description">{item.description}</div>
                     <div className="review-meta">{item.bankAccountNickname}</div>
+                    <ClientAnswerNote answer={item.clientAnswer} />
+                    {item.openQuestionId && (
+                      <div className="review-meta">{copy.accountant.questionSentToClient}</div>
+                    )}
                   </div>
                   <span className={`money ${item.amountCents < 0 ? "neg" : "pos"}`}>
                     {formatMoney(item.amountCents)}
@@ -159,6 +168,16 @@ export function ReviewBoard({
                     </div>
                   </div>
                   <div className="review-actions">
+                    {item.openQuestionId && onCancelQuestion && (
+                      <button
+                        className="button button-small button-ghost"
+                        type="button"
+                        disabled={busy}
+                        onClick={() => onCancelQuestion(item.openQuestionId!)}
+                      >
+                        {copy.accountant.cancelQuestion}
+                      </button>
+                    )}
                     {onAcceptOne && (
                       <button
                         className="button button-small"

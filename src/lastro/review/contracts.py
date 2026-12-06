@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from enum import StrEnum
 
+from lastro.questions.contracts import ClientAnswer
 from lastro.registry.contracts import LedgerAccountSummary
 from lastro.uploads.contracts import UploadSummary
 
@@ -65,6 +66,8 @@ class ReviewItem:
     source: str
     confidence: str
     state: ReviewState
+    client_answer: ClientAnswer | None = None
+    open_question_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

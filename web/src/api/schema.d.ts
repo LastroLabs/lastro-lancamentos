@@ -962,6 +962,21 @@ export interface components {
             regra: number;
         };
         /**
+         * ClientAnswerResponse
+         * @description The answer associated with the transaction, even after the accountant reviews it.
+         */
+        ClientAnswerResponse: {
+            /**
+             * Answered At
+             * Format: date-time
+             */
+            answered_at: string;
+            /** Kind */
+            kind: string;
+            /** Label */
+            label: string;
+        };
+        /**
          * ClientDetailResponse
          * @description Client sheet including its active partners (plan CAD-07, D5).
          */
@@ -1418,10 +1433,13 @@ export interface components {
             amount_cents: number;
             /** Bank Account Nickname */
             bank_account_nickname: string;
+            client_answer?: components["schemas"]["ClientAnswerResponse"] | null;
             /** Confidence */
             confidence: string;
             /** Description */
             description: string;
+            /** Open Question Id */
+            open_question_id?: string | null;
             /**
              * Posted On
              * Format: date
