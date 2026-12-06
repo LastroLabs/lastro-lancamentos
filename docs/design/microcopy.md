@@ -225,6 +225,9 @@ Cabeçalho, sócios e contas da página do cliente (`copy/accountant.json`).
 | `addPartner` | Adicionar sócio |
 | `partnerAdded` | Sócio adicionado. |
 | `addAccount` | Adicionar conta |
+| `openAddAccount` | Adicionar conta bancária |
+| `openAddPartner` | Adicionar sócio |
+| `savePartner` | Salvar sócio |
 | `accountBank` | Código do banco |
 | `accountBankHint` | São 3 números. Ex.: 077. |
 | `accountNickname` | Apelido da conta |
