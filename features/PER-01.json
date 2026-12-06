@@ -7,6 +7,7 @@
     "RF-PER-02",
     "RF-PER-03",
     "RF-PER-04",
+    "RF-PER-05",
     "RF-PER-06",
     "RF-AVI-02",
     "RF-SEG-01"
@@ -28,7 +29,7 @@
       "descricao": "O que sobrou vira pergunta agrupada",
       "exemplo": {
         "entrada": "EMP-1-01, IA falsa \"não sei\", sem contas de receita, maquininha e sócio configuradas",
-        "saida": "N perguntas abertas, N = número de pares (padrão, sinal) distintos entre as linhas nenhuma (calculado no teste a partir do gabarito); PIX RECEBIDO CONTRAPARTE 90 e … 59 no mesmo grupo"
+        "saida": "N perguntas abertas, N = número de pares (padrão, sinal) distintos entre as linhas nenhuma, sem contar as de tarifa, imposto, IOF ou aplicação sem conta configurada (calculado no teste a partir das sugestões gravadas); PIX RECEBIDO CONTRAPARTE 90 e … 59 no mesmo grupo"
       }
     },
     {
@@ -132,7 +133,7 @@
       "descricao": "Teto",
       "exemplo": {
         "entrada": "35 grupos possíveis",
-        "saida": "30 perguntas, os de maior soma absoluta; as 5 de fora continuam nenhuma e sem pergunta"
+        "saida": "30 perguntas, os de maior soma absoluta; as 5 de fora continuam nenhuma e sem pergunta; linha de tarifa, imposto, IOF ou aplicação sem conta configurada não gera pergunta (maquininha, receita e sócio geram)"
       }
     }
   ],
