@@ -284,7 +284,7 @@ class Partner(Base):
 
 
 class RuleAccount(Base):
-    """Account the client uses for a kind of automatic rule (bank fee, tax, IOF, investment)."""
+    """Account the client uses for a kind of automatic rule or of answer (bank fee, tax, ...)."""
 
     __tablename__ = "conta_regra_cliente"
     __table_args__ = (
@@ -307,8 +307,10 @@ class RuleAccount(Base):
         UniqueConstraint(
             "escritorio_id", "cliente_id", "tipo", name="uq_conta_regra_cliente_tipo"
         ),
+        # Widened by the 0010 (NUC-05).
         CheckConstraint(
-            "tipo IN ('tarifa_bancaria','imposto','iof','aplicacao')",
+            "tipo IN ('tarifa_bancaria','imposto','iof','aplicacao',"
+            "'maquininha','transferencia','receita','despesa','emprestimo')",
             name="ck_conta_regra_cliente_tipo",
         ),
         CheckConstraint(

@@ -39,7 +39,9 @@ from psycopg import errors, sql
 
 FIRM_SETTING = "app.firm_id"
 POLICY = "isolamento_escritorio"
-HEAD = "0009"
+# NUC-05 (R16): the head is now the 0010; the c7 goes down to PREVIOUS by name, so it still
+# removes the 0009 (and the 0010 on top of it). Plan NUC-05, D4.
+HEAD = "0010"
 PREVIOUS = "0008"
 TABLES = (
     "envio",
@@ -602,7 +604,7 @@ def test_db05_downgrade_volta_a_0008_sem_sobras(fresh_database):
     assert _recorded_revisions(fresh_database) == [HEAD]
     assert _existing_tables(fresh_database) == set(TABLES)
 
-    down = _alembic(fresh_database, "downgrade", "-1")
+    down = _alembic(fresh_database, "downgrade", PREVIOUS)
     assert down.returncode == 0, process_output(down)
     assert _recorded_revisions(fresh_database) == [PREVIOUS]
     assert _existing_tables(fresh_database) == set()

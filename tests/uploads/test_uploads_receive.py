@@ -205,7 +205,10 @@ def test_env01_ilegivel_grande_ou_outra_conta_nao_grava(
             account,
             b"%PDF-1.4\ntexto de teste",
             RefusalKind.UNREADABLE,
-            "Ainda não lemos PDF. Envie o extrato em OFX, que o banco oferece no internet banking.",
+            (
+                "Não reconhecemos este PDF. Envie o extrato em OFX ou o PDF do extrato mensal"
+                " do Inter ou do Santander."
+            ),
         ),
         (
             account,
