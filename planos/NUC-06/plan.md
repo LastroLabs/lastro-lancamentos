@@ -51,6 +51,16 @@ Mudanças sugeridas na ficha (o humano aplica em PR):
 - **Impacto:** T5, c1 (R16 do `test_api_demo_flow.py:338`).
 - [x] confirmar (caio-nascime, 06/12)
 
+### D7 · Interface que os testes da T1 fixam (o plan não a definia)
+- Cada camada de `layers/` expõe `async def suggest(context, pending) -> dict[int, Suggestion]`.
+- `LayerContext` tem `db`, `firm_id`, `client_id`, `candidates`, `rule_accounts`, `partners`, `partner_accounts`, `transitory_code`, `client_name`, `llm_client`, `level`, `sent_to_ai`, `ai_failed`.
+- `ANSWER_OPTIONS` é um dicionário por sinal (`"entrada"`/`"saida"`) com os textos da seção 4.3; sem exigir ordem.
+- `set_partner_account` devolve a conta escolhida, como `set_rule_account`; id malformado em `classification_context` devolve contexto vazio (`client_name ""`).
+- `uploads.statement_period` devolve `(competencia_id como texto, mês)`.
+- `--socio` junto com `--tipo` termina com o código 2 do `argparse`.
+- **Impacto:** T2, T3, T4, T5. Se a implementação precisar de outra forma, parar e avisar (regra 3: não editar `tests/`).
+- [x] confirmar (caio-nascime, 06/12)
+
 ## 3. Resumo e abordagem
 Dividir `classify_transactions` em camadas sem mudar o resultado, e publicar os contratos, as leituras reais e os stubs de que PER-01, REV-02, CLA-02/03/04, CAD-09, EXP-01 e ENV-06 precisam a partir de hoje.
 Ordem (contexto §6): (1) commit só de testes, com os dois R16; (2) `classification/layers/` (`keyword`, `history`, `ai` extraídas; `partner`, `own_transfer`, `similar`, `operation` neutras) e a orquestração em `service.py`, mantendo a assinatura e acrescentando `partner_accounts=None`, `transitory_code=None`, `client_name=""`; `SuggestionSource.CLIENT`, `TRANSFER_PREFIXES`, reexporte de `normalize_pattern`; (3) `registry`: `RuleKind` ampliado, `PartnerAccounts`, `ClassificationContext`, `classification_context`, `get/set_partner_account`, `get_configured_rule_codes`, `--socio` (funções novas **no fim** dos arquivos); (4) `questions` e `export`: contratos, leituras reais e stubs; `access.member_names`, `uploads.statement_period`/`month_period` no fim; (5) `statement_flow`: contexto, nova ordem, `try` próprio com `rollback` e `ClassifyResponse`; (6) docs e issue `contrato:`. Contrato público antes do código (R12).
@@ -70,6 +80,7 @@ Ordem (contexto §6): (1) commit só de testes, com os dois R16; (2) `classifica
 - 06/12 · Os itens sem critério entram, provados pelo teste extra `test_nuc06_c10_contratos_publicados`; a ficha ganha um c10 com esse comando, aplicado pelo humano em PR (resposta à pergunta 2, por caio-nascime)
 - 06/12 · `set_partner_account` sem plano: "Carregue o plano de contas do cliente antes de indicar as contas dos sócios."; a mensagem de grupo é a mesma de `set_rule_account` (resposta à pergunta 3, por caio-nascime)
 - 06/12 · D1 a D6 confirmadas (por caio-nascime)
+- 06/12 · D7 confirmada (por caio-nascime)
 
 ## 6. Avaliação da ficha
 | # | Achado | Gravidade | Critério |
@@ -95,5 +106,5 @@ Ordem (contexto §6): (1) commit só de testes, com os dois R16; (2) `classifica
 ## 8. Aprovação
 - [x] Perguntas BLOQUEANTES respondidas (não há)
 - [x] Perguntas 1 a 3 (ATENÇÃO) aceitas no padrão (caio-nascime, 06/12)
-- [x] Decisões do agente D1 a D6 confirmadas (caio-nascime, 06/12)
+- [x] Decisões do agente D1 a D7 confirmadas (caio-nascime, 06/12)
 - [ ] Plan e tasks revisados por <nome> em DD/MM

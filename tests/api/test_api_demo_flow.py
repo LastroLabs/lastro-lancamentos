@@ -335,7 +335,9 @@ def test_int01_classificar_de_novo_preserva_revisado(demo_world, synthetic_fixtu
         )
 
     assert again.status_code == 200, again.text
-    assert again.json() == {"regra": 0, "historico": 0, "ia": 16, "nenhuma": 0}
+    assert again.json() == {
+        "regra": 0, "historico": 0, "parecidas": 0, "ia": 16, "nenhuma": 0, "cliente": 0,
+    }
     assert len(second.requests) == 1
     assert len(second.requests[0].entries) == 16
 

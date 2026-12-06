@@ -67,7 +67,7 @@ def _imported_modules(path):
 
 def test_cla01_reaches_other_modules_only_by_service_and_contracts():
     offending = []
-    for path in sorted(CLASSIFICATION.glob("*.py")):
+    for path in sorted(CLASSIFICATION.rglob("*.py")):
         for name in _imported_modules(path):
             parts = name.split(".")
             if len(parts) < 3 or parts[0] != "lastro" or parts[1] not in OTHER_MODULES:
