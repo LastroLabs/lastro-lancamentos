@@ -196,8 +196,8 @@
     }
   ],
   "evidencia": {
-    "verificado_em": "2026-12-06T19:23:20Z",
-    "commit": "0a98625d7889",
+    "verificado_em": "2026-12-06T20:20:50Z",
+    "commit": "f313b08b5fb8",
     "resultados": [
       {
         "criterio": "c1",
