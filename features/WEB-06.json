@@ -11,7 +11,7 @@
   "prioridade": "must",
   "onda": 4,
   "essencial": false,
-  "estado": "in_progress",
+  "estado": "passing",
   "responsavel": "marrathomaz",
   "depende_de": [
     "NUC-07"
@@ -106,5 +106,45 @@
       "comando": "pytest tests/web/test_web_public_link_url.py::test_web06_c7_variavel_documentada -q"
     }
   ],
-  "evidencia": null
+  "evidencia": {
+    "verificado_em": "2026-12-06T19:04:01Z",
+    "commit": "beb93f4bb096",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/web/test_web_client_responsive.py::test_web06_c1_sem_moldura -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/web/test_web_client_responsive.py::test_web06_c2_aceita_ofx_pdf -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/web/test_web_client_responsive.py::test_web06_c3_mostra_avisos -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/web/test_web_client_responsive.py::test_web06_c4_monta_perguntas -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c5",
+        "comando": "pytest tests/web/test_web_public_link_url.py::test_web06_c5_link_sem_configuracao_nada_muda -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c6",
+        "comando": "pytest tests/web/test_web_public_link_url.py::test_web06_c6_link_configuracao -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c7",
+        "comando": "pytest tests/web/test_web_public_link_url.py::test_web06_c7_variavel_documentada -q",
+        "resultado": "ok"
+      }
+    ]
+  }
 }
