@@ -112,7 +112,9 @@ def world(migrated_database):
                     ("contador_b", "Contador Teste B", "contador"),
                 ),
             ),
-            "ESC-2": _add_firm(conn, "ESC-2", (("chefe_2", "Chefe Teste Dois", "chefe"),)),
+            "ESC-2": _add_firm(
+                conn, "ESC-2", (("chefe_2", "Chefe Teste Dois", "chefe"),)
+            ),
         }
     return World(database=migrated_database, firms=firms)
 
@@ -251,7 +253,11 @@ def test_cad10_c5_inativar(world):
     # EMP-2 is the manager's own client (decision 1); EMP-1 and EMP-3 belong to the accountant.
     emp_1, emp_2 = _setup(world)
     emp_3 = _insert_client(
-        world, "ESC-1", "TERCEIRO CLIENTE", _valid_cnpj("778889990001"), assigned_to="contador_a"
+        world,
+        "ESC-1",
+        "TERCEIRO CLIENTE",
+        _valid_cnpj("778889990001"),
+        assigned_to="contador_a",
     )
 
     with _signed_in(world, "ESC-1", "chefe_1") as chefe_1:

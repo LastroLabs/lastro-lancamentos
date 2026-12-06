@@ -13,25 +13,27 @@ Como preencher (agente, ao encerrar a sessão):
 -->
 
 ## Objetivo
-(1 a 2 linhas: o comportamento que esta feature entrega)
+O contador mantém sócios, contas, nome e inativação do cliente pela tela; o chefe responsável inativa.
 
 ## Próxima ação
-(a primeira coisa a fazer ao retomar; de preferência um comando ou um arquivo)
+Conferir no navegador (claro e noturno, 390 px) o foco do diálogo; depois `hx check-clean`, `hx verify` e `hx feature verify CAD-10`.
 
 ## Bloqueios e perguntas
 - (nenhum)
 
 ## Feito
-- DD/MM · S1 ·
+- 06/12 · S2 · T2/T3: `rename_client`, `deactivate_client`, filtro `ativo` na carteira, rotas e OpenAPI/schema regerados. T4–T6: cabeçalho, sócios e contas. T7: `docs/modulos/web.md`.
 
 ## Rodei
-- DD/MM · S1 · `comando` → resultado resumido
+- 06/12 · S2 · `docker compose run --rm dev pytest tests/registry/test_registry_client_admin.py tests/registry/test_cliente.py tests/access/test_carteira.py tests/harness/test_demo_world.py tests/api -q` → 47 passaram
+- 06/12 · S2 · `npx vitest run tests/cad10_*` → 16 passaram
 
 ## Falhou
-- DD/MM · S1 · o que falhou e a causa, se souber
+- 06/12 · S2 · teste c2/c3 falhava por fixture `BB` compartilhada e mutada (cópia rasa); corrigido pelo humano. `pnpm run lint`: 2 erros antigos em `base.css` (já existiam).
 
 ## Decisões
-- DD/MM · S1 · decisão e o porquê (se for D-xx, registre também em `docs/decisoes/DECISIONS.md`)
+- 06/12 · S2 · dica dos meses usa o exemplo 2026-09 (a de 2026-10 duplicava o texto que o teste procura).
+- 06/12 · S2 · Pendência (decisão 2 do plan): cliente inativo ainda abre por id direto (ficha, sócios, contas, gerar link); só some da carteira e o link é recusado.
 
 ## Fim de sessão
 - [ ] `hx verify` verde, ou a falha está descrita em "Falhou"

@@ -3,6 +3,7 @@ import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { createApiClient } from "../src/api/client";
+import type { components } from "../src/api/schema";
 import { createAppRouter } from "../src/router";
 
 const BASE = "/api/v1/clients/client-1";
@@ -39,7 +40,7 @@ const BB = {
   last_month: null,
 };
 
-type Account = typeof INTER;
+type Account = components["schemas"]["BankAccountResponse"];
 type Recorded = { method: string; path: string; body?: unknown };
 
 function problem(status: number, detail: string) {
@@ -51,7 +52,11 @@ function problem(status: number, detail: string) {
 
 /** Fake API with state: partners and accounts change when the screen writes. */
 function openClient(initial: { partners: Array<typeof PARTNER_A>; accounts: Account[] }) {
-  const state = { partners: [...initial.partners], accounts: [...initial.accounts] };
+  // Copy each object: the PATCH handler mutates them and the constants are shared by the file.
+  const state = {
+    partners: initial.partners.map((partner) => ({ ...partner })),
+    accounts: initial.accounts.map((account) => ({ ...account })),
+  };
   const requests: Recorded[] = [];
   const handlers: {
     post?: (path: string, body: any) => Response | undefined;
@@ -66,7 +71,12 @@ function openClient(initial: { partners: Array<typeof PARTNER_A>; accounts: Acco
       requests.push({ method, path, body });
       if (path === "/api/v1/session") return Response.json(IDENTITY);
       if (method === "GET" && path === BASE)
-        return Response.json({ id: "client-1", name: "CLIENTE SINTETICO", cnpj: "00000000000000", partners: state.partners });
+        return Response.json({
+          id: "client-1",
+          name: "CLIENTE SINTETICO",
+          cnpj: "00000000000000",
+          partners: state.partners,
+        });
       if (method === "GET" && path === `${BASE}/bank-accounts`) return Response.json(state.accounts);
       if (method === "POST" && path === `${BASE}/partners`) {
         const custom = handlers.post?.(path, body);
@@ -210,7 +220,11 @@ describe("CAD-10 bank accounts", () => {
     fireEvent.click(within(form).getByRole("button", { name: "Salvar conta" }));
 
     expect((await screen.findByRole("alert")).textContent).toContain(BANK_CHANGE_MESSAGE);
-    expect(requests).toContainEqual({ method: "PATCH", path: `${BASE}/bank-accounts/account-1`, body: { bank: "077" } });
+    expect(requests).toContainEqual({
+      method: "PATCH",
+      path: `${BASE}/bank-accounts/account-1`,
+      body: { bank: "077" },
+    });
   });
 
   test("c3 409 on the nickname shows the text and 403 shows the assignment text", async () => {

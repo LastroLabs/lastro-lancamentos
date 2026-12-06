@@ -110,6 +110,20 @@ Servidor de desenvolvimento: acrescente `-p 5173:5173` e troque o último comand
 o Vite encaminha `/api` para `http://localhost:8000` por padrão. Defina
 `LASTRO_API_PROXY` se a API estiver em outro endereço acessível ao processo do Vite.
 
+## Página do cliente (CAD-10)
+
+- **Cabeçalho** (`client/ClientHeader.tsx`): CNPJ com máscara (`formatCnpj`), sempre só leitura. "Editar nome"
+  abre um campo na própria página e chama `PATCH /clients/{id}`; a recusa da API aparece como veio.
+  "Inativar cliente" só aparece para o chefe (conveniência; o servidor decide, 403 para contador) e abre
+  `DeactivateClientDialog.tsx`; confirmado, o cliente sai da carteira, o link do mês deixa de valer e a
+  tela volta à carteira. Os dados ficam guardados.
+- **Sócios** (`PartnersSection.tsx`): lista `client.partners` e adiciona por nome (`POST …/partners`).
+- **Contas** (`BankAccountsSection.tsx`): lista, adiciona por código do banco e edita apelido e meses
+  (`PATCH …/bank-accounts/{id}` com só os campos mudados). O banco aparece na edição para o servidor
+  recusar a troca; a tela mostra a mensagem dele.
+- As seções avisam a página por `client/feedback.ts`; `ClientDetails` guarda as mensagens e recarrega os dados.
+- **Fora do escopo:** remover sócio ou conta, reativar cliente, editar CNPJ, conta contábil do banco (EXP-01).
+
 ## Textos de tela
 
 - Todo texto vem de `web/src/copy/*.json`; nada de texto literal em JSX (nem em `aria-label`,

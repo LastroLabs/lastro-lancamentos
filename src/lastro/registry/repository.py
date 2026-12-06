@@ -63,7 +63,7 @@ async def list_clients(db: AsyncSession, firm_id: UUID) -> list[ClientRow]:
     """Clients of the firm, ordered by name and then by id."""
     rows = await db.execute(
         select(Client.id, Client.nome, Client.cnpj_normalizado)
-        .where(Client.escritorio_id == firm_id)
+        .where(Client.escritorio_id == firm_id, Client.ativo.is_(True))
         .order_by(Client.nome, Client.id)
     )
     return [ClientRow(*row) for row in rows]
@@ -634,4 +634,24 @@ async def upsert_rule_account(
                 "atualizada_em": statement.excluded.atualizada_em,
             },
         )
+    )
+
+
+async def update_client_name(
+    db: AsyncSession, firm_id: UUID, client_id: UUID, name: str
+) -> None:
+    """Change the name of one client of the firm, without committing."""
+    await db.execute(
+        update(Client)
+        .where(Client.escritorio_id == firm_id, Client.id == client_id)
+        .values(nome=name)
+    )
+
+
+async def set_client_inactive(db: AsyncSession, firm_id: UUID, client_id: UUID) -> None:
+    """Mark one client of the firm as inactive, without committing."""
+    await db.execute(
+        update(Client)
+        .where(Client.escritorio_id == firm_id, Client.id == client_id)
+        .values(ativo=False)
     )

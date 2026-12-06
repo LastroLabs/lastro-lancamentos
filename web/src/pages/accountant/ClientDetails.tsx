@@ -1,5 +1,5 @@
 import { useNavigate, useRouterState } from "@tanstack/react-router";
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import type { ApiClient } from "../../api/client";
 import { problemMessage } from "../../api/problem";
 import type { components } from "../../api/schema";
@@ -11,6 +11,7 @@ import { copy } from "../../copy";
 import { previousPeriod } from "../../format/formatDate";
 import { BankAccountsSection } from "./client/BankAccountsSection";
 import { ClientHeader } from "./client/ClientHeader";
+import type { Feedback } from "./client/feedback";
 import { LinkSection } from "./client/LinkSection";
 import { PartnersSection } from "./client/PartnersSection";
 import { RuleAccountsSection } from "./client/RuleAccountsSection";
@@ -63,6 +64,31 @@ export function ClientDetails({ apiClient, clientId, now }: ClientDetailsProps) 
     },
     [navigate],
   );
+
+  const feedback: Feedback = useMemo(
+    () => ({
+      start: () => {
+        setError("");
+        setNotice("");
+      },
+      problem: (problem, response) => handleProblem(problem, response),
+      network: () => setError(copy.general.networkError),
+      done: setNotice,
+    }),
+    [handleProblem],
+  );
+
+  const reloadClient = useCallback(async () => {
+    const { data } = await apiClient.GET("/api/v1/clients/{client_id}", { params: { path: { client_id: clientId } } });
+    if (data) setClient(data);
+  }, [apiClient, clientId]);
+
+  const reloadAccounts = useCallback(async () => {
+    const { data } = await apiClient.GET("/api/v1/clients/{client_id}/bank-accounts", {
+      params: { path: { client_id: clientId } },
+    });
+    if (data) setAccounts(data);
+  }, [apiClient, clientId]);
 
   useEffect(() => {
     let active = true;
@@ -159,7 +185,11 @@ export function ClientDetails({ apiClient, clientId, now }: ClientDetailsProps) 
   return (
     <AppShell onSignOut={signOut} signingOut={signingOut} identity={identity}>
       <ClientHeader
+        apiClient={apiClient}
         client={client}
+        role={identity?.role}
+        feedback={feedback}
+        onRenamed={setClient}
         clientId={clientId}
         back={back}
         reviewPeriod={validPeriod(period) ? `${period.slice(3)}-${period.slice(0, 2)}` : null}
@@ -171,7 +201,13 @@ export function ClientDetails({ apiClient, clientId, now }: ClientDetailsProps) 
         </Banner>
       )}
       <div className="client-grid">
-        <BankAccountsSection accounts={accounts} />
+        <BankAccountsSection
+          apiClient={apiClient}
+          clientId={clientId}
+          accounts={accounts}
+          feedback={feedback}
+          onChanged={reloadAccounts}
+        />
         <LinkSection
           period={period}
           link={link}
@@ -184,7 +220,13 @@ export function ClientDetails({ apiClient, clientId, now }: ClientDetailsProps) 
         />
       </div>
       <RuleAccountsSection />
-      <PartnersSection />
+      <PartnersSection
+        apiClient={apiClient}
+        clientId={clientId}
+        partners={client?.partners ?? null}
+        feedback={feedback}
+        onChanged={reloadClient}
+      />
       {client?.id === clientId && <ChartOfAccountsPanel key={clientId} apiClient={apiClient} clientId={clientId} />}
     </AppShell>
   );

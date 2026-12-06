@@ -87,9 +87,7 @@ describe("CAD-10 client header", () => {
   });
 
   test("extra nome: the empty name shows the message of the API", async () => {
-    open("accountant", (request) =>
-      request.method === "PATCH" ? problem(422, EMPTY_NAME_MESSAGE) : undefined,
-    );
+    open("accountant", (request) => (request.method === "PATCH" ? problem(422, EMPTY_NAME_MESSAGE) : undefined));
     await screen.findByRole("heading", { name: "CLIENTE SINTETICO" });
 
     fireEvent.click(screen.getByRole("button", { name: "Editar nome" }));
