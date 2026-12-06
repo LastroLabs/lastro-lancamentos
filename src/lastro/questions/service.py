@@ -227,7 +227,8 @@ async def answer_question(
     account of the current chart (the rule of the kind; for `socio`, the partners' inflow or
     outflow account by the sign), each living line not yet reviewed gets that account as a
     `cliente` suggestion (RF-PER-05); otherwise the lines stay pending with the answer as a
-    note. One transaction: the answer and the suggestions commit together (D4).
+    note. One transaction: the answer and the suggestions commit together (D4). The client is
+    locked first (before the question), the order of every writer of the questions.
 
     Raises:
         QuestionNotFoundError: no such question in the link's client and period.
@@ -237,21 +238,22 @@ async def answer_question(
     firm_id, client_id = scope.firm_id, scope.client_id
     firm, client = UUID(firm_id), UUID(client_id)
     try:
-        wanted = UUID(question_id)
-    except TypeError, ValueError, AttributeError:
-        raise QuestionNotFoundError from None
-    # Keep the same lock order as creation and cancellation: client before question row.
-    await registry.lock_client(db, firm_id, client_id)
-    question = await repository.find_question(db, firm, client, wanted)
-    if question is None or str(question.period_id) != str(scope.period_id):
-        raise QuestionNotFoundError
-    try:
-        answer = AnswerKind(kind)
-    except ValueError:
-        raise InvalidAnswerError from None
-    if answer not in {option.kind for option in ANSWER_OPTIONS[question.sign]}:
-        raise InvalidAnswerError
-    try:
+        # Same order as `create_questions` and the cancel of REV-02: client first, then the
+        # question. Taking the question first and the client later could deadlock with them.
+        await registry.lock_client(db, firm_id, client_id)
+        try:
+            wanted = UUID(question_id)
+        except TypeError, ValueError, AttributeError:
+            raise QuestionNotFoundError from None
+        question = await repository.find_question(db, firm, client, wanted)
+        if question is None or str(question.period_id) != str(scope.period_id):
+            raise QuestionNotFoundError
+        try:
+            answer = AnswerKind(kind)
+        except ValueError:
+            raise InvalidAnswerError from None
+        if answer not in {option.kind for option in ANSWER_OPTIONS[question.sign]}:
+            raise InvalidAnswerError
         if not await repository.record_answer(
             db, firm, client, wanted, answer.value, UUID(scope.link_id), now
         ):

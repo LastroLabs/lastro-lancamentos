@@ -2,6 +2,7 @@ import { type FormEvent, useState } from "react";
 import type { ApiClient } from "../../../api/client";
 import type { components } from "../../../api/schema";
 import { EmptyState } from "../../../components/EmptyState";
+import { Icon } from "../../../components/Icon";
 import { ListSkeleton } from "../../../components/ListSkeleton";
 import { copy } from "../../../copy";
 import type { Feedback } from "./feedback";
@@ -20,6 +21,7 @@ export interface PartnersSectionProps {
 /** Partners of the client: the list and a form to add one by name. */
 export function PartnersSection({ apiClient, clientId, partners, feedback, onChanged }: PartnersSectionProps) {
   const [name, setName] = useState("");
+  const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState(false);
 
   async function add(event: FormEvent<HTMLFormElement>) {
@@ -37,6 +39,7 @@ export function PartnersSection({ apiClient, clientId, partners, feedback, onCha
       });
       if (data) {
         setName("");
+        setAdding(false);
         await onChanged();
         feedback.done(copy.accountant.partnerAdded);
       } else feedback.problem(problem, response);
@@ -64,18 +67,42 @@ export function PartnersSection({ apiClient, clientId, partners, feedback, onCha
           ))}
         </ul>
       )}
-      <form className="stack" onSubmit={(event) => void add(event)}>
-        <div className="field">
-          <label htmlFor="partner-name">{copy.accountant.partnerName}</label>
-          <input id="partner-name" value={name} onChange={(event) => setName(event.target.value)} />
-          <p className="field-hint">{copy.accountant.partnerHint}</p>
+      {adding ? (
+        <div className="reveal">
+          <div className="reveal-inner">
+            <form className="stack" onSubmit={(event) => void add(event)}>
+              <div className="field">
+                <label htmlFor="partner-name">{copy.accountant.partnerName}</label>
+                <input id="partner-name" value={name} onChange={(event) => setName(event.target.value)} />
+                <p className="field-hint">{copy.accountant.partnerHint}</p>
+              </div>
+              <div>
+                <button className="button button-primary" type="submit" disabled={busy}>
+                  {copy.accountant.savePartner}
+                </button>{" "}
+                <button
+                  className="button button-ghost"
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    setAdding(false);
+                    setName("");
+                  }}
+                >
+                  {copy.accountant.cancel}
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
+      ) : (
         <div>
-          <button className="button button-primary" type="submit" disabled={busy}>
-            {copy.accountant.addPartner}
+          <button className="button" type="button" onClick={() => setAdding(true)}>
+            <Icon name="plus" size={16} />
+            {copy.accountant.openAddPartner}
           </button>
         </div>
-      </form>
+      )}
     </section>
   );
 }

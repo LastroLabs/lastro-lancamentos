@@ -104,6 +104,53 @@ As operações que alteram pergunta usam a ordem de bloqueio cliente → pergunt
 precisa incorporar a mesma ordem em `answer_question` (revisão complementar do PR #186); a
 branch da REV-02 inclui esse ajuste para evitar espera circular com cancelamento e classificação.
 
+## Criação das perguntas (`create_questions`, PER-01)
+
+Roda no fim da classificação de um extrato (`statement_flow`), com `registry.lock_client` e um
+`commit` só, no fim.
+
+1. **Linhas resolvidas saem.** Linha viva de pergunta `aberta` da competência cuja sugestão
+   atual deixou de ser `nenhuma` vira `viva = false`; pergunta aberta sem linha viva passa a
+   `resolvida`.
+2. **O que vira pergunta.** Linhas do extrato com sugestão `nenhuma`, valor diferente de zero,
+   não revisadas, sem pergunta viva e nunca numa pergunta `cancelada`. Linha que só não tem a
+   conta de uma regra de `RULE_KINDS_WITHOUT_QUESTION` (tarifa, imposto, IOF, aplicação) não
+   vira pergunta: o contador vê o aviso da regra. Maquininha, receita e sócio sem conta geram
+   pergunta (para a maquininha deixar de gerar, acrescente-a à constante).
+3. **Agrupamento.** Grupo = (padrão de `normalize_pattern`, sinal). Valor > 0 é `entrada`,
+   < 0 é `saida`. Padrão **sem nome** (nada além do prefixo de transferência e de CPF, CNPJ,
+   AG, CC) é uma pergunta por linha, que nunca recebe outra linha.
+4. **Grupo já perguntado.** Grupo com nome que já tem pergunta `aberta` na competência recebe
+   as linhas novas (não conta no teto).
+5. **Teto.** No máximo `MAX_OPEN_QUESTIONS` (30) abertas por competência, contando as que já
+   existem. Ficam as de maior soma absoluta; empate pelo padrão em ordem alfabética e depois
+   pela data da linha mais antiga. As de fora continuam `nenhuma`, sem pergunta. O log traz só
+   contagens.
+
+**Ordem dos bloqueios (concorrência).** Toda operação que grava perguntas trava primeiro o
+cliente (`registry.lock_client`) e só depois a pergunta: `create_questions`, `answer_question`
+e o cancelamento da REV-02. Trocar a ordem pode causar deadlock entre uma resposta e uma
+reclassificação ou cancelamento da mesma pergunta. `answer_question` mantém o `UPDATE`
+condicional a `aberta` (duas respostas: a segunda recebe 409).
+
+Linha de pergunta respondida continua viva; a reclassificação (`statement_flow`) não manda à
+classificação a linha com sugestão `cliente` nem a de pergunta respondida, mesmo sem conta.
+
+## O lado do cliente (PER-01)
+
+- `list_public_questions`: perguntas `aberta` do escritório, cliente **e** competência do link;
+  `classificando` enquanto algum extrato da competência estiver `aguardando`. Linha revisada
+  pelo contador não aparece; pergunta sem linha restante também não. Linhas por data e ordem
+  do arquivo; perguntas pela maior soma absoluta. Nunca o código de conta.
+- `answer_question`: a opção tem de ser do sinal da pergunta. Grava a resposta (`UPDATE`
+  condicional a `aberta`, com a data e o link); 0 linhas → `QuestionClosedError`. Se o tipo
+  tem conta analítica no plano atual (regra do tipo por `registry.get_rule_accounts`; no
+  sócio, a conta de entrada ou de saída pelo sinal, por `registry.get_partner_accounts`), as
+  linhas vivas não revisadas ganham sugestão `cliente`/`media` por
+  `classification.set_client_suggestion`. Senão, ou com "Não sei", ficam pendentes e
+  `answers_for` mostra a resposta. Resposta e sugestões entram no mesmo `commit`; devolve
+  quantas linhas viraram `cliente`. A resposta não ensina o histórico (D-N).
+
 ## Dependências
 
 `questions` chama `uploads`, `classification` e `registry`, sempre pelo `service.py`. **Nunca importa `review`** (R17): `reviewed_ids` é

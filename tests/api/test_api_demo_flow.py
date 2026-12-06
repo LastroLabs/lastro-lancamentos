@@ -336,7 +336,8 @@ def test_int01_classificar_de_novo_preserva_revisado(demo_world, synthetic_fixtu
 
     assert again.status_code == 200, again.text
     assert again.json() == {
-        "regra": 0, "historico": 0, "parecidas": 0, "ia": 16, "nenhuma": 0, "cliente": 0,
+        # CLA-03: the AI answer 9999 (transitory) counts as "não sei", so 4 lines stay with no account.
+        "regra": 0, "historico": 0, "parecidas": 0, "ia": 12, "nenhuma": 4, "cliente": 0,
     }
     assert len(second.requests) == 1
     assert len(second.requests[0].entries) == 16
@@ -353,6 +354,9 @@ def test_int01_classificar_de_novo_preserva_revisado(demo_world, synthetic_fixtu
         assert after[tx] == before[tx], "a reviewed movement keeps its previous suggestion"
     for tx, item in after.items():
         if tx in reviewed:
+            continue
+        if by_id[tx].amount_cents in transitory:  # CLA-03: transitory answer is discarded
+            assert (str(item.source), item.account_code) == ("nenhuma", None)
             continue
         assert str(item.source) == "ia"
         assert item.account_code == right[by_id[tx].amount_cents]

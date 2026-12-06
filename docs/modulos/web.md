@@ -136,9 +136,15 @@ mantém `window.location.origin`. A variável fica documentada vazia em `web/.en
   `DeactivateClientDialog.tsx`; confirmado, o cliente sai da carteira, o link do mês deixa de valer e a
   tela volta à carteira. Os dados ficam guardados.
 - **Sócios** (`PartnersSection.tsx`): lista `client.partners` e adiciona por nome (`POST …/partners`).
+  O formulário fica recolhido: o botão "Adicionar sócio" o abre logo abaixo da lista; "Salvar sócio" envia
+  e fecha, "Cancelar" fecha e limpa o campo.
 - **Contas** (`BankAccountsSection.tsx`): lista, adiciona por código do banco e edita apelido e meses
   (`PATCH …/bank-accounts/{id}` com só os campos mudados). O banco aparece na edição para o servidor
-  recusar a troca; a tela mostra a mensagem dele.
+  recusar a troca; a tela mostra a mensagem dele. Como nos sócios, o formulário de nova conta fica
+  recolhido atrás de "Adicionar conta bancária"; "Salvar conta" envia e fecha, "Cancelar" fecha e limpa.
+- **Decisão de UX (06/12/2026):** formulário de cadastro não fica aberto o tempo todo na página; abre sob
+  demanda, perto da lista. Motivo: telas com campos vazios expostos poluem e dificultam o entendimento, e
+  "fácil de entender" é um princípio do produto. Vale para os próximos formulários de "adicionar" em lista.
 - As seções avisam a página por `client/feedback.ts`; `ClientDetails` guarda as mensagens e recarrega os dados.
 - **Fora do escopo:** remover sócio ou conta, reativar cliente, editar CNPJ, conta contábil do banco (EXP-01).
 
