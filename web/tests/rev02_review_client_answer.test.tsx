@@ -34,7 +34,18 @@ function board(questionOpen = false) {
   const pending = [item("pendente", "nenhuma", questionOpen ? QUESTION_ID : null)];
   return {
     period: "10/2026",
-    statements: [{ statement_id: "statement-1", bank_account_nickname: "Conta movimento", origin: "link", received_at: "2026-10-02T09:00:00Z", transaction_count: 3, closing_balance_cents: 180000, classification: "concluida", ai_enabled: false }],
+    statements: [
+      {
+        statement_id: "statement-1",
+        bank_account_nickname: "Conta movimento",
+        origin: "link",
+        received_at: "2026-10-02T09:00:00Z",
+        transaction_count: 3,
+        closing_balance_cents: 180000,
+        classification: "concluida",
+        ai_enabled: false,
+      },
+    ],
     groups: {
       ready: { count: 1, items: ready },
       client_confirmed: { count: 1, items: confirmed },
@@ -56,7 +67,13 @@ function fakeApi(withQuestion = false) {
     const path = new URL(request.url).pathname;
     calls.push({ method: request.method, path });
     if (request.method === "GET" && path === "/api/v1/session")
-      return Response.json({ username: "contador_a", name: "CONTADOR TESTE", role: "accountant", firm_id: "firm-1", firm_name: "ESC-1" });
+      return Response.json({
+        username: "contador_a",
+        name: "CONTADOR TESTE",
+        role: "accountant",
+        firm_id: "firm-1",
+        firm_name: "ESC-1",
+      });
     if (request.method === "GET" && path === REVIEW_PATH) return Response.json(board(questionOpen));
     if (request.method === "POST" && path === CANCEL_PATH) {
       questionOpen = false;
@@ -92,9 +109,9 @@ describe("c12 accountant cancels an open question", () => {
     open(api.fetch);
     expect(await screen.findByText("Pergunta enviada ao cliente")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Cancelar pergunta" }));
-    await waitFor(() => expect(api.calls.filter((call) => call.method === "POST")).toEqual([
-      { method: "POST", path: CANCEL_PATH },
-    ]));
+    await waitFor(() =>
+      expect(api.calls.filter((call) => call.method === "POST")).toEqual([{ method: "POST", path: CANCEL_PATH }]),
+    );
     await waitFor(() => expect(api.calls.filter((call) => call.path === REVIEW_PATH)).toHaveLength(2));
     expect(screen.queryByText("Pergunta enviada ao cliente")).toBeNull();
   });

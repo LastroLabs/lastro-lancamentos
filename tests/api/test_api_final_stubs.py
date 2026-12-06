@@ -41,8 +41,9 @@ PRIVATE_CASES = [
     ("PATCH", f"/clients/{CLIENT}", {"name": "CLIENTE_TESTE"}),
     ("POST", f"/clients/{CLIENT}/deactivate", None),
 ]
-# CAD-10 implements these two: they keep the 401 and OpenAPI checks, but no longer answer 501.
+# Implemented routes keep the 401 and OpenAPI checks, but no longer answer 501.
 IMPLEMENTED = {
+    ("POST", f"/clients/{CLIENT}/questions/{ACCOUNT}/cancel"),
     ("PATCH", f"/clients/{CLIENT}"),
     ("POST", f"/clients/{CLIENT}/deactivate"),
 }

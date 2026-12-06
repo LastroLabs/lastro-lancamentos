@@ -20,8 +20,18 @@ const questions = {
       description: "PIX RECEBIDO EMPRESA SINTETICA",
       total_cents: 180000,
       lines: [
-        { posted_on: "2026-10-01", amount_cents: 150000, description: "PIX RECEBIDO EMPRESA SINTETICA", bank_account_nickname: "Conta movimento" },
-        { posted_on: "2026-10-02", amount_cents: 30000, description: "PIX RECEBIDO OUTRA EMPRESA", bank_account_nickname: "Conta movimento" },
+        {
+          posted_on: "2026-10-01",
+          amount_cents: 150000,
+          description: "PIX RECEBIDO EMPRESA SINTETICA",
+          bank_account_nickname: "Conta movimento",
+        },
+        {
+          posted_on: "2026-10-02",
+          amount_cents: 30000,
+          description: "PIX RECEBIDO OUTRA EMPRESA",
+          bank_account_nickname: "Conta movimento",
+        },
       ],
       options: [
         { kind: "receita", label: INCOME },
@@ -35,7 +45,14 @@ const questions = {
       question_id: EXPENSE_ID,
       description: "PAGTO FORNECEDOR SINTETICO",
       total_cents: -10000,
-      lines: [{ posted_on: "2026-10-03", amount_cents: -10000, description: "PAGTO FORNECEDOR SINTETICO", bank_account_nickname: "Conta movimento" }],
+      lines: [
+        {
+          posted_on: "2026-10-03",
+          amount_cents: -10000,
+          description: "PAGTO FORNECEDOR SINTETICO",
+          bank_account_nickname: "Conta movimento",
+        },
+      ],
       options: [
         { kind: "despesa", label: "Pagamento de fornecedor ou despesa da empresa" },
         { kind: "socio", label: "Dinheiro que o sócio retirou" },
@@ -67,7 +84,11 @@ function fakeApi(
     if (request.method === "POST") call.body = await request.clone().json();
     calls.push(call);
     if (request.method === "GET" && path === BASE)
-      return Response.json({ client_name: "CLIENTE SINTETICO 1", period: "10/2026", expires_at: "2026-12-10T17:05:00Z" });
+      return Response.json({
+        client_name: "CLIENTE SINTETICO 1",
+        period: "10/2026",
+        expires_at: "2026-12-10T17:05:00Z",
+      });
     if (request.method === "GET" && path === `${BASE}/bank-accounts`) return Response.json([]);
     if (request.method === "GET" && path === `${BASE}/questions`) return getQuestions();
     if (request.method === "POST" && path.endsWith("/answer")) return postAnswer(request);

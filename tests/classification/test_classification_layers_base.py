@@ -316,7 +316,7 @@ def test_nuc06_c10_contratos_publicados(demo_world):
             reapplied = await questions.reapply_answers(
                 session, firm_id, client_id, statement_id, NOW, lambda *_: set()
             )
-            with pytest.raises(NotImplementedError):
+            with pytest.raises(question_contracts.QuestionNotFoundError):
                 await questions.cancel_question(
                     session, firm_id, client_id, str(UUID(int=1)),
                     demo_world.member_id("contador_a"), NOW,
