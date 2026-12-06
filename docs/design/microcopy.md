@@ -202,6 +202,40 @@ Painel da página do cliente (`copy/chart.json`).
 | `transitorySave` | Salvar conta transitória |
 | `transitorySaved` | Conta transitória salva. |
 
+### Cadastro do cliente (CAD-10)
+
+Cabeçalho, sócios e contas da página do cliente (`copy/accountant.json`).
+
+| Chave | Texto |
+|---|---|
+| `clientName` | Nome do cliente |
+| `editName` | Editar nome |
+| `saveName` | Salvar nome |
+| `nameSaved` | Nome salvo. |
+| `deactivate` | Inativar cliente |
+| `deactivateAsk` | Inativar este cliente? |
+| `deactivateEffect` | Ele sai da carteira e o link do mês deixa de valer. Os dados ficam guardados. |
+| `deactivateConfirm` | Inativar |
+| `deactivateKeep` | Manter cliente |
+| `partners` | Sócios |
+| `partnersEmptyTitle` | Nenhum sócio cadastrado |
+| `partnersEmpty` | Sem os nomes, os Pix para os sócios viram perguntas ao cliente. Adicione o primeiro sócio. |
+| `partnerName` | Nome do sócio |
+| `partnerHint` | Nomes cortados no extrato também são reconhecidos. |
+| `addPartner` | Adicionar sócio |
+| `partnerAdded` | Sócio adicionado. |
+| `addAccount` | Adicionar conta |
+| `accountBank` | Código do banco |
+| `accountBankHint` | São 3 números. Ex.: 077. |
+| `accountNickname` | Apelido da conta |
+| `accountFirstMonth` | Primeiro mês de uso |
+| `accountLastMonth` | Último mês de uso |
+| `accountMonthHint` | Formato AAAA-MM, por exemplo 2026-09. |
+| `editAccount` | Editar |
+| `saveAccount` | Salvar conta |
+| `accountAdded` | Conta adicionada. |
+| `accountSaved` | Conta salva. |
+
 ## Cliente
 
 | Chave | Texto |

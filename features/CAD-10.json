@@ -9,7 +9,7 @@
   "prioridade": "should",
   "onda": 4,
   "essencial": false,
-  "estado": "not_started",
+  "estado": "passing",
   "responsavel": "jvsauma",
   "depende_de": [
     "NUC-07"
@@ -92,5 +92,40 @@
       "comando": "pytest tests/web/test_web_client_header.py::test_cad10_c6_mascara_cnpj -q"
     }
   ],
-  "evidencia": null
+  "evidencia": {
+    "verificado_em": "2026-12-06T15:20:52Z",
+    "commit": "832bf51332b5",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/web/test_web_partners_bank_accounts.py::test_cad10_c1_socios -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/web/test_web_partners_bank_accounts.py::test_cad10_c2_contas -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/web/test_web_partners_bank_accounts.py::test_cad10_c3_erros -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/registry/test_registry_client_admin.py::test_cad10_c4_editar_nome -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c5",
+        "comando": "pytest tests/registry/test_registry_client_admin.py::test_cad10_c5_inativar -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c6",
+        "comando": "pytest tests/web/test_web_client_header.py::test_cad10_c6_mascara_cnpj -q",
+        "resultado": "ok"
+      }
+    ]
+  }
 }
