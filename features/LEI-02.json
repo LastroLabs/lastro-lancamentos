@@ -9,7 +9,7 @@
   "prioridade": "must",
   "onda": 4,
   "essencial": false,
-  "estado": "in_progress",
+  "estado": "passing",
   "responsavel": "caio-nascime",
   "depende_de": [
     "NUC-05"
@@ -104,5 +104,45 @@
       "comando": "pytest tests/parsing/test_parsing_inter_pdf.py::test_lei02_c7_sem_conteudo_log -q"
     }
   ],
-  "evidencia": null
+  "evidencia": {
+    "verificado_em": "2026-12-06T05:29:48Z",
+    "commit": "13ff01b9aa63",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/parsing/test_parsing_inter_pdf.py::test_lei02_c1_le_sintetico -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/parsing/test_parsing_inter_pdf.py::test_lei02_c2_pdf_ofx -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/parsing/test_parsing_inter_pdf.py::test_lei02_c3_dia_atravessa_pagina -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/parsing/test_parsing_inter_pdf.py::test_lei02_c4_integridade -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c5",
+        "comando": "pytest tests/parsing/test_parsing_inter_pdf.py::test_lei02_c5_saldo_negativo_meio_dia -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c6",
+        "comando": "pytest tests/parsing/test_parsing_inter_pdf.py::test_lei02_c6_ponta_ponta -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c7",
+        "comando": "pytest tests/parsing/test_parsing_inter_pdf.py::test_lei02_c7_sem_conteudo_log -q",
+        "resultado": "ok"
+      }
+    ]
+  }
 }
