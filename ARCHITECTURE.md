@@ -143,8 +143,8 @@ Regras que a estrutura precisa garantir. As de negócio e de dados (centavos, sa
 | parsing → uploads (onda final) | leitura de PDF |
 | registry → api, classification (`NUC-06`) | `RuleKind` ampliado, `PartnerAccounts`, `ClassificationContext` (`lastro.registry.contracts`); `classification_context`, `get_partner_accounts`, `set_partner_account`, `get_configured_rule_codes` (`lastro.registry.service`). As rotas das contas das regras e dos sócios são da CAD-09. Detalhes em `docs/modulos/registry.md` |
 | review → questions (onda final) | somente leitura |
-| questions → classification (onda final) | pelo `service` |
-| questions → registry (onda final) | pelo `service` |
+| questions → classification (PER-01) | pelo `service`: `current_suggestions`, `normalize_pattern`, `TRANSFER_PREFIXES`, `set_client_suggestion` |
+| questions → registry (PER-01) | pelo `service`: `lock_client`, `get_rule_accounts`, `get_partner_accounts` |
 | questions, export → uploads (`NUC-06`) | `statement_period` e `month_period` (`lastro.uploads.service`): o `competencia_id` de um extrato ou de um mês. `count_open` já usa; `create_questions` (PER-01) e `generate_export` (EXP-01) vão usar |
 | export → uploads (onda final) | pelo `service` |
 | api → questions (`NUC-06`; rotas na PER-01 e REV-02) | contratos e leituras de `lastro.questions` (`answers_for`, `count_open`, `open_questions_for`); `statement_flow` chama `create_questions` e `reapply_answers` depois de classificar, com `reviewed_ids` por parâmetro. Detalhes em `docs/modulos/questions.md` |

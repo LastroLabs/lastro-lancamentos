@@ -7,6 +7,7 @@
     "RF-PER-02",
     "RF-PER-03",
     "RF-PER-04",
+    "RF-PER-05",
     "RF-PER-06",
     "RF-AVI-02",
     "RF-SEG-01"
@@ -14,7 +15,7 @@
   "prioridade": "must",
   "onda": 4,
   "essencial": false,
-  "estado": "not_started",
+  "estado": "passing",
   "responsavel": "caio-nascime",
   "depende_de": [
     "NUC-06",
@@ -28,7 +29,7 @@
       "descricao": "O que sobrou vira pergunta agrupada",
       "exemplo": {
         "entrada": "EMP-1-01, IA falsa \"não sei\", sem contas de receita, maquininha e sócio configuradas",
-        "saida": "N perguntas abertas, N = número de pares (padrão, sinal) distintos entre as linhas nenhuma (calculado no teste a partir do gabarito); PIX RECEBIDO CONTRAPARTE 90 e … 59 no mesmo grupo"
+        "saida": "N perguntas abertas, N = número de pares (padrão, sinal) distintos entre as linhas nenhuma, sem contar as de tarifa, imposto, IOF ou aplicação sem conta configurada (calculado no teste a partir das sugestões gravadas); PIX RECEBIDO CONTRAPARTE 90 e … 59 no mesmo grupo"
       }
     },
     {
@@ -132,7 +133,7 @@
       "descricao": "Teto",
       "exemplo": {
         "entrada": "35 grupos possíveis",
-        "saida": "30 perguntas, os de maior soma absoluta; as 5 de fora continuam nenhuma e sem pergunta"
+        "saida": "30 perguntas, os de maior soma absoluta; as 5 de fora continuam nenhuma e sem pergunta; linha de tarifa, imposto, IOF ou aplicação sem conta configurada não gera pergunta (maquininha, receita e sócio geram)"
       }
     }
   ],
@@ -194,5 +195,80 @@
       "comando": "pytest tests/questions/test_questions_flow.py::test_per01_c14_teto -q"
     }
   ],
-  "evidencia": null
+  "evidencia": {
+    "verificado_em": "2026-12-06T20:20:50Z",
+    "commit": "f313b08b5fb8",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/questions/test_questions_flow.py::test_per01_c1_sobrou_vira_pergunta_agrupada -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/questions/test_questions_flow.py::test_per01_c2_reclassificar_nao_duplica -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/questions/test_questions_flow.py::test_per01_c3_cliente_ve_so_abertas_opcoes_sinal -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/questions/test_questions_flow.py::test_per01_c4_enquanto_classifica -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c5",
+        "comando": "pytest tests/questions/test_questions_flow.py::test_per01_c5_resposta_conta -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c6",
+        "comando": "pytest tests/questions/test_questions_flow.py::test_per01_c6_resposta_sem_conta -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c7",
+        "comando": "pytest tests/questions/test_questions_flow.py::test_per01_c7_socio_pela_direcao -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c8",
+        "comando": "pytest tests/questions/test_questions_flow.py::test_per01_c8_recusas -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c9",
+        "comando": "pytest tests/questions/test_questions_flow.py::test_per01_c9_linha_revisada_fica_fora -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c10",
+        "comando": "pytest tests/questions/test_questions_flow.py::test_per01_c10_reclassificar_preserva_resposta -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c11",
+        "comando": "pytest tests/questions/test_questions_flow.py::test_per01_c11_linha_resolvida_sai_pergunta -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c12",
+        "comando": "pytest tests/questions/test_questions_flow.py::test_per01_c12_padrao_sem_nome -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c13",
+        "comando": "pytest tests/questions/test_questions_flow.py::test_per01_c13_descricao_linha -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c14",
+        "comando": "pytest tests/questions/test_questions_flow.py::test_per01_c14_teto -q",
+        "resultado": "ok"
+      }
+    ]
+  }
 }

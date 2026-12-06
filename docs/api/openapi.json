@@ -150,28 +150,6 @@
         "title": "AnswerOptionResponse",
         "type": "object"
       },
-      "AnswerRequest": {
-        "description": "A fixed answer; free text is outside the current contract.",
-        "properties": {
-          "kind": {
-            "enum": [
-              "receita",
-              "despesa",
-              "socio",
-              "transferencia",
-              "emprestimo",
-              "nao_sei"
-            ],
-            "title": "Kind",
-            "type": "string"
-          }
-        },
-        "required": [
-          "kind"
-        ],
-        "title": "AnswerRequest",
-        "type": "object"
-      },
       "AnswerResponse": {
         "description": "Number of statement lines updated by an answer.",
         "properties": {
@@ -4867,7 +4845,7 @@
     },
     "/api/v1/publico/{code}/questions": {
       "get": {
-        "description": "Expose the authenticated link contract until PER-01 implements the listing.",
+        "description": "Open questions of the link's client and period, or `classificando` (RF-PER-03).",
         "operationId": "list_questions_api_v1_publico__code__questions_get",
         "parameters": [
           {
@@ -4920,16 +4898,6 @@
               }
             },
             "description": "Too Many Requests"
-          },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Not Implemented"
           }
         },
         "summary": "List Questions"
@@ -4937,7 +4905,7 @@
     },
     "/api/v1/publico/{code}/questions/{question_id}/answer": {
       "post": {
-        "description": "Expose the authenticated answer contract until PER-01 implements it.",
+        "description": "Record the client's answer once (RF-PER-04, RF-PER-05).",
         "operationId": "answer_question_api_v1_publico__code__questions__question_id__answer_post",
         "parameters": [
           {
@@ -4963,7 +4931,24 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AnswerRequest"
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "receita",
+                      "despesa",
+                      "socio",
+                      "transferencia",
+                      "emprestimo",
+                      "nao_sei"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind"
+                ],
+                "title": "AnswerRequest",
+                "type": "object"
               }
             }
           },
@@ -4990,15 +4975,25 @@
             },
             "description": "Not Found"
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
           "422": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Unprocessable Content"
           },
           "429": {
             "content": {
@@ -5009,16 +5004,6 @@
               }
             },
             "description": "Too Many Requests"
-          },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Not Implemented"
           }
         },
         "summary": "Answer Question"
