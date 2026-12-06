@@ -150,28 +150,6 @@
         "title": "AnswerOptionResponse",
         "type": "object"
       },
-      "AnswerRequest": {
-        "description": "A fixed answer; free text is outside the current contract.",
-        "properties": {
-          "kind": {
-            "enum": [
-              "receita",
-              "despesa",
-              "socio",
-              "transferencia",
-              "emprestimo",
-              "nao_sei"
-            ],
-            "title": "Kind",
-            "type": "string"
-          }
-        },
-        "required": [
-          "kind"
-        ],
-        "title": "AnswerRequest",
-        "type": "object"
-      },
       "AnswerResponse": {
         "description": "Number of statement lines updated by an answer.",
         "properties": {
@@ -4907,7 +4885,24 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AnswerRequest"
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "receita",
+                      "despesa",
+                      "socio",
+                      "transferencia",
+                      "emprestimo",
+                      "nao_sei"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind"
+                ],
+                "title": "AnswerRequest",
+                "type": "object"
               }
             }
           },

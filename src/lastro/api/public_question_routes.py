@@ -14,6 +14,7 @@ from lastro.api.routes import get_clock
 from lastro.core.db import get_session
 from lastro.questions import service as questions
 from lastro.questions.contracts import (
+    AnswerKind,
     InvalidAnswerError,
     QuestionClosedError,
     QuestionNotFoundError,
@@ -66,12 +67,28 @@ class QuestionsViewResponse(BaseModel):
     questions: list[PublicQuestionResponse]
 
 
-class AnswerRequest(BaseModel):
-    """A fixed answer; free text is outside the current contract."""
-
-    kind: Literal[
-        "receita", "despesa", "socio", "transferencia", "emprestimo", "nao_sei"
-    ]
+# The body is read by hand, after the link: an unknown code answers the 404 of the link even
+# with a bad body, and a bad body answers the 422 in Portuguese (RFC 9457), not FastAPI's.
+_ANSWER_OPENAPI = {
+    "requestBody": {
+        "required": True,
+        "content": {
+            "application/json": {
+                "schema": {
+                    "title": "AnswerRequest",
+                    "type": "object",
+                    "required": ["kind"],
+                    "properties": {
+                        "kind": {
+                            "type": "string",
+                            "enum": [kind.value for kind in AnswerKind],
+                        }
+                    },
+                }
+            }
+        },
+    }
+}
 
 
 class AnswerResponse(BaseModel):
@@ -126,12 +143,12 @@ async def list_questions(
     "/publico/{code}/questions/{question_id}/answer",
     response_model=AnswerResponse,
     responses=ANSWER_ERRORS,
+    openapi_extra=_ANSWER_OPENAPI,
 )
 async def answer_question(
     request: Request,
     code: str,
     question_id: str,
-    body: AnswerRequest,
     db: Annotated[AsyncSession, Depends(get_session)],
     now: Annotated[datetime, Depends(get_clock)],
 ) -> AnswerResponse | JSONResponse:
@@ -141,7 +158,7 @@ async def answer_question(
         return scope
     try:
         updated = await questions.answer_question(
-            db, scope, question_id, body.kind, now, reviewed_transaction_ids
+            db, scope, question_id, await _read_kind(request), now, reviewed_transaction_ids
         )
     except QuestionNotFoundError:
         return problem(404, *NOT_FOUND)
@@ -150,3 +167,13 @@ async def answer_question(
     except InvalidAnswerError:
         return problem(422, *INVALID)
     return AnswerResponse(updated=updated)
+
+
+async def _read_kind(request: Request) -> str:
+    """The `kind` of the JSON body; anything else reads "", which the service refuses (422)."""
+    try:
+        body = await request.json()
+    except ValueError:
+        return ""
+    kind = body.get("kind") if isinstance(body, dict) else None
+    return kind if isinstance(kind, str) else ""

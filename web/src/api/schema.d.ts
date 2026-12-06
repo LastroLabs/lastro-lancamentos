@@ -838,17 +838,6 @@ export interface components {
             label: string;
         };
         /**
-         * AnswerRequest
-         * @description A fixed answer; free text is outside the current contract.
-         */
-        AnswerRequest: {
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "receita" | "despesa" | "socio" | "transferencia" | "emprestimo" | "nao_sei";
-        };
-        /**
          * AnswerResponse
          * @description Number of statement lines updated by an answer.
          */
@@ -3921,7 +3910,10 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AnswerRequest"];
+                "application/json": {
+                    /** @enum {string} */
+                    kind: "receita" | "despesa" | "socio" | "transferencia" | "emprestimo" | "nao_sei";
+                };
             };
         };
         responses: {
