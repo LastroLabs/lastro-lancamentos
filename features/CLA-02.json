@@ -8,8 +8,8 @@
   "prioridade": "must",
   "onda": 4,
   "essencial": false,
-  "estado": "not_started",
-  "responsavel": "guin409",
+  "estado": "in_progress",
+  "responsavel": "caio-nascime",
   "depende_de": [
     "NUC-06"
   ],
