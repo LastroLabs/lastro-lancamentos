@@ -74,6 +74,12 @@ Roda no fim da classificação de um extrato (`statement_flow`), com `registry.l
    pela data da linha mais antiga. As de fora continuam `nenhuma`, sem pergunta. O log traz só
    contagens.
 
+**Ordem dos bloqueios (concorrência).** Toda operação que grava perguntas trava primeiro o
+cliente (`registry.lock_client`) e só depois a pergunta: `create_questions`, `answer_question`
+e o cancelamento da REV-02. Trocar a ordem pode causar deadlock entre uma resposta e uma
+reclassificação ou cancelamento da mesma pergunta. `answer_question` mantém o `UPDATE`
+condicional a `aberta` (duas respostas: a segunda recebe 409).
+
 Linha de pergunta respondida continua viva; a reclassificação (`statement_flow`) não manda à
 classificação a linha com sugestão `cliente` nem a de pergunta respondida, mesmo sem conta.
 
