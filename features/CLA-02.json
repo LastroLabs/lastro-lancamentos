@@ -28,7 +28,7 @@
       "id": "c2",
       "descricao": "Com prefixo, não sugere",
       "exemplo": {
-        "entrada": "Regra PIX RECEBIDO CLIENTE → 1103; PIX RECEBIDO CONTRAPARTE",
+        "entrada": "Regra PIX RECEBIDO JOAO EXEMPLO → 1103; PIX RECEBIDO JOSE EXEMPLO",
         "saida": "segue"
       }
     },
