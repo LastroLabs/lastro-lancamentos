@@ -73,10 +73,11 @@ def test_cla03_c1_ia_nao_recebe_transitoria_configurada():
 
 
 def test_cla03_c1_fiacao_por_classify_transactions(demo_world):
+    from nuc06_support import NOW, client_session, seed_statement
+
     from lastro.classification.contracts import TransactionToClassify
     from lastro.classification.service import classify_transactions
     from lastro.registry.service import list_ledger_accounts, partner_names
-    from nuc06_support import NOW, client_session, seed_statement
 
     _, _, lines = seed_statement(demo_world, [("PAGTO ALUGUEL", -1_000)])
     fake = FakeAI()
