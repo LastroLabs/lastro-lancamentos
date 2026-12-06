@@ -45,7 +45,7 @@
       "descricao": "Fora do mês, recusa com o período certo",
       "exemplo": {
         "entrada": "Linha de 01/11 num envio de 10/2026",
-        "saida": "wrong_period, \"… Exporte de 01/10/2026 a 31/10/2026.\""
+        "saida": "wrong_period, \"Este extrato tem movimentações de 11/2026, mas o envio é para 10/2026. Exporte de 01/10/2026 a 31/10/2026.\""
       }
     },
     {
