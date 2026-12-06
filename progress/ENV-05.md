@@ -16,7 +16,7 @@ Como preencher (agente, ao encerrar a sessão):
 Aceitar o OFX que cobre só parte do mês com um aviso dos dias que faltam, recusar o mês errado dizendo o período exato a exportar e devolver os avisos ao cliente na resposta do link.
 
 ## Próxima ação
-Commitar T2 a T5 (código, gerados `docs/api/openapi.json` e `web/src/api/schema.d.ts`, doc e progress) e rodar `tools/hx verify` e `tools/hx feature verify ENV-05`; depois abrir o PR para a `developer`.
+PR aberto, aguardando revisão: https://github.com/LastroLabs/lastro-lancamentos/pull/178
 
 ## Bloqueios e perguntas
 - O `test_web01_cliente_da_api_gerado_do_openapi_e_estavel` só passa com os gerados commitados (compara com o índice do git).
