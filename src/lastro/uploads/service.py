@@ -1,5 +1,6 @@
 """Public interface of uploaded statements (ENV-01)."""
 
+import asyncio
 import hashlib
 from collections import Counter
 from datetime import date, datetime
@@ -72,7 +73,9 @@ async def receive_statement(
         raise StatementRefusedError(RefusalKind.WRONG_ACCOUNT, WRONG_ACCOUNT)
 
     try:
-        parsed = read_statement(data)
+        # In a thread: reading a PDF takes CPU time and would stop the whole API meanwhile
+        # (NUC-05). `read_statement` is pure: no database and no shared state.
+        parsed = await asyncio.to_thread(read_statement, data)
     except UnreadableStatementError as error:
         raise StatementRefusedError(RefusalKind.UNREADABLE, error.message) from error
 
