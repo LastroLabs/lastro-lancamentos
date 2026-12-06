@@ -271,3 +271,35 @@ async def set_classification_state(
         db, UUID(firm_id), UUID(client_id), UUID(statement_id), state, ai_enabled
     )
     await db.commit()
+
+
+async def statement_period(
+    db: AsyncSession, firm_id: str, client_id: str, statement_id: str
+) -> tuple[str, date] | None:
+    """Period id (as text) and month of a statement, for a caller that authorized the client.
+
+    `create_questions` (PER-01) and `generate_export` (EXP-01) need the period id, which no
+    other public read returns (NUC-06). A malformed id, or a statement of another client,
+    reads None. Nothing is written.
+    """
+    try:
+        firm, client, statement = UUID(firm_id), UUID(client_id), UUID(statement_id)
+    except TypeError, ValueError, AttributeError:
+        return None
+    found = await repository.find_statement_period(db, firm, client, statement)
+    return None if found is None else (str(found[0]), found[1])
+
+
+async def month_period(
+    db: AsyncSession, firm_id: str, client_id: str, month: date
+) -> str | None:
+    """Period id (as text) of the client's month with a received statement, or None (NUC-06).
+
+    A malformed id, or a month without statements, reads None. Nothing is written.
+    """
+    try:
+        firm, client = UUID(firm_id), UUID(client_id)
+    except TypeError, ValueError, AttributeError:
+        return None
+    found = await repository.find_month_period(db, firm, client, month)
+    return None if found is None else str(found)

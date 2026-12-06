@@ -14,6 +14,7 @@ class SuggestionSource(StrEnum):
     SIMILAR = "parecidas"
     AI = "ia"
     NONE = "nenhuma"
+    CLIENT = "cliente"
 
 
 class Confidence(StrEnum):

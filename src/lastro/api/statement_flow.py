@@ -1,8 +1,12 @@
-"""Classification of a received statement, in the background (ENV-01 hook, INT-01).
+"""Classification of a received statement, in the background (ENV-01 hook, INT-01, NUC-06).
 
 `schedule_classification` only schedules; `classify_statement` opens its own session (the
 request's one is closed by then), serves the firm with `use_firm`, leaves out what the
 accountant already reviewed and never lets an error reach the upload.
+
+Order (NUC-06): classification context -> `classify_transactions` -> questions (create, then
+reapply answers) -> `concluida`. Each step commits on its own: the suggestions are stored before
+the questions are created, and a failure in the questions still ends `concluida`.
 """
 
 import logging
@@ -11,11 +15,13 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 from fastapi import BackgroundTasks, Request
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from lastro.ai.contracts import LLMClient, NameProtectionLevel
 from lastro.classification.contracts import SuggestionSource, TransactionToClassify
 from lastro.classification.service import classify_transactions
 from lastro.core.db import Database, use_firm
+from lastro.questions import service as questions
 from lastro.registry import service as registry
 from lastro.review.service import reviewed_transaction_ids
 from lastro.uploads import service as uploads
@@ -54,13 +60,15 @@ async def classify_statement(
     """Classify the statement's movements not yet reviewed and record the result.
 
     Returns:
-        The count of the new suggestions by source: regra, historico, ia, nenhuma.
+        The count of the new suggestions by source (`_SOURCES`); `cliente` counts the lines
+        the client's answers turned into suggestions.
         None when the classification failed (the statement is then marked `falhou`), so a
         caller that answers the accountant does not mistake a failure for "nothing to do".
     """
     try:
         async with database.sessionmaker() as db:
             await use_firm(db, UUID(firm_id))
+            now = datetime.now(UTC)
             lines = await uploads.list_transactions(
                 db, firm_id, client_id, statement_id=statement_id
             )
@@ -74,23 +82,29 @@ async def classify_statement(
                 for line in lines
                 if line.transaction_id not in reviewed
             ]
+            context = await registry.classification_context(db, firm_id, client_id)
             outcome = await classify_transactions(
                 db,
                 firm_id,
                 client_id,
                 to_classify,
-                await registry.list_ledger_accounts(db, firm_id, client_id),
-                await registry.get_rule_accounts(db, firm_id, client_id),
-                await registry.partner_names(db, firm_id, client_id),
+                context.accounts,
+                context.rule_accounts,
+                context.partners,
                 llm_client,
-                datetime.now(UTC),
+                now,
                 level,
+                partner_accounts=context.partner_accounts,
+                transitory_code=context.transitory_code,
+                client_name=context.client_name,
             )
+            reapplied = await _questions_step(db, firm_id, client_id, statement_id, now)
             await uploads.set_classification_state(
                 db, firm_id, client_id, statement_id, "concluida", outcome.ai_enabled
             )
         by_source = Counter(str(item.source) for item in outcome.suggestions)
         counts = {source.value: by_source[source.value] for source in _SOURCES}
+        counts[SuggestionSource.CLIENT.value] = reapplied
         logger.info(
             "Statement classified: %s, ai_failed=%s", counts, outcome.ai_failed
         )
@@ -101,11 +115,35 @@ async def classify_statement(
     return counts
 
 
+async def _questions_step(
+    db: AsyncSession, firm_id: str, client_id: str, statement_id: str, now: datetime
+) -> int:
+    """Create the questions and reapply answers; return the lines the answers resolved.
+
+    The suggestions are already committed. A failure here is logged with the error type only,
+    rolled back (or the session stays "transaction aborted") and the statement still ends
+    `concluida`: nothing of the classification is lost.
+    """
+    try:
+        await questions.create_questions(
+            db, firm_id, client_id, statement_id, now, reviewed_ids=reviewed_transaction_ids
+        )
+        return await questions.reapply_answers(
+            db, firm_id, client_id, statement_id, now, reviewed_ids=reviewed_transaction_ids
+        )
+    except Exception as error:  # noqa: BLE001 - the questions must not undo the classification
+        await db.rollback()
+        logger.error("Creating the questions failed (%s)", type(error).__name__)
+        return 0
+
+
 _SOURCES = (
     SuggestionSource.RULE,
     SuggestionSource.HISTORY,
+    SuggestionSource.SIMILAR,
     SuggestionSource.AI,
     SuggestionSource.NONE,
+    SuggestionSource.CLIENT,
 )
 
 

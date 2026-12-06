@@ -259,6 +259,13 @@ class RuleKind(StrEnum):
     TAX = "imposto"
     IOF = "iof"
     INVESTMENT = "aplicacao"
+    # Final wave (NUC-06): used by CLA-04 and by the client's answers (plan 4.3).
+    CARD_MACHINE = "maquininha"
+    OWN_TRANSFER = "transferencia"
+    INCOME = "receita"
+    EXPENSE = "despesa"
+    LOAN = "emprestimo"
+
 
 class InvalidRuleAccountError(Exception):
     """The chosen code is not an analytic account of the current chart."""
@@ -266,3 +273,44 @@ class InvalidRuleAccountError(Exception):
     def __init__(self, message: str) -> None:
         super().__init__(message)
         self.message = message
+
+
+@dataclass(frozen=True, slots=True)
+class PartnerAccounts:
+    """Accounts for money a partner put into the company or took out of it (NUC-06).
+
+    Contract in version 0. Only analytic accounts of the current chart; `None` when not set.
+
+    Attributes:
+        inflow_code: classification of the account for money the partner put in.
+        outflow_code: classification of the account for money the partner took out.
+    """
+
+    inflow_code: str | None
+    outflow_code: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class ClassificationContext:
+    """What the classification needs to know about a client, in one read (NUC-06).
+
+    Contract in version 0. The firm id is never part of it.
+
+    Attributes:
+        accounts: accounts of the current chart, ordered by classification.
+        rule_accounts: rule kinds whose saved code is an analytic account of the current
+            chart; a code that left the chart is absent (the line becomes "without account").
+        partners: names of the active partners, in the order of `partner_names`.
+        partner_accounts: the partners' inflow and outflow accounts.
+        transitory_code: classification of the transitory account, or `None`.
+        client_name: name of the active client, or `""`.
+        bank_accounts: every bank account of the client, in creation order.
+    """
+
+    accounts: tuple[LedgerAccountSummary, ...]
+    rule_accounts: dict[RuleKind, str]
+    partners: tuple[str, ...]
+    partner_accounts: PartnerAccounts
+    transitory_code: str | None
+    client_name: str
+    bank_accounts: tuple[BankAccountSummary, ...]

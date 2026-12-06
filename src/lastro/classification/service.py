@@ -1,21 +1,16 @@
-"""Classify transactions using keyword rules, client history, then the AI gateway."""
+"""Classify transactions through the layers of plan 4.2 and store the current suggestions.
 
-import logging
+Order: keyword -> partner -> own transfer -> history -> similar -> operation -> AI; what no
+layer resolves is `nenhuma`. The layers live in `classification/layers/` (NUC-06).
+"""
+
 from collections.abc import Mapping, Sequence
 from datetime import datetime
-from functools import partial
 from uuid import UUID
 
-from anyio import to_thread
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from lastro.ai.contracts import (
-    CandidateAccount,
-    ClientDescription,
-    LLMClient,
-    NameProtectionLevel,
-)
-from lastro.ai.service import suggest_accounts
+from lastro.ai.contracts import CandidateAccount, LLMClient, NameProtectionLevel
 from lastro.classification import repository
 from lastro.classification.contracts import (
     ClassificationOutcome,
@@ -24,11 +19,31 @@ from lastro.classification.contracts import (
     SuggestionSource,
     TransactionToClassify,
 )
-from lastro.classification.rules import match_rule_kind, normalize_pattern
-from lastro.registry.contracts import LedgerAccountSummary, RuleKind
+from lastro.classification.layers import (
+    ai,
+    history,
+    keyword,
+    operation,
+    own_transfer,
+    partner,
+    similar,
+)
+from lastro.classification.layers.base import LayerContext, PendingLine
+from lastro.classification.rules import TRANSFER_PREFIXES, normalize_pattern
+from lastro.registry.contracts import LedgerAccountSummary, PartnerAccounts, RuleKind
 from lastro.registry.service import lock_client
 
-logger = logging.getLogger(__name__)
+__all__ = [
+    "TRANSFER_PREFIXES",
+    "classify_transactions",
+    "current_suggestions",
+    "learn",
+    "normalize_pattern",
+]
+
+# Plan 4.2: the keyword layer runs first, apart, because it also marks the rule kinds left
+# without an account; these follow in order on the lines still pending.
+_LAYERS = (partner, own_transfer, history, similar, operation, ai)
 
 
 async def classify_transactions(
@@ -42,89 +57,60 @@ async def classify_transactions(
     llm_client: LLMClient | None,
     now: datetime,
     level: NameProtectionLevel | None = None,
+    partner_accounts: PartnerAccounts | None = None,
+    transitory_code: str | None = None,
+    client_name: str = "",
 ) -> ClassificationOutcome:
-    """Classify the client's stored transactions and commit the current suggestions."""
+    """Classify the client's stored transactions and commit the current suggestions.
+
+    The last three arguments feed the layers of CLA-03 and CLA-04; at their defaults those
+    layers resolve nothing (NUC-06, c2).
+    """
     firm, client = UUID(firm_id), UUID(client_id)
-    candidates = {
-        account.classification: CandidateAccount(account.classification, account.name)
-        for account in accounts
-        if account.kind == "A"
-    }
-    suggestions: dict[int, Suggestion] = {}
-    missing_rules: dict[int, RuleKind] = {}
-    patterns: dict[int, str] = {}
-    for index, transaction in enumerate(transactions):
-        kind = match_rule_kind(transaction.description)
-        if kind is not None:
-            code = rule_accounts.get(kind)
-            if code is not None and code in candidates:
-                suggestions[index] = Suggestion(
-                    transaction.transaction_id,
-                    code,
-                    SuggestionSource.RULE,
-                    Confidence.HIGH,
-                    None,
-                )
-                continue
-            missing_rules[index] = kind
-        patterns[index] = normalize_pattern(transaction.description)
-
-    try:
-        history = await repository.active_history(
-            db, firm, client, {pattern for pattern in patterns.values() if pattern}
+    context = LayerContext(
+        db=db,
+        firm_id=firm_id,
+        client_id=client_id,
+        candidates={
+            account.classification: CandidateAccount(account.classification, account.name)
+            for account in accounts
+            if account.kind == "A"
+        },
+        rule_accounts=rule_accounts,
+        partners=tuple(partners),
+        partner_accounts=partner_accounts,
+        transitory_code=transitory_code,
+        client_name=client_name,
+        llm_client=llm_client,
+        level=level,
+    )
+    pending = [
+        PendingLine(
+            index,
+            transaction.transaction_id,
+            transaction.description,
+            transaction.amount_cents,
+            keyword.missing_rule_kind(context, transaction.description),
         )
-        for index, pattern in patterns.items():
-            code = history.get(pattern)
-            if code is not None and code in candidates:
-                suggestions[index] = Suggestion(
-                    transactions[index].transaction_id,
-                    code,
-                    SuggestionSource.HISTORY,
-                    Confidence.HIGH,
-                    missing_rules.get(index),
-                )
-
-        # Similar-description matching belongs to CLA-02.
-        pending = [index for index in patterns if index not in suggestions]
-        sent_to_ai = 0
-        ai_failed = False
-        answers: list[str | None] = [None] * len(pending)
-        if llm_client is not None and candidates and pending:
-            sent_to_ai = len(pending)
-            try:
-                answers = await to_thread.run_sync(
-                    partial(
-                        suggest_accounts,
-                        [
-                            ClientDescription(
-                                firm_id,
-                                client_id,
-                                transactions[index].description,
-                                transactions[index].amount_cents,
-                            )
-                            for index in pending
-                        ],
-                        llm_client=llm_client,
-                        accounts_by_client={
-                            (firm_id, client_id): tuple(candidates.values())
-                        },
-                        partners_by_client={(firm_id, client_id): partners},
-                        level=level,
-                    )
-                )
-            except Exception as error:  # noqa: BLE001 - an AI failure must not lose the other layers
-                ai_failed = True
-                logger.warning("AI classification failed (%s)", type(error).__name__)
-
-        for index, code in zip(pending, answers, strict=True):
-            if code not in candidates:
-                code = None
-            suggestions[index] = Suggestion(
-                transactions[index].transaction_id,
-                code,
-                SuggestionSource.AI if code is not None else SuggestionSource.NONE,
-                Confidence.MEDIUM if code is not None else Confidence.LOW,
-                missing_rules.get(index),
+        for index, transaction in enumerate(transactions)
+    ]
+    try:
+        suggestions = await keyword.suggest(context, pending)
+        for layer in _LAYERS:
+            pending = [line for line in pending if line.index not in suggestions]
+            if not pending:
+                break
+            suggestions.update(await layer.suggest(context, pending))
+        for line in pending:
+            suggestions.setdefault(
+                line.index,
+                Suggestion(
+                    line.transaction_id,
+                    None,
+                    SuggestionSource.NONE,
+                    Confidence.LOW,
+                    line.missing_rule_kind,
+                ),
             )
 
         ordered = tuple(suggestions[index] for index in range(len(transactions)))
@@ -135,7 +121,9 @@ async def classify_transactions(
     except BaseException:
         await db.rollback()
         raise
-    return ClassificationOutcome(ordered, sent_to_ai, llm_client is not None, ai_failed)
+    return ClassificationOutcome(
+        ordered, context.sent_to_ai, llm_client is not None, context.ai_failed
+    )
 
 
 async def learn(

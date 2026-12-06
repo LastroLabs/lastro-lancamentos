@@ -948,12 +948,16 @@ export interface components {
         };
         /** ClassifyResponse */
         ClassifyResponse: {
+            /** Cliente */
+            cliente: number;
             /** Historico */
             historico: number;
             /** Ia */
             ia: number;
             /** Nenhuma */
             nenhuma: number;
+            /** Parecidas */
+            parecidas: number;
             /** Regra */
             regra: number;
         };

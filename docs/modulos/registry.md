@@ -325,3 +325,37 @@ código ausente fica fora da resposta enquanto não estiver em um plano atual.
 Para configurar pelo terminal, use
 `python -m lastro.registry.rule_accounts --escritorio-id <id> --cliente-id <id> --tipo imposto --conta 2102`.
 O comando usa `DATABASE_URL`, define o escritório da sessão e valida o cliente nesse escopo.
+
+## Contexto da classificação e contas dos sócios (NUC-06, versão 0)
+
+`RuleKind` ganhou `CARD_MACHINE` (`maquininha`), `OWN_TRANSFER` (`transferencia`),
+`INCOME` (`receita`), `EXPENSE` (`despesa`) e `LOAN` (`emprestimo`).
+
+Leituras para chamadores que já autorizaram o cliente (id malformado ou cliente de outro
+escritório → resposta vazia; nada é gravado):
+
+- `classification_context(db, firm_id, client_id) -> ClassificationContext(accounts,
+  rule_accounts, partners, partner_accounts, transitory_code, client_name, bank_accounts)`.
+  `rule_accounts` só tem códigos analíticos do plano atual: o código salvo em
+  `conta_regra_cliente` não é remapeado numa carga nova, e o que saiu do plano vira
+  "sem conta". `bank_accounts` são todas as contas bancárias do cliente (`BankAccountSummary`).
+- `get_partner_accounts(db, firm_id, client_id) -> PartnerAccounts(inflow_code, outflow_code)`:
+  as contas de `cliente.conta_entrada_socio_id` e `conta_saida_socio_id`, só se estiverem no
+  plano atual (a carga da CAD-05 as remapeia pelo código, como a transitória).
+- `get_configured_rule_codes(db, firm_id, client_id) -> dict[RuleKind, str]`: todos os códigos
+  salvos, sem filtro, para a CAD-09 dizer "a conta X saiu do plano".
+
+`set_partner_account(db, firm_id, client_id, direction, account_code, member_id, now)` grava a
+conta do sócio (`direction` `"entrada"` ou `"saida"`; outro valor → `ValueError`) e devolve a
+`LedgerAccountSummary` escolhida. Trava o cliente, faz `commit` no sucesso e `rollback` na
+recusa, como `set_rule_account`; as duas usam a mesma validação de conta analítica. Recusas
+(`InvalidRuleAccountError`): sem plano → `Carregue o plano de contas do cliente antes de
+indicar as contas dos sócios.`; código fora do plano → `A conta X não está no plano do
+cliente.`; grupo → `A conta X é um grupo. Escolha uma conta analítica do plano do cliente.`
+`member_id` e `now` mantêm a assinatura de `set_rule_account`: a linha do cliente não guarda
+autor (sem migração, D-O).
+
+Pelo terminal: `python -m lastro.registry.rule_accounts --escritorio-id <id> --cliente-id <id>
+--socio saida --conta 4104`. `--socio` e `--tipo` são exclusivos (os dois juntos → código 2
+do `argparse`); `--conta` é sempre obrigatório. É o caminho do `hx demo setup` e o plano B se
+a CAD-09 não entrar.
