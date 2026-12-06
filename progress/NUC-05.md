@@ -21,8 +21,8 @@ Revisão e merge do PR #177 (base `developer`); rodar `hx check-clean` com `LAST
 ## Bloqueios e perguntas
 - A imagem `api` cresceu 89 MB (344 → 433 MB), contra ~20 MB estimados no plano: `pypdfium2`, `pillow` e `cryptography` vêm junto. Aceitar ou rever no PR.
 - O `Dockerfile` (fora dos arquivos previstos da ficha) mudou para corrigir o cache do `uv` na imagem `dev`: avisar o revisor, porque afeta a imagem de todos.
+- Mensagem nova `PDF_TOO_MANY_PAGES` ("Este PDF tem mais de 50 páginas. Envie o extrato de um mês só, em OFX ou no PDF baixado do banco."): texto proposto pelo agente, confirmar; sem teste automatizado ainda.
 - Com a leitura fora do loop, vários PDFs podem ser lidos ao mesmo tempo, e a memória soma (um PDF de 7 páginas levou o processo a ~180 MB). Sem limite de leituras simultâneas por enquanto: avaliar ao escolher a hospedagem.
-- Sem limite de páginas: a memória não cresce mais com as páginas, mas o tempo sim (300 páginas, 18–24 s, mais em servidor fraco). Número do limite a definir por caio-nascime, conferido nos extratos reais.
 
 ## Feito
 - 05/12 · S1 · Plan e tasks aprovados (`8137f79`).
@@ -37,6 +37,7 @@ Revisão e merge do PR #177 (base `developer`); rodar `hx check-clean` com `LAST
 - 06/12 · S2 · `Dockerfile`: `UV_CACHE_DIR=/root/.cache/uv` no `uv sync` da imagem `dev` (`6f2155c`), para o c3 passar na CI.
 - 06/12 · S2 · `uploads/service.py`: `read_statement` passa a rodar com `asyncio.to_thread` (`23acbbf`), para a leitura de um PDF não parar a API.
 - 06/12 · S2 · `extract_lines` libera cada página com `page.close()` depois de ler o texto (`16df82b`).
+- 06/12 · S2 · Limite de 50 páginas (`MAX_PAGES`): acima disso, `PDF_TOO_MANY_PAGES` antes de ler o texto (`1c7b7f8`); mensagem pública em `parsing.service`; `docs/modulos/parsing.md` atualizado.
 
 ## Rodei
 - 05/12 · S1 · `docker compose run --rm dev ruff check tests/` → limpo
@@ -56,6 +57,8 @@ Revisão e merge do PR #177 (base `developer`); rodar `hx check-clean` com `LAST
 - 06/12 · S2 · Depois do `to_thread`: `hx verify` → OK; `hx feature verify NUC-05` → c1 a c7 OK; `git diff f2aaa34 -- tests/` vazio
 - 06/12 · S2 · Pico de memória por páginas (sintético, 40 linhas/página), antes do `page.close()`: 7 → 141 MB, 30 → 207 MB, 100 → 465 MB, 300 (< 1 MB de arquivo) → 1.216 MB. Depois: 43–47 MB só a leitura (1 a 300 páginas), texto idêntico ao antigo em todos; 300 páginas ainda levam 18–24 s
 - 06/12 · S2 · Depois do `page.close()`: `hx verify` → OK; `hx feature verify NUC-05` → c1 a c7 OK; `git diff f2aaa34 -- tests/` vazio
+- 06/12 · S2 · Limite: 49 e 50 páginas lidas (1,8 e 2,1 s); 51 → `PDF_TOO_MANY_PAGES` em 0,01 s; 300 em 0,07 s; 2.000 (5,7 MB) em 0,54 s; com BOM, pelo `read_statement`, mesma recusa
+- 06/12 · S2 · Depois do limite: `hx verify` → OK; `hx feature verify NUC-05` → c1 a c7 OK; `git diff f2aaa34 -- tests/` vazio
 
 ## Falhou
 - (nada além das falhas esperadas da T1)
@@ -71,6 +74,7 @@ Revisão e merge do PR #177 (base `developer`); rodar `hx check-clean` com `LAST
 - 06/12 · S2 · Os dois índices extras da `0010` ficam (decisão de caio-nascime).
 - 06/12 · S2 · `asyncio.to_thread` na leitura do extrato (pedido de caio-nascime). Sem teste automatizado para o não bloqueio: `tests/` não se edita ao implementar.
 - 06/12 · S2 · `page.close()` no `extract_lines` (pedido de caio-nascime): só o `extract_lines` toca o `pdfplumber` e nenhum objeto de página sai dele; LEI-02/03 leem por `extract_text()` (`leitores_pdf.md`). Quem usar coordenadas (reserva do Santander) deve ler dentro do mesmo laço, antes do `close()`.
+- 06/12 · S2 · Limite de 50 páginas por PDF (decisão de caio-nascime). Texto da mensagem `PDF_TOO_MANY_PAGES` proposto pelo agente, a confirmar. Sem teste automatizado (não se edita `tests/` ao implementar). Se a LEI-03 mostrar que o extrato real do Santander passa de 50 páginas, rever.
 - 05/12 · S2 · Leitores de PDF recebem `data` (bytes), não as linhas: segue o contrato do plano da onda §6 e os contextos da LEI-02/03 (decisão de caio-nascime; a task T4 dizia "linhas" e foi anotada). O texto é extraído duas vezes (reconhecer o banco e ler).
 - 05/12 · S2 · `ruff format` só nos arquivos novos ou tocados; `tools/demo.py` já estava fora do formato e ficou assim (o `hx verify` roda só `ruff check`).
 
