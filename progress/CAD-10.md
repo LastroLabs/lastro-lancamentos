@@ -16,20 +16,23 @@ Como preencher (agente, ao encerrar a sessão):
 O contador mantém sócios, contas, nome e inativação do cliente pela tela; o chefe responsável inativa.
 
 ## Próxima ação
-Conferir no navegador (claro e noturno, 390 px) o foco do diálogo; depois `hx check-clean`, `hx verify` e `hx feature verify CAD-10`.
+Conferir no navegador (claro e noturno, 390 px) o foco do diálogo e do botão desabilitado; rodar `hx check-clean`, `hx verify` e `hx feature verify CAD-10`; abrir a issue `contrato:` (rotas PATCH e deactivate); abrir o PR.
 
 ## Bloqueios e perguntas
 - (nenhum)
 
 ## Feito
+- 06/12 · S2 · Commit `feat(CAD-10)` feito na branch (sem push nem PR).
 - 06/12 · S2 · T2/T3: `rename_client`, `deactivate_client`, filtro `ativo` na carteira, rotas e OpenAPI/schema regerados. T4–T6: cabeçalho, sócios e contas. T7: `docs/modulos/web.md`.
 
 ## Rodei
 - 06/12 · S2 · `docker compose run --rm dev pytest tests/registry/test_registry_client_admin.py tests/registry/test_cliente.py tests/access/test_carteira.py tests/harness/test_demo_world.py tests/api -q` → 47 passaram
 - 06/12 · S2 · `npx vitest run tests/cad10_*` → 16 passaram
+- 06/12 · S2 · `docker compose run --rm dev pytest -q` → 847 passaram; `ruff check .` limpo (antes do commit)
 
 ## Falhou
 - 06/12 · S2 · teste c2/c3 falhava por fixture `BB` compartilhada e mutada (cópia rasa); corrigido pelo humano. `pnpm run lint`: 2 erros antigos em `base.css` (já existiam).
+- 06/12 · S2 · `hx verify` falhou no teste de build do web por `web/dist` com dono root (docker sem `--user`); limpo e o teste passou depois.
 
 ## Decisões
 - 06/12 · S2 · dica dos meses usa o exemplo 2026-09 (a de 2026-10 duplicava o texto que o teste procura).
