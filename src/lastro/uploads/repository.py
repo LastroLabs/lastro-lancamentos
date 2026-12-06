@@ -217,3 +217,40 @@ async def set_classification_state(
         )
         .values(classificacao=state, ia_ligada=ai_enabled)
     )
+
+
+async def find_statement_period(
+    db: AsyncSession, firm_id: UUID, client_id: UUID, statement_id: UUID
+) -> tuple[UUID, date] | None:
+    """`(competencia_id, mes)` of one statement of the client, or None (NUC-06)."""
+    row = (
+        await db.execute(
+            select(Statement.competencia_id, Statement.mes).where(
+                Statement.escritorio_id == firm_id,
+                Statement.cliente_id == client_id,
+                Statement.id == statement_id,
+            )
+        )
+    ).one_or_none()
+    return None if row is None else (row[0], row[1])
+
+
+async def find_month_period(
+    db: AsyncSession, firm_id: UUID, client_id: UUID, month: date
+) -> UUID | None:
+    """`competencia_id` of the client's statements of `month`, or None when none was received.
+
+    Read from `extrato`, the table of this module: a month only has statements of one period
+    (`competencia` is unique per client and month).
+    """
+    return (
+        await db.execute(
+            select(Statement.competencia_id)
+            .where(
+                Statement.escritorio_id == firm_id,
+                Statement.cliente_id == client_id,
+                Statement.mes == month,
+            )
+            .limit(1)
+        )
+    ).scalar_one_or_none()

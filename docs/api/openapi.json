@@ -448,6 +448,10 @@
       },
       "ClassifyResponse": {
         "properties": {
+          "cliente": {
+            "title": "Cliente",
+            "type": "integer"
+          },
           "historico": {
             "title": "Historico",
             "type": "integer"
@@ -460,6 +464,10 @@
             "title": "Nenhuma",
             "type": "integer"
           },
+          "parecidas": {
+            "title": "Parecidas",
+            "type": "integer"
+          },
           "regra": {
             "title": "Regra",
             "type": "integer"
@@ -468,8 +476,10 @@
         "required": [
           "regra",
           "historico",
+          "parecidas",
           "ia",
-          "nenhuma"
+          "nenhuma",
+          "cliente"
         ],
         "title": "ClassifyResponse",
         "type": "object"

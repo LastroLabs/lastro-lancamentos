@@ -46,8 +46,10 @@ class StatementItem(BaseModel):
 class ClassifyResponse(BaseModel):
     regra: int
     historico: int
+    parecidas: int
     ia: int
     nenhuma: int
+    cliente: int
 
 
 def _month(period: str | None) -> date | None:

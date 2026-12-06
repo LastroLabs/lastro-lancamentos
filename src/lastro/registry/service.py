@@ -39,6 +39,7 @@ from lastro.registry.contracts import (
     ChartAccountEntry,
     ChartLoadSummary,
     ChartOfAccountsResult,
+    ClassificationContext,
     ClientDetail,
     ClientNotAssignedError,
     ClientNotFoundError,
@@ -52,6 +53,7 @@ from lastro.registry.contracts import (
     InvalidTransitoryAccountError,
     LedgerAccountSummary,
     ManagerOnlyError,
+    PartnerAccounts,
     PartnerSummary,
     RuleKind,
     TransitoryAccountSummary,
@@ -61,9 +63,12 @@ __all__ = [
     "CHART_TOO_LARGE_MESSAGE",
     "MAX_CHART_BYTES",
     "add_bank_account",
+    "classification_context",
     "client_exists",
     "find_client_bank_account",
     "get_client",
+    "get_configured_rule_codes",
+    "get_partner_accounts",
     "get_rule_accounts",
     "get_transitory_account",
     "list_bank_accounts",
@@ -78,6 +83,7 @@ __all__ = [
     "read_chart_of_accounts",
     "register_client",
     "register_partner",
+    "set_partner_account",
     "set_rule_account",
     "set_transitory_account",
     "update_bank_account",
@@ -800,24 +806,13 @@ async def set_rule_account(
         await repository.lock_client(db, firm, client)
         if not await client_exists(db, firm_id, client_id):
             raise ClientNotFoundError
-        config = await repository.get_client_chart_config(db, firm, client)
-        if config.current_chart_id is None:
-            raise InvalidRuleAccountError(
-                "Carregue o plano de contas do cliente antes de indicar as contas das regras."
-            )
-        accounts = await _current_ledger_summaries(db, firm, client)
-        selected = next(
-            (account for account in accounts if account.classification == account_code),
-            None,
+        selected = await _current_analytic_account(
+            db,
+            firm,
+            client,
+            account_code,
+            "Carregue o plano de contas do cliente antes de indicar as contas das regras.",
         )
-        if selected is None:
-            raise InvalidRuleAccountError(
-                f"A conta {account_code} não está no plano do cliente."
-            )
-        if selected.kind != "A":
-            raise InvalidRuleAccountError(
-                f"A conta {account_code} é um grupo. Escolha uma conta analítica do plano do cliente."
-            )
         updated_by = UUID(member_id) if member_id is not None else None
         await repository.upsert_rule_account(
             db, firm, client, kind, account_code, updated_by, now
@@ -826,6 +821,38 @@ async def set_rule_account(
     except BaseException:
         await db.rollback()
         raise
+    return selected
+
+
+async def _current_analytic_account(
+    db: AsyncSession,
+    firm: UUID,
+    client: UUID,
+    account_code: str,
+    no_chart_message: str,
+) -> LedgerAccountSummary:
+    """The analytic account `account_code` of the current chart, or the refusal to show.
+
+    Shared by `set_rule_account` and `set_partner_account`; the client must be locked.
+
+    Raises:
+        InvalidRuleAccountError: no current chart (`no_chart_message`), code absent from the
+            chart, or a group account.
+    """
+    config = await repository.get_client_chart_config(db, firm, client)
+    if config.current_chart_id is None:
+        raise InvalidRuleAccountError(no_chart_message)
+    accounts = await _current_ledger_summaries(db, firm, client)
+    selected = next(
+        (account for account in accounts if account.classification == account_code),
+        None,
+    )
+    if selected is None:
+        raise InvalidRuleAccountError(f"A conta {account_code} não está no plano do cliente.")
+    if selected.kind != "A":
+        raise InvalidRuleAccountError(
+            f"A conta {account_code} é um grupo. Escolha uma conta analítica do plano do cliente."
+        )
     return selected
 
 
@@ -946,3 +973,123 @@ def _summary(row: repository.ClientRow) -> ClientSummary:
 
 def _partner_summary(row: repository.PartnerRow) -> PartnerSummary:
     return PartnerSummary(partner_id=str(row.partner_id), name=row.name)
+
+
+# ---------------------------------------------------------------------------
+# Final wave (NUC-06): one read for the classification and the partners' accounts.
+
+NO_CHART_FOR_PARTNERS_MESSAGE = (
+    "Carregue o plano de contas do cliente antes de indicar as contas dos sócios."
+)
+_PARTNER_DIRECTIONS = ("entrada", "saida")
+
+
+async def classification_context(
+    db: AsyncSession, firm_id: str, client_id: str
+) -> ClassificationContext:
+    """Everything the classification knows about a client, for a caller that authorized it.
+
+    `rule_accounts` keeps only codes that are analytic accounts of the current chart (a code
+    that left the chart becomes "without account"). A malformed id, or a client of another
+    firm, reads an empty context. Nothing is written.
+    """
+    try:
+        firm, client = UUID(firm_id), UUID(client_id)
+    except TypeError, ValueError, AttributeError:
+        return ClassificationContext((), {}, (), PartnerAccounts(None, None), None, "", ())
+    transitory = await repository.find_transitory_account(db, firm, client)
+    return ClassificationContext(
+        accounts=tuple(await _current_ledger_summaries(db, firm, client)),
+        rule_accounts=await repository.list_rule_accounts(db, firm, client),
+        partners=tuple(await partner_names(db, firm_id, client_id)),
+        partner_accounts=PartnerAccounts(
+            *await repository.find_partner_account_codes(db, firm, client)
+        ),
+        transitory_code=None if transitory is None else transitory.classification,
+        client_name=await client_name(db, firm_id, client_id) or "",
+        bank_accounts=tuple(
+            _account_summary(row)
+            for row in await repository.list_bank_accounts(db, firm, client)
+        ),
+    )
+
+
+async def get_partner_accounts(
+    db: AsyncSession, firm_id: str, client_id: str
+) -> PartnerAccounts:
+    """The partners' inflow and outflow accounts in the current chart, for an authorized caller.
+
+    A malformed id, or an account that is not in the current chart, reads `None`.
+    """
+    try:
+        firm, client = UUID(firm_id), UUID(client_id)
+    except TypeError, ValueError, AttributeError:
+        return PartnerAccounts(None, None)
+    return PartnerAccounts(*await repository.find_partner_account_codes(db, firm, client))
+
+
+async def set_partner_account(
+    db: AsyncSession,
+    firm_id: str,
+    client_id: str,
+    direction: str,
+    account_code: str,
+    member_id: str | None,
+    now: datetime,
+) -> LedgerAccountSummary:
+    """Choose the analytic account of the current chart for money a partner put in or took out.
+
+    Commits on success and rolls back on refusal, like `set_rule_account`. `member_id` and
+    `now` keep the signature of `set_rule_account`; the client row has no author column and
+    no migration is created for it (D-O).
+
+    Args:
+        db: session of the firm.
+        firm_id: firm of the session.
+        client_id: client already authorized by the caller.
+        direction: `"entrada"` (money put in) or `"saida"` (money taken out).
+        account_code: classification of the chosen account.
+        member_id: member who chose it, or `None` (command line).
+        now: time of the change.
+
+    Raises:
+        ValueError: `direction` is neither `"entrada"` nor `"saida"` (programming error).
+        ClientNotFoundError: malformed id, or no such client in the firm.
+        InvalidRuleAccountError: no current chart, code absent from it, or a group account.
+    """
+    if direction not in _PARTNER_DIRECTIONS:
+        raise ValueError("direction must be 'entrada' or 'saida'")
+    try:
+        firm, client = UUID(firm_id), UUID(client_id)
+    except ValueError as error:
+        raise ClientNotFoundError from error
+    try:
+        await repository.lock_client(db, firm, client)
+        if not await client_exists(db, firm_id, client_id):
+            raise ClientNotFoundError
+        selected = await _current_analytic_account(
+            db, firm, client, account_code, NO_CHART_FOR_PARTNERS_MESSAGE
+        )
+        await repository.set_partner_account_id(
+            db, firm, client, direction, UUID(selected.account_id)
+        )
+        await db.commit()
+    except BaseException:
+        await db.rollback()
+        raise
+    return selected
+
+
+async def get_configured_rule_codes(
+    db: AsyncSession, firm_id: str, client_id: str
+) -> dict[RuleKind, str]:
+    """Every saved rule-account code, even one that left the current chart (for CAD-09).
+
+    Unlike `get_rule_accounts`, nothing is filtered, so the screen can say which code left
+    the chart. A malformed id reads `{}`. Nothing is written.
+    """
+    try:
+        firm, client = UUID(firm_id), UUID(client_id)
+    except TypeError, ValueError, AttributeError:
+        return {}
+    return await repository.list_configured_rule_codes(db, firm, client)
