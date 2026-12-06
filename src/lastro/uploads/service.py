@@ -1,9 +1,10 @@
 """Public interface of uploaded statements (ENV-01)."""
 
 import asyncio
+import calendar
 import hashlib
 from collections import Counter
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
@@ -37,6 +38,46 @@ ALL_FITIDS_RECEIVED = (
 
 def _period(month: date) -> str:
     return f"{month.month:02d}/{month.year:04d}"
+
+
+def _day(day: date) -> str:
+    return f"{day.day:02d}/{day.month:02d}/{day.year:04d}"
+
+
+def _month_bounds(month: date) -> tuple[date, date]:
+    last_day = calendar.monthrange(month.year, month.month)[1]
+    return month.replace(day=1), month.replace(day=last_day)
+
+
+def _short(day: date) -> str:
+    return f"{day.day:02d}/{day.month:02d}"
+
+
+def _coverage_warning(month: date, start: date | None, end: date | None) -> str | None:
+    """At most one warning from the declared period only (plan §5); None when covered."""
+    if start is None and end is None:
+        return None
+    first, last = _month_bounds(month)
+    shown_start, shown_end = start or first, end or last
+    gaps = []
+    if start is not None and start > first:
+        gaps.append((first, min(start - timedelta(days=1), last)))
+    if end is not None and end < last:
+        gaps.append((max(end + timedelta(days=1), first), last))
+    overflows = shown_start < first or shown_end > last
+    if not gaps and not overflows:
+        return None
+    text = f"O extrato vai de {_day(shown_start)} a {_day(shown_end)}"
+    if overflows:
+        text += f", mas o envio é para {_period(month)}"
+    text += "."
+    if gaps:
+        spans = " e ".join(f"de {_short(a)} a {_short(b)}" for a, b in gaps)
+        what = "esses períodos" if len(gaps) > 1 else "esse período"
+        return f"{text} Se houve movimentação {spans}, envie também {what}."
+    return (
+        f"{text} Confira se exportou o período certo: de {_day(first)} a {_day(last)}."
+    )
 
 
 def _already_received(month: date, nickname: str) -> StatementRefusedError:
@@ -96,10 +137,14 @@ async def receive_statement(
     )
     if outside:
         (year, month), _ = outside.most_common(1)[0]
+        first, last = _month_bounds(scope.month)
         raise StatementRefusedError(
             RefusalKind.WRONG_PERIOD,
-            f"Este extrato tem movimentações de {month:02d}/{year:04d}, mas o envio é para {_period(scope.month)}. Exporte o mês certo.",
+            f"Este extrato tem movimentações de {month:02d}/{year:04d}, mas o envio é para {_period(scope.month)}. Exporte de {_day(first)} a {_day(last)}.",
         )
+    coverage = _coverage_warning(scope.month, parsed.start_date, parsed.end_date)
+    if coverage is not None:
+        warnings.append(coverage)
 
     firm, client, account_id, period_id = (
         UUID(scope.firm_id),

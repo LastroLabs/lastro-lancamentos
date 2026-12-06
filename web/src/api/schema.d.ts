@@ -1539,6 +1539,8 @@ export interface components {
             result: string;
             /** Transaction Count */
             transaction_count: number;
+            /** Warnings */
+            warnings: string[];
         };
         /**
          * TransitoryAccountReadResponse
