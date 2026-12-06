@@ -3,9 +3,10 @@
 import asyncio
 from uuid import uuid4
 
+from nuc06_support import DECEMBER, NOW, client_session, seed_statement, superuser
+
 from lastro.api.app import create_app
 from lastro.api.routes import get_clock
-from nuc06_support import DECEMBER, NOW, client_session, seed_statement, superuser
 
 
 def _app(world):
