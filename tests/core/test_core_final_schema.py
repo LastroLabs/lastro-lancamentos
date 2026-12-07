@@ -177,7 +177,7 @@ def test_nuc05_c1_0010_sobe_isola_desce(fresh_database):
     # Own database: the downgrade changes it, so the shared template cannot be used.
     first = _alembic(fresh_database, "upgrade", SCHEMA_REVISION)
     assert first.returncode == 0, process_output(first)
-    assert len(_heads()) == 1
+    assert _heads() == ["0011"]
     assert _recorded_revisions(fresh_database) == [SCHEMA_REVISION]
 
     # Three new tables, forced RLS and the two policies of the 0009 pattern.

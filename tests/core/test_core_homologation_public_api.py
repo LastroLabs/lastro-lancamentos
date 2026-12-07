@@ -2,7 +2,7 @@
 
 import asyncio
 import secrets
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from uuid import UUID
 
 import httpx
@@ -11,6 +11,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy.exc import OperationalError
 from starlette.requests import Request
 
+from lastro.access import service as access
+from lastro.access.contracts import InvalidClientLinkError, OpenedClientLink
 from lastro.api.app import create_app
 from lastro.api.public_limit import PostgresPublicLinkLimiter, client_ip
 from lastro.api.public_routes import _read_upload
@@ -62,6 +64,61 @@ def test_homologation_counter_unavailable_returns_problem_before_lookup(monkeypa
         response = client.get(f"/api/v1/publico/{secrets.token_urlsafe(32)}")
     assert response.status_code == 503
     assert response.headers["content-type"] == "application/problem+json"
+    assert response.json() == {
+        "type": "about:blank",
+        "title": "Não foi possível abrir o link",
+        "status": 503,
+        "detail": (
+            "A verificação das tentativas está temporariamente indisponível. "
+            "Tente abrir o link de novo em alguns minutos."
+        ),
+    }
+
+
+@pytest.mark.parametrize(
+    ("has_key", "trusted_proxies"),
+    [(False, [f"{PROXY}/32"]), (True, []), (True, ["0.0.0.0/0"])],
+)
+def test_homologation_startup_rejects_incomplete_ingress_settings(has_key, trusted_proxies):
+    settings = Settings(
+        database_url="postgresql+psycopg://",
+        hosted_api=True,
+        link_counter_key=secrets.token_urlsafe(32) if has_key else None,
+        trusted_link_proxies=trusted_proxies,
+    )
+    with pytest.raises(ValueError) as error:
+        create_app(settings)
+    message = str(error.value)
+    assert all(label in message for label in ("ERRO", "MOTIVO", "CORREÇÃO"))
+    assert "LASTRO_LINK_COUNTER_KEY" in message
+    assert "LASTRO_TRUSTED_LINK_PROXIES" in message
+
+
+def test_homologation_opening_valid_link_does_not_count_refusal(migrated_database, monkeypatch):
+    valid_code = secrets.token_urlsafe(32)
+    invalid_code = secrets.token_urlsafe(32)
+
+    async def open_link(_db, code, now, _load_name):
+        if code != valid_code:
+            raise InvalidClientLinkError
+        return OpenedClientLink("Cliente Sintético", date(2026, 12, 1), now + WINDOW)
+
+    monkeypatch.setattr(access, "open_client_link", open_link)
+    settings = Settings(
+        database_url=migrated_database.database_url,
+        hosted_api=True,
+        link_counter_key=secrets.token_urlsafe(32),
+        link_attempts=1,
+        trusted_link_proxies=[f"{PROXY}/32"],
+    )
+    with TestClient(create_app(settings), client=(PROXY, 1234)) as client:
+        headers = {"Fly-Client-IP": CLIENT_A}
+        valid_path = f"/api/v1/publico/{valid_code}"
+        invalid_path = f"/api/v1/publico/{invalid_code}"
+        assert client.get(valid_path, headers=headers).status_code == 200
+        assert client.get(valid_path, headers=headers).status_code == 200
+        assert client.get(invalid_path, headers=headers).status_code == 404
+        assert client.get(valid_path, headers=headers).status_code == 429
 
 
 def test_homologation_refusals_are_shared_atomically_between_instances(migrated_database):

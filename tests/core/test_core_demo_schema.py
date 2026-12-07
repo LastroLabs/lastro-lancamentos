@@ -349,7 +349,7 @@ def test_db05_sete_tabelas_com_dinheiro_bigint(database_at_0010):
     alembic_config = importlib.import_module("alembic.config")
     alembic_script = importlib.import_module("alembic.script")
     config = alembic_config.Config(str(REPO_ROOT / "alembic.ini"))
-    assert len(alembic_script.ScriptDirectory.from_config(config).get_heads()) == 1
+    assert alembic_script.ScriptDirectory.from_config(config).get_heads() == ["0011"]
     assert _recorded_revisions(database_at_0010) == [SCHEMA_REVISION]
 
     assert _existing_tables(database_at_0010) == set(TABLES)
