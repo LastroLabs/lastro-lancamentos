@@ -4,7 +4,7 @@ Reading the settings never opens a connection. Every module that needs a setting
 `get_settings()`; nothing here keeps mutable global state.
 """
 
-from pydantic import Field, SecretStr
+from pydantic import Field, IPvAnyNetwork, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -22,6 +22,11 @@ class Settings(BaseSettings):
             at least 1; D-06, `DECISIONS.md` ACE-05/Q2).
         link_attempts: refused links of one IP in 15 minutes that pause it on the public route
             (`LASTRO_LINK_TENTATIVAS`, default 20, at least 1; ACE-05, plan D11).
+        hosted_api: require a shared counter and explicit trusted proxy networks.
+        link_counter_key: shared HMAC key; selects the PostgreSQL refusal counter
+            (`LASTRO_LINK_COUNTER_KEY`).
+        trusted_link_proxies: immediate peer networks allowed to supply Fly-Client-IP
+            (`LASTRO_TRUSTED_LINK_PROXIES`, JSON array of CIDRs).
         upload_max_mb: largest accepted statement in MiB (`LASTRO_ENVIO_MB`, default 20,
             from 1 to 20; ENV-01).
         llm_base_url: base URL of an OpenAI-compatible AI API (`LASTRO_LLM_BASE_URL`; IA-05).
@@ -47,6 +52,13 @@ class Settings(BaseSettings):
     link_days: int = Field(default=7, ge=1, validation_alias="LASTRO_LINK_DIAS")
     link_attempts: int = Field(
         default=20, ge=1, validation_alias="LASTRO_LINK_TENTATIVAS"
+    )
+    hosted_api: bool = Field(default=False, validation_alias="LASTRO_HOSTED_API")
+    link_counter_key: SecretStr | None = Field(
+        default=None, min_length=32, validation_alias="LASTRO_LINK_COUNTER_KEY", repr=False
+    )
+    trusted_link_proxies: tuple[IPvAnyNetwork, ...] = Field(
+        default=(), validation_alias="LASTRO_TRUSTED_LINK_PROXIES"
     )
     upload_max_mb: int = Field(
         default=20, ge=1, le=20, validation_alias="LASTRO_ENVIO_MB"

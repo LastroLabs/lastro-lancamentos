@@ -28,7 +28,7 @@ from lastro.api import (
     situation_routes,
     statement_routes,
 )
-from lastro.api.public_limit import PublicLinkLimiter
+from lastro.api.public_limit import PostgresPublicLinkLimiter, PublicLinkLimiter
 from lastro.core.config import Settings, get_settings
 from lastro.core.db import Database
 
@@ -87,10 +87,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         None when the AI is off (IA-05, `ai.service.build_llm_client`).
 
     Raises:
+        ValueError: if the hosted configuration lacks an explicit proxy or shared key.
         InvalidNameProtectionLevelError: if `NAME_PROTECTION_LEVEL` is not a known level; the
             app does not start without name protection (IA-01, c4).
     """
     settings = settings or get_settings()
+    if settings.hosted_api and (
+        settings.link_counter_key is None
+        or not settings.trusted_link_proxies
+        or any(network.prefixlen == 0 for network in settings.trusted_link_proxies)
+    ):
+        raise ValueError("Hosted API requires a counter key and explicit trusted proxy networks")
     name_protection_level = load_name_protection_level()
     database = Database(settings.database_url)
     _mask_link_code_in_access_log()
@@ -104,7 +111,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.database = database
     app.state.name_protection_level = name_protection_level
-    app.state.link_limiter = PublicLinkLimiter(settings.link_attempts)
+    counter_key = settings.link_counter_key
+    app.state.link_limiter = (
+        PostgresPublicLinkLimiter(
+            database, settings.link_attempts, counter_key.get_secret_value().encode()
+        )
+        if counter_key is not None
+        else PublicLinkLimiter(settings.link_attempts)
+    )
     app.state.llm_client = build_llm_client(settings)
     for error, handler in routes.EXCEPTION_HANDLERS.items():
         app.add_exception_handler(error, handler)
