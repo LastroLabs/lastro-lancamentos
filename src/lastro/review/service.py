@@ -102,6 +102,13 @@ _RULE_LABELS = {
     RuleKind.BANK_FEE: "tarifa bancária",
     RuleKind.IOF: "IOF",
     RuleKind.INVESTMENT: "aplicação",
+    # CAD-09 (plan D7): the five kinds of the final wave come after, so the order and the
+    # text of the four notices above do not change.
+    RuleKind.CARD_MACHINE: "vendas na maquininha de cartão",
+    RuleKind.OWN_TRANSFER: "transferência entre contas da empresa",
+    RuleKind.INCOME: "vendas e recebimentos de clientes",
+    RuleKind.EXPENSE: "despesas gerais",
+    RuleKind.LOAN: "empréstimos e financiamentos",
 }
 _CHOICES = (ReviewAction.ACCEPT.value, ReviewAction.CHANGE.value)
 _STATE_OF_ACTION = {

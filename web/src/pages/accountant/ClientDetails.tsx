@@ -210,7 +210,7 @@ export function ClientDetails({ apiClient, clientId, now }: ClientDetailsProps) 
             feedback={feedback}
             onChanged={reloadAccounts}
           />
-          <RuleAccountsSection />
+          <RuleAccountsSection apiClient={apiClient} clientId={clientId} feedback={feedback} />
           <PartnersSection
             apiClient={apiClient}
             clientId={clientId}

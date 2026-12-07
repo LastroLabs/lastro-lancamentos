@@ -38,7 +38,7 @@ Contratos em `contracts.py`: `ReviewAction`, `ReviewState`, `ReviewGroup`, `Revi
 - **Origem e confiança** vêm da sugestão atual, mesmo depois de trocar. Linha sem sugestão gravada sai com `nenhuma` e `baixa`. O `account_name` é nulo quando o código saiu do plano atual (P-11).
 - **Ordem:** extratos na ordem do `list_uploads` e, dentro de cada um, a ordem do arquivo.
 - **`accounts`:** só as analíticas do plano atual (`code` é a classificação), para o seletor da troca.
-- **`notices`, nesta ordem:** contas das regras que faltam (imposto, tarifa bancária, IOF, aplicação, contadas pelo `missing_rule_kind` das sugestões do mês); IA desligada; classificação em andamento (`aguardando`); classificação que não terminou (`falhou`). Cada aviso de extrato sai uma vez.
+- **`notices`, nesta ordem:** contas das regras que faltam (imposto, tarifa bancária, IOF, aplicação e, desde a CAD-09, maquininha, transferência, receita, despesa e empréstimo, nesta ordem; contadas pelo `missing_rule_kind` das sugestões do mês e escritas com os rótulos de `_RULE_LABELS`, "Falta indicar a conta de vendas na maquininha de cartão deste cliente: 2 movimentações seguiram para as outras camadas."); IA desligada; classificação em andamento (`aguardando`); classificação que não terminou (`falhou`). Cada aviso de extrato sai uma vez.
 - Nada de "saldo confere" (D-G): o `closing_balance_cents` é só o saldo final segundo o banco.
 
 **Ações**

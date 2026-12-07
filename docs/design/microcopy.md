@@ -244,6 +244,36 @@ Cabeçalho, sócios e contas da página do cliente (`copy/accountant.json`).
 | `accountAdded` | Conta adicionada. |
 | `accountSaved` | Conta salva. |
 
+### Contas das regras e dos sócios (CAD-09)
+
+Seção da página do cliente, recolhida, com uma linha por tipo de regra e por direção do sócio (`copy/accountant.json`). `{code}` e `{tipo}` são trocados na tela.
+
+| Chave | Texto |
+|---|---|
+| `ruleAccountsTitle` | Contas das regras e dos sócios |
+| `ruleAccountsShow` | Mostrar contas |
+| `ruleAccountsHide` | Ocultar contas |
+| `ruleAccountsColType` | Tipo |
+| `ruleAccountsColCurrent` | Conta indicada |
+| `ruleAccountsColChoose` | Nova conta |
+| `ruleAccountsNotSet` | Não indicada |
+| `ruleAccountsLeftChart` | Não indicada (a conta {code} saiu do plano) |
+| `ruleAccountsSelectLabel` | Conta para {tipo} |
+| `ruleAccountsSave` | Salvar |
+| `ruleAccountsSaved` | Conta salva. Vale para as próximas classificações. Para aplicar às respostas que o cliente já deu, use Classificar de novo na revisão. |
+| `ruleAccountsNoChart` | Este cliente ainda não tem plano de contas. Carregue o plano para indicar as contas das regras. |
+| `ruleKindBankFee` | Tarifas bancárias |
+| `ruleKindTax` | Impostos (DARF, DAS, GPS, FGTS) |
+| `ruleKindIof` | IOF |
+| `ruleKindInvestment` | Aplicações e resgates |
+| `ruleKindCardMachine` | Vendas na maquininha de cartão |
+| `ruleKindOwnTransfer` | Transferências entre contas da empresa |
+| `ruleKindIncome` | Vendas e recebimentos de clientes |
+| `ruleKindExpense` | Despesas gerais (resposta do cliente) |
+| `ruleKindLoan` | Empréstimos e financiamentos |
+| `ruleKindPartnerInflow` | Entrada de dinheiro do sócio |
+| `ruleKindPartnerOutflow` | Retirada do sócio |
+
 ## Cliente
 
 | Chave | Texto |
