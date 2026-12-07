@@ -11,7 +11,7 @@
   "prioridade": "should",
   "onda": 4,
   "essencial": false,
-  "estado": "not_started",
+  "estado": "in_progress",
   "responsavel": "camposs04",
   "depende_de": [
     "NUC-06"
