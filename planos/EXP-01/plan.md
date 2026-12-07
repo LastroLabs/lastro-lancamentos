@@ -1,6 +1,6 @@
 # Plan — EXP-01 · Exportação: planilha do Domínio
 
-**Status:** pronto para revisão
+**Status:** aprovado
 **Branch:** `feat/EXP-01-exportacao-planilha-do-dominio` · **Data:** 06/12/2026 · **Responsável:** marrathomaz
 **Tasks:** `planos/EXP-01/tasks.md`
 
@@ -70,6 +70,7 @@ Ordem: (1) T1 escreve `tests/export/test_export_spreadsheet.py` (c1–c10) + R16
 - 05/12 · D-K, D-L, D-O, D23, D24 e F3 aprovadas em `docs/decisoes/DECISIONS.md` §17 (por caio-nascime).
 - 06/12 . Sim; sem isso `test_nuc07_c1` falha no `hx verify`(pergunta 1, Thomaz).
 - 06/12 . Sim; sem isso o contêiner `api` falha ao ler `layouts/dominio.yaml` (pergunta 2, Thomaz).
+- 06/12 . Ajuste de `+1 min` no relógio de `c4` e `c5` em `tests/export/test_export_spreadsheet.py`, feito após o commit só de testes `f438a68`: `review/repository.py::latest_reviews` desempata timestamps iguais por UUIDv4 aleatório (autorizado pelo dev; abrir issue no módulo `review`).
 
 ## 6. Avaliação da ficha
 | # | Achado | Gravidade | Critério |

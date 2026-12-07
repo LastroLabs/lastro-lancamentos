@@ -136,7 +136,7 @@ async def _evaluate_month(
     elif to_review > 1:
         missing.append(f"Faltam {to_review} movimentações para revisar em {_period(month)}.")
 
-    if ctx.transitory_code is None:
+    if ctx.transitory_code is None or ctx.transitory_code not in analytic_by_code:
         missing.append("Indique a conta transitória deste cliente.")
 
     # D1: require a ledger account only for bank accounts with a statement in the month.

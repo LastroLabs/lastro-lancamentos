@@ -268,7 +268,7 @@ async def list_exports(
     responses={
         200: {
             "content": {
-                "application/octet-stream": {
+                _XLSX_MEDIA_TYPE: {
                     "schema": {"type": "string", "format": "binary"}
                 }
             }
