@@ -7,4 +7,4 @@
 - [x] T5. Implementar `src/lastro/parsing/santander_pdf.py`: cabeçalho, competência, resumo, seção da conta corrente, data herdada e complementos.
 - [x] T6. Interpretar valores em centavos, documento opcional e conferir saldos, totais e ausência de linhas puladas; aplicar `PDF_UNKNOWN`/`PDF_INCOMPLETE` conforme o plano.
 - [x] T7. Atualizar `docs/modulos/parsing.md` e registrar apenas a estrutura sintética em `docs/bancos/santander.md`.
-- [ ] T8. Rodar testes de parsing e uploads, `hx verify`, `hx feature verify LEI-03` e `hx check-clean`; atualizar progress, commitar e abrir PR com tabela critério → teste.
+- [x] T8. Rodar testes de parsing e uploads, `hx verify`, `hx feature verify LEI-03` e `hx check-clean`; atualizar progress, commitar e abrir PR com tabela critério → teste.

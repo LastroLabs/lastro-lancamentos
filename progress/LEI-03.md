@@ -16,7 +16,7 @@ Como preencher (agente, ao encerrar a sessão):
 Ler o extrato digital mensal Santander PJ pelo `read_statement`, conferindo movimentações e saldos antes de aceitar o PDF.
 
 ## Próxima ação
-Abrir o PR da LEI-03 contra `developer` com evidências c1–c8 e acompanhar a revisão.
+Acompanhar a revisão do [PR #195](https://github.com/LastroLabs/lastro-lancamentos/pull/195) contra `developer`.
 
 ## Bloqueios e perguntas
 - Nenhum bloqueio de implementação. A validação manual com arquivo real, se disponível e autorizada, permanece fora do Git e dos prompts.
@@ -26,6 +26,7 @@ Abrir o PR da LEI-03 contra `developer` com evidências c1–c8 e acompanhar a r
 - 06/12 · S1 · Plano e tarefas preparados para os oito critérios, com leitura restrita ao modelo PJ e dados de teste sintéticos. Nenhum teste novo ou código de produção escrito.
 - 06/12 · S2 · Usuário aprovou o plano no chat antes dos testes. Os testes c1–c8 foram escritos e registrados no commit só de testes `a5aee62`; `tests/` não foi editado depois desse commit.
 - 06/12 · S2 · Leitor Santander PJ implementado com período, data herdada, complementos, centavos inteiros, cadeia de saldos e totais do resumo; documentação estrutural adicionada sem dados reais.
+- 06/12 · S3 · PR #195 aberto com tabela critério → teste, evidências e limite da validação sintética.
 
 ## Rodei
 - 06/12 · S1 · `docker compose run --rm dev pytest tests/parsing -q --tb=short` → 23 passaram, 2 avisos de depreciação.
