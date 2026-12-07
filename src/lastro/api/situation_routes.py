@@ -1,27 +1,23 @@
 """Monthly portfolio situation route (ENV-06)."""
 
 import calendar
-import re
 from datetime import date, datetime
 from typing import Annotated
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, status
-from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from lastro.access import service as access
 from lastro.access.contracts import SignedInMember
-from lastro.access.service import INVALID_PERIOD_MESSAGE
-from lastro.api.problems import Problem, problem
+from lastro.api.problems import Problem
 from lastro.api.routes import (
-    INVALID_DATA_TITLE,
     UNAUTHORIZED_RESPONSES,
-    _membership,
     get_clock,
     require_signed_in_member,
 )
+from lastro.core.contracts import Membership
 from lastro.core.db import get_session
 from lastro.export import service as export_service
 from lastro.questions import service as questions
@@ -31,7 +27,6 @@ from lastro.uploads import service as uploads
 from lastro.uploads.contracts import UploadSummary
 
 _BRAZIL = ZoneInfo("America/Sao_Paulo")
-_PERIOD_PATTERN = re.compile(r"(\d{2})/(\d{4})")
 
 router = APIRouter()
 
@@ -59,17 +54,6 @@ def _previous_month(now: datetime) -> date:
     if local.month == 1:
         return date(local.year - 1, 12, 1)
     return date(local.year, local.month - 1, 1)
-
-
-def _parse_period(period: str) -> date | None:
-    """Parse `MM/AAAA` into the first day of that month, or None when invalid."""
-    match = _PERIOD_PATTERN.fullmatch(period.strip())
-    if match is None:
-        return None
-    month_num, year = int(match[1]), int(match[2])
-    if not 1 <= month_num <= 12 or year < 1:
-        return None
-    return date(year, month_num, 1)
 
 
 def _is_coverage_partial(month: date, statements: list[UploadSummary]) -> bool:
@@ -211,23 +195,16 @@ async def get_portfolio_situation(
     db: Annotated[AsyncSession, Depends(get_session)],
     now: Annotated[datetime, Depends(get_clock)],
     period: str | None = None,
-) -> list[MonthSituationResponse] | JSONResponse:
+) -> list[MonthSituationResponse]:
     """Return the monthly situation of every client visible to the signed-in member."""
-    if period is None:
-        month = _previous_month(now)
-    else:
-        parsed = _parse_period(period)
-        if parsed is None:
-            return problem(
-                status.HTTP_422_UNPROCESSABLE_CONTENT,
-                INVALID_DATA_TITLE,
-                INVALID_PERIOD_MESSAGE,
-            )
-        month = parsed
-
-    clients = await registry.list_clients(
-        db, _membership(member), access.responsible_member_ids
+    month = _previous_month(now) if period is None else access.parse_period(period)
+    membership = Membership(
+        member_id=member.member_id,
+        firm_id=member.firm_id,
+        role=member.role,
+        is_active=True,  # `identify` already refused inactive users, memberships and firms
     )
+    clients = await registry.list_clients(db, membership, access.responsible_member_ids)
     if not clients:
         return []
 

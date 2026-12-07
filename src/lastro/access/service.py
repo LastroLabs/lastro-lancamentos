@@ -594,7 +594,7 @@ async def issue_client_link(
         InvalidAccessDataError: period not in "MM/AAAA".
     """
     firm_id = await _require_client_access(db, membership, client_id, client_exists)
-    month = _parse_period(period)
+    month = parse_period(period)
     code = secrets.token_urlsafe(CLIENT_LINK_CODE_BYTES)
     expires_at = now + valid_for
     try:
@@ -739,8 +739,18 @@ async def _require_client_access(
     return _firm_of(membership)
 
 
-def _parse_period(period: str) -> date:
-    """First day of the month of "MM/AAAA"; anything else is refused with the 422 message."""
+def parse_period(period: str) -> date:
+    """Parse ``MM/AAAA`` into the first day of that month.
+
+    Args:
+        period: period text typed or sent in a query/body, such as ``"10/2026"``.
+
+    Returns:
+        First day of the month as a :class:`datetime.date`.
+
+    Raises:
+        InvalidAccessDataError: if ``period`` is not a valid ``MM/AAAA`` month.
+    """
     match = _PERIOD_PATTERN.fullmatch(period.strip())
     if match is None:
         raise InvalidAccessDataError(INVALID_PERIOD_MESSAGE)

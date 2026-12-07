@@ -41,7 +41,7 @@ const C1: Client = {
 const C2: Client = {
   id: "client-2",
   name: "CLIENTE SINTETICO 2",
-  cnpj: "00000000000000",
+  cnpj: "22333444000100",
   responsible: { id: "member-1", name: "Chefe Teste", username: "chefe_1" },
 };
 

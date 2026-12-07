@@ -365,3 +365,7 @@ Na homologação da #198, a contagem fica no PostgreSQL e é compartilhada pelas
 competência `Period.mes == month`. Ids malformados ou de outro escritório são ignorados sem erro;
 nada é gravado nem confirmado (`commit`). Consumido por `api/situation_routes.py` para distinguir
 `aguardando_extrato` de `sem_link`.
+
+`parse_period(period: str) -> date` (`service.py`) valida e converte `"MM/AAAA"` no primeiro dia do
+mês (levantando `InvalidAccessDataError` com `INVALID_PERIOD_MESSAGE` se inválido), reutilizada por
+`issue_client_link` e por `api/situation_routes.py`.
