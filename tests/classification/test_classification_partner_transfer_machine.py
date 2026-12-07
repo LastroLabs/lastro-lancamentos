@@ -360,3 +360,21 @@ def test_cla04_d3_corte_com_uma_letra_da_palavra_seguinte_casa(demo_world):
     )
     assert _key(suggestions[0]) == ("2301", "regra", "alta")
     assert fake.sent == []
+
+
+def test_cla04_aviso_maquininha_sem_conta_no_quadro(demo_world):
+    # Suggestion 1 of the second review: the board warns about the card machine without its
+    # account, like the other keyword rules (REV-01, plan D7).
+    from lastro.review.service import get_board
+
+    _run(demo_world, [("PIX RECEBIDO CIELO", 30_000), ("CREDITO STONE", 31_000)])
+
+    async def board():
+        async with client_session(demo_world) as (session, firm_id, client_id):
+            return await get_board(session, firm_id, client_id, DECEMBER)
+
+    notices = asyncio.run(board()).notices
+    assert (
+        "Falta indicar a conta de maquininha deste cliente: "
+        "2 movimentações seguiram para as outras camadas."
+    ) in notices

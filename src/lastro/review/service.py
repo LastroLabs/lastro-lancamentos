@@ -102,6 +102,7 @@ _RULE_LABELS = {
     RuleKind.BANK_FEE: "tarifa bancária",
     RuleKind.IOF: "IOF",
     RuleKind.INVESTMENT: "aplicação",
+    RuleKind.CARD_MACHINE: "maquininha",
 }
 _CHOICES = (ReviewAction.ACCEPT.value, ReviewAction.CHANGE.value)
 _STATE_OF_ACTION = {
