@@ -415,3 +415,31 @@ Referências de plano e região. [Supabase Free](https://supabase.com/pricing),
 [Fly.io Free](https://docs.fly.io/about/free-plan),
 [regiões Fly.io](https://docs.fly.io/reference/regions)
 e [Vercel Pro](https://vercel.com/docs/plans/pro-plan).
+
+## 19. Formato final da exportação para o Domínio (EXP-02) — 07/12/2026
+
+Fonte: leiaute de importação 214 "Excel (3.1)" enviado pela contadora (conjunto "Lançamentos Contábeis (Partida Simples/Múltiplas)") e as respostas dela em 07/12/2026. **Substitui a D-05 (layout provisório) e revisa a D23 do plano da onda final.**
+
+| ID | Decisão | Motivo |
+|---|---|---|
+| E1 | O arquivo padrão é **texto delimitado (CSV)**: `;` entre campos, vírgula decimal, sem separador de milhar, sem aspas, CRLF. O gerador `.xlsx` continua no código, escolhido por `file_type` no `layouts/dominio.yaml`. | É o que o leiaute 214 lê (`tipo_arquivo T`, `separador_campos ;`, `separador_decimal ,`) e o que a contadora usa. |
+| E2 | **Sem linha de título.** | A contadora: "não aceita cabeçalho, dá erro". |
+| E3 | Seis colunas, nesta ordem: Data, Cód. Conta Débito, Cód. Conta Crédito, Valor, Cód. Histórico, Complemento. Sai a coluna "Inicia Lote"; filial e centro de custo não entram. | Posições 1 a 6 do leiaute 214; com débito e crédito preenchidos o Domínio usa a definição "Um para Um" e não precisa do indicador de lote. |
+| E4 | **Cód. Histórico vazio.** | A contadora: vazio é aceito; o código depende do cadastro de cada empresa no Domínio. Histórico por cliente fica para depois do MVP. |
+| E5 | Complemento em **maiúsculo**, sem o corte de 200 caracteres; `;` e quebras de linha viram espaço. | Pedido da contadora; o leiaute não tem delimitador de texto. |
+| E6 | **Conta só pelo código reduzido** (`account_code_rule: reduced_only`). Conta usada no mês sem reduzido vira falta na prontidão ("A conta X não tem código reduzido. O Domínio importa só pelo reduzido."). **Revisa a D23**, que caía para a classificação. | O campo do leiaute é "Código Reduzido da Conta"; uma classificação nesse campo poderia coincidir com o reduzido de outra conta e lançar no lugar errado. |
+| E7 | O reduzido vai **como gravado, com 7 dígitos** (`0000045`). | O campo é numérico no Domínio; manter evita conversão. **A confirmar** no teste de importação. |
+| E8 | Codificação **cp1252** (ANSI); caractere fora dela vira `?`. Download `text/csv; charset=windows-1252`. | Excel em português e Domínio (Windows) usam ANSI. **Palpite, a confirmar** no teste de importação; troca de uma linha no YAML. |
+| E9 | Sem migração: `exportacao.formato` continua `planilha_dominio`; o nome do arquivo passa a `lancamentos_AAAA-MM.csv`. | O CHECK só aceita `planilha_dominio` e `txt_dominio`; o CSV é a planilha do Domínio aberta no Excel. Evita migração na véspera da banca. |
+| E10 | **Exceção de procedimento, só para a EXP-02:** a ficha `features/EXP-02.json` e o `progress/EXP-02.md` são criados à mão na própria branch da feature (ficha já `in_progress`), sem `hx feature start`, e a feature é implementada nessa branch. O `tools/harness.py` não muda; `estado` `passing` e `evidencia` seguem só pelo `hx feature verify`. | O `hx feature start` exige a ficha já na `developer`, o que pede PR aprovado antes de começar; a entrega é 07/12 às 23h59 e a banca é 08/12. Aprovada por Caio em 07/12. Não vira regra geral. |
+
+Testes de outra ficha alterados (R16), no commit de testes da EXP-02:
+
+| Arquivo | Teste | Ficha dona | Mudança |
+|---|---|---|---|
+| `tests/export/test_export_spreadsheet.py` | `test_exp01_c1_mes_pronto_gera_planilha` | EXP-01 | lê o CSV; sem título; 6 colunas; valor `44,17`; complemento em maiúsculo |
+| idem | `test_exp01_c2_entrada_inverte` | EXP-01 | lê o CSV |
+| idem | `test_exp01_c3_codigo_reduzido` | EXP-01 | mantém `0000045`; a parte "sem reduzido usa a classificação" sai e vira o c3 da EXP-02 |
+| idem | `test_exp01_c6_valor_sem_float` | EXP-01 | confere o texto `486,26` no CSV em vez do XML da planilha |
+| idem | `test_exp01_c7_layout_fora_codigo` | EXP-01 | confere a ordem trocada no CSV (não há título) |
+| idem | `test_exp01_c8_baixar` | EXP-01 | nome `.csv` e `content-type` `text/csv; charset=windows-1252` |

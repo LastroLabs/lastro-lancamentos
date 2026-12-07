@@ -21,16 +21,16 @@ Contratos em versão 0, publicados pela NUC-06 e ampliados pela EXP-01 (plano da
 
 | Função | O que faz |
 |---|---|
-| `check_readiness(db, firm_id, client_id, month) -> ExportReadiness` | Avalia se o mês está pronto: extrato recebido, zero movimentações sem revisão (`to_review`, D24), transitória configurada, conta contábil em cada banco com extrato no mês (D1), todas as contas revisadas ainda presentes no plano atual e nenhuma linha na conta do próprio banco. Devolve todas as contas do cliente em `bank_accounts` |
-| `generate_export(db, firm_id, client_id, month, member_id, now, *, layout_path=None) -> ExportSummary` | Trava o cliente (`registry.lock_client`), revalida prontidão (`ExportNotReadyError` se faltas), gera `.xlsx` dirigido por `layouts/dominio.yaml` (ou `layout_path`), calcula `inflow_cents`/`outflow_cents` inteiros e `sha256`, grava em `exportacao` (`lancamentos_AAAA-MM.xlsx`), faz `commit` e retorna `ExportSummary` |
+| `check_readiness(db, firm_id, client_id, month) -> ExportReadiness` | Avalia se o mês está pronto: extrato recebido, zero movimentações sem revisão (`to_review`, D24), transitória configurada, conta contábil em cada banco com extrato no mês (D1), todas as contas revisadas ainda presentes no plano atual, nenhuma linha na conta do próprio banco e, com `account_code_rule: reduced_only` (EXP-02, E6), código reduzido em toda conta usada no mês (movimentação, transitória das pendentes e conta do banco): uma falta "A conta X não tem código reduzido. O Domínio importa só pelo reduzido." por conta. Devolve todas as contas do cliente em `bank_accounts` |
+| `generate_export(db, firm_id, client_id, month, member_id, now, *, layout_path=None) -> ExportSummary` | Trava o cliente (`registry.lock_client`), revalida prontidão (`ExportNotReadyError` se faltas), gera o arquivo no formato do `file_type` de `layouts/dominio.yaml` (ou `layout_path`): CSV por padrão (EXP-02), `.xlsx` se o layout pedir; calcula `inflow_cents`/`outflow_cents` inteiros e `sha256`, grava em `exportacao` (`lancamentos_AAAA-MM.csv`; `formato` segue `planilha_dominio`, E9), faz `commit` e retorna `ExportSummary` |
 | `list_exports(db, firm_id, client_id, month) -> list[ExportSummary]` | Lista exportações do mês da mais recente para a mais antiga, com `defer(conteudo)` |
 | `last_export(db, firm_id, client_id, month) -> ExportSummary \| None` | Devolve a exportação de maior `gerada_em` do mês (dia 1), sem carregar o arquivo, ou `None` |
 | `export_file(db, firm_id, client_id, export_id) -> ExportFile \| None` | Devolve o conteúdo imutável da exportação filtrada por escritório e cliente, ou `None` |
 
 ## Layout (`layouts/dominio.yaml` e `export/spreadsheet.py`)
 
-- `layouts/dominio.yaml` (marcado `PROVISORIO`, D-05, I-11) define nome da aba, regra `reduced_or_classification` (D23), prefixo `PENDENTE - ` (RF-EXP-02) e a lista ordenada de colunas (`Data`, `Cód. Conta Débito`, `Cód. Conta Crédito`, `Valor`, `Cód. Histórico`, `Complemento Histórico`, `Inicia Lote`).
-- `export/spreadsheet.py` não fixa colunas no código. Valores monetários são calculados com `Decimal(abs(amount_cents)) / Decimal(100)` e gravados como número (`t="n"`, `number_format="0.00"`) sem conversão por `float`. Códigos de conta saem como texto (`number_format="@"`), preservando zeros à esquerda.
+- `layouts/dominio.yaml` (`CONFIRMADO_PELA_CONTADORA`, leiaute 214 do Domínio, EXP-02 e `DECISIONS.md` §19, I-11) define `file_type: csv`, separador `;`, vírgula decimal, `encoding: cp1252` (palpite E8, a confirmar), `header: false` (o Domínio recusa linha de título), `uppercase: true`, regra `reduced_only` (E6, revisa a D23), prefixo `PENDENTE - ` (RF-EXP-02) e as 6 colunas em ordem (`Data`, `Cód. Conta Débito`, `Cód. Conta Crédito`, `Valor`, `Cód. Histórico` vazio, `Complemento Histórico`).
+- `export/spreadsheet.py` não fixa colunas no código. Valores monetários são calculados com `Decimal(abs(amount_cents)) / Decimal(100)`, sem `float`. `render` escolhe pelo `file_type`: `render_csv` escreve sem aspas (`QUOTE_NONE`), CRLF, valor com duas casas e o separador decimal do layout, troca `;` e quebras de linha do complemento por espaço e codifica com `errors="replace"`; `render_spreadsheet` (`.xlsx`) grava o valor como número (`t="n"`) e os códigos como texto. Os defaults de `SpreadsheetLayout` reproduzem o `.xlsx` da EXP-01 para um YAML sem as chaves novas.
 
 ## Rotas (`api/export_routes.py`, sob `/api/v1`, P-09 via `AuthorizedClient`)
 
@@ -40,7 +40,7 @@ Contratos em versão 0, publicados pela NUC-06 e ampliados pela EXP-01 (plano da
 | `GET /clients/{client_id}/exports/readiness?period=MM/AAAA` | `200` `ExportReadinessResponse` | `401`, `403`, `404`, `422` (`INVALID_PERIOD_MESSAGE`) |
 | `POST /clients/{client_id}/exports` `{"period": "MM/AAAA"}` | `201` `ExportSummaryResponse` (`month` em `"MM/AAAA"`) | `401`, `403`, `404`, `409` (`ExportNotReadyError`), `422` |
 | `GET /clients/{client_id}/exports?period=MM/AAAA` | `200` `list[ExportSummaryResponse]` | `401`, `403`, `404`, `422` |
-| `GET /clients/{client_id}/exports/{export_id}/file` | `200` bytes `.xlsx`, `Content-Disposition: attachment; filename="lancamentos_AAAA-MM.xlsx"` | `401`, `403`, `404` (`ExportNotFoundError`, corpo único P-01) |
+| `GET /clients/{client_id}/exports/{export_id}/file` | `200` bytes do arquivo; `.csv` com `text/csv; charset=windows-1252` (`.xlsx` com o tipo do Excel), `Content-Disposition: attachment; filename="lancamentos_AAAA-MM.csv"` | `401`, `403`, `404` (`ExportNotFoundError`, corpo único P-01) |
 
 ## Dependências
 
