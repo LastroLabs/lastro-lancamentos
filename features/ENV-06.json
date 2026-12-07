@@ -8,7 +8,7 @@
   "prioridade": "should",
   "onda": 4,
   "essencial": false,
-  "estado": "in_progress",
+  "estado": "passing",
   "responsavel": "marrathomaz",
   "depende_de": [
     "NUC-06",
@@ -69,5 +69,30 @@
       "comando": "pytest tests/web/test_web_situation_column.py::test_env06_c4_tela -q"
     }
   ],
-  "evidencia": null
+  "evidencia": {
+    "verificado_em": "2026-12-07T17:43:24Z",
+    "commit": "4d8a9a76e085",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/api/test_api_month_situation.py::test_env06_c1_etapas -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/api/test_api_month_situation.py::test_env06_c2_recorte -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/api/test_api_month_situation.py::test_env06_c3_parcial -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/web/test_web_situation_column.py::test_env06_c4_tela -q",
+        "resultado": "ok"
+      }
+    ]
+  }
 }
