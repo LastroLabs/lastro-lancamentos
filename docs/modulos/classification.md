@@ -58,7 +58,8 @@ próxima. Toda conta sugerida é analítica do plano atual.
   prefixo de transferência ficam fora dos dois lados.
 - Regra por operação (6): precisa da conta da regra `receita`. Só entrada que começa por
   `PIX RECEBIDO`, `PIX RECEBIDA` ou `TED RECEBIDA`. Pula a linha de sócio ou de
-  transferência própria, mesmo quando a camada dela não tinha conta.
+  transferência própria, mesmo quando a camada dela não tinha conta, e a de maquininha
+  marcada sem conta (D8).
 
 Cada camada expõe
 `async def suggest(context, pending) -> dict[int, Suggestion]` e só recebe as linhas que
@@ -77,8 +78,11 @@ normalizado contém `TRANSITORI` (reserva até o contador configurar; com a conf
 não roda). A resposta é validada pela mesma lista filtrada, então `9999` vira "não sei"
 (`nenhuma`). Sem candidatas depois do filtro, a IA não é chamada. Não há aviso na revisão.
 
-`classify_transactions` mantém a assinatura da CLA-01 e ganha três opcionais neutros:
-`partner_accounts=None`, `transitory_code=None`, `client_name=""`. A orquestração grava as
+`classify_transactions` mantém a assinatura da CLA-01 e ganha três opcionais:
+`partner_accounts=None`, `transitory_code=None`, `client_name=""`. Nos padrões, a camada de
+sócio e o reconhecimento pelo nome do cliente não resolvem nada. A transferência própria
+pela frase `TRANSFERENCIA ENTRE CONTAS`, a regra por operação e as palavras-chave dependem
+só de `rule_accounts`. A orquestração grava as
 sugestões e faz `commit`, como antes. A camada `ai.py` usa o logger
 `lastro.classification.service`.
 

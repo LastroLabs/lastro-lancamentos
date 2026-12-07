@@ -64,8 +64,10 @@ async def classify_transactions(
 ) -> ClassificationOutcome:
     """Classify the client's stored transactions and commit the current suggestions.
 
-    The last three arguments feed the layers of CLA-03 and CLA-04; at their defaults those
-    layers resolve nothing (NUC-06, c2).
+    The last three arguments feed the layers of CLA-03 and CLA-04. At their defaults the
+    partner layer and the recognition by the client's name resolve nothing; the own transfer
+    by the phrase `TRANSFERENCIA ENTRE CONTAS`, the rule by operation and the keyword rules
+    depend only on `rule_accounts` (NUC-06, c2).
     """
     firm, client = UUID(firm_id), UUID(client_id)
     context = LayerContext(
