@@ -1180,3 +1180,79 @@ async def deactivate_client(
     except BaseException:
         await db.rollback()
         raise
+
+
+NO_CHART_FOR_BANK_LEDGER_MESSAGE = (
+    "Carregue o plano de contas do cliente antes de indicar a conta contábil do banco."
+)
+
+
+async def set_bank_ledger_account(
+    db: AsyncSession,
+    firm_id: str,
+    client_id: str,
+    bank_account_id: str,
+    account_code: str,
+    member_id: str | None = None,
+) -> LedgerAccountSummary:
+    """Link one bank account to an analytic ledger account of the current chart (EXP-01).
+
+    Caller already authorized the client (P-09). Commits on success, rolls back on error.
+
+    Args:
+        db: database session already serving the firm.
+        firm_id: firm of the session.
+        client_id: client owning the bank account.
+        bank_account_id: bank account id to configure.
+        account_code: classification code of an analytic account in the current chart.
+        member_id: member who made the choice, or `None` (kept in signature per plan §6).
+
+    Returns:
+        The selected analytic ledger account.
+
+    Raises:
+        ClientNotFoundError: malformed id, client missing, or bank account not of this client.
+        InvalidRuleAccountError: no current chart, code absent from chart, or group account.
+    """
+    _ = member_id
+    try:
+        firm, client, bank_account = (
+            UUID(firm_id),
+            UUID(client_id),
+            UUID(bank_account_id),
+        )
+    except ValueError as error:
+        raise ClientNotFoundError from error
+    try:
+        await repository.lock_client(db, firm, client)
+        if not await client_exists(db, firm_id, client_id):
+            raise ClientNotFoundError
+        if await repository.find_bank_account(db, firm, client, bank_account) is None:
+            raise ClientNotFoundError
+        selected = await _current_analytic_account(
+            db, firm, client, account_code, NO_CHART_FOR_BANK_LEDGER_MESSAGE
+        )
+        await repository.update_bank_account_ledger(
+            db, firm, client, bank_account, UUID(selected.account_id)
+        )
+        await db.commit()
+    except BaseException:
+        await db.rollback()
+        raise
+    return selected
+
+
+async def bank_account_ledger_codes(
+    db: AsyncSession, firm_id: str, client_id: str
+) -> dict[str, str]:
+    """Current ledger-account classification of each configured bank account (EXP-01).
+
+    Reads only accounts linked to an analytic account of the current chart. Malformed ids
+    return `{}`. Nothing is written.
+    """
+    try:
+        firm, client = UUID(firm_id), UUID(client_id)
+    except TypeError, ValueError, AttributeError:
+        return {}
+    rows = await repository.list_current_bank_account_ledger_codes(db, firm, client)
+    return {str(account_id): code for account_id, code in rows.items()}

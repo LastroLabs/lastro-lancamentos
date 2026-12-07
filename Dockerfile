@@ -75,6 +75,7 @@ RUN useradd --system --no-create-home --uid 10001 lastro
 RUN mkdir -p /app/.cache/llm && chown lastro:lastro /app/.cache/llm
 
 COPY src/ ./src/
+COPY layouts/ ./layouts/
 COPY alembic.ini ./
 COPY migrations/ ./migrations/
 
