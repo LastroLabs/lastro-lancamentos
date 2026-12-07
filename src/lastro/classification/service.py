@@ -91,7 +91,7 @@ async def classify_transactions(
             transaction.transaction_id,
             transaction.description,
             transaction.amount_cents,
-            keyword.missing_rule_kind(context, transaction.description),
+            keyword.missing_rule_kind(context, transaction.description, transaction.amount_cents),
         )
         for index, transaction in enumerate(transactions)
     ]
