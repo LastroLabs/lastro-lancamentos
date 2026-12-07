@@ -16,10 +16,12 @@ Como preencher (agente, ao encerrar a sessão):
 Trocar o arquivo padrão da exportação para o CSV do leiaute 214 do Domínio (`;`, sem título, 6 colunas, conta pelo reduzido, histórico vazio, complemento em maiúsculo), sem migração e sem mudança de tela.
 
 ## Próxima ação
-PR para `developer` aberto; pedir a revisão R16 à dona da EXP-01 (`marrathomaz`) ou ao integrador. Depois do merge: mandar `teste_importacao_dominio.csv` (sintético) à contadora para confirmar E7 (zeros do reduzido) e E8 (cp1252); se errar, a correção é uma linha no `layouts/dominio.yaml`.
+Abrir a issue `contrato:` (v1 da #192) e avisar @RaissaOliveira19 e @marrathomaz; depois pedir nova revisão do PR #211. Depois do merge: mandar `teste_importacao_dominio.csv` (sintético) à contadora para confirmar E7 e E8.
 
 ## Bloqueios e perguntas
-- (nenhum)
+- Aval escrito de outra pessoa do time no PR #211 para a exceção E10 e para a ficha nova (c2 e c3), porque quem autorizou é o autor do PR.
+- Aprovação R16 de @marrathomaz (dona da EXP-01) ou do integrador para os testes alterados de `tests/export/test_export_spreadsheet.py`.
+- `hx check-clean` com `LASTRO_NOMES_PROIBIDOS` definida: só o dev pode rodar (é a lista de nomes reais).
 
 ## Feito
 - 07/12 · S1 · ficha `features/EXP-02.json` e este progress criados à mão na branch (exceção E10); contexto `lastro_onda_final/docs/contexto/EXP-02.md` no lugar da versão de reserva.
@@ -28,6 +30,7 @@ PR para `developer` aberto; pedir a revisão R16 à dona da EXP-01 (`marrathomaz
 - 07/12 · S1 · Ajuste A3: `tests/export/test_export_dominio_layout.py` importava `from tests.export.test_export_spreadsheet`; `tests/` não é pacote e a coleta falhava (`ModuleNotFoundError: No module named 'tests'`), inclusive no `hx feature verify`. Passou a `from test_export_spreadsheet import ...`, o padrão de `tests/access` (`from test_login import ...`).
 - 07/12 · S1 · Ajuste A2: `docs/modulos/export.md` atualizado para o CSV (antes dizia `.xlsx`, `PROVISORIO` e D23).
 - 07/12 · S1 · R16 (testes da EXP-01, dona `marrathomaz`, em `tests/export/test_export_spreadsheet.py`): auxiliares (`EXPECTED_COLUMNS`, `CSV_ENCODING`, `_load_rows`, `_money`, nome `.csv`); `test_exp01_c1_mes_pronto_gera_planilha` (sem título, 6 colunas, histórico vazio, maiúsculo, `44,17`); `test_exp01_c2_entrada_inverte` (lê o CSV); `test_exp01_c3_codigo_reduzido` (mantém `0000045`; o fallback para a classificação sai e vira o c3 da EXP-02); `test_exp01_c6_valor_sem_float` (`486,26` e duas casas no CSV); `test_exp01_c7_layout_fora_codigo` (troca de colunas no CSV); `test_exp01_c8_baixar` (`.csv` e `text/csv; charset=windows-1252`). c4, c5, c9, c10 e o da transitória não mudam.
+- 07/12 · S2 · Revisão da Júlia no PR #211 (8/12, pedir ajustes), conferida ponto a ponto e coerente. Aplicado: mensagem da falta de reduzido com a correção ("Carregue de novo o plano de contas com o código reduzido dessa conta.", RF-AVI-02), na ficha (c3), no teste e no código; `check_readiness(..., *, layout_path=None)` com teste `test_exp02_prontidao_le_o_mesmo_layout_da_geracao`; `status: LEIAUTE_214_A_CONFIRMAR_NA_IMPORTACAO`; docstring do `spreadsheet.py`; `docs/modulos/export.md`; E6 e E10 da §19; exemplos c3, c6 e c8 de `features/EXP-01.json` (só texto); este fim de sessão marcado.
 
 ## Rodei
 - 07/12 · S1 · `hx state` → EXP-02 in_progress caio-nascime should · `hx check-clean` → 0 achados · `pytest tests/harness -q` (contêiner) → 225 passed
@@ -39,6 +42,8 @@ PR para `developer` aberto; pedir a revisão R16 à dona da EXP-01 (`marrathomaz
 - 07/12 · S1 · `pnpm run gerar:api` → só a entrada `text/csv` em `openapi.json` e `schema.d.ts` (idênticos ao pacote)
 - 07/12 · S1 · `hx verify` (2ª rodada) → ruff OK, pytest OK, RESULTADO: OK
 - 07/12 · S1 · `hx feature verify EXP-02` → c1, c2, c3 OK; ficha gravada pelo `hx` no commit `d493069`
+- 07/12 · S2 · Prova vermelha (código ainda antigo): c3 e o teste do `layout_path` → 2 failed (mensagem antiga; `TypeError: check_readiness() got an unexpected keyword argument 'layout_path'`)
+- 07/12 · S2 · Depois do código: `ruff check .` → limpo · `pytest tests/export -q` → 16 passed
 
 ## Falhou
 - 07/12 · S1 · `hx verify` (1ª rodada) → 942 passed, 1 failed: `test_web01_cliente_da_api_gerado_do_openapi_e_estavel`, o `pnpm run gerar:api` não abriu `web/src/api/schema.d.ts` no bind mount (Docker Desktop recém-ligado, 4 processos). Sozinho passou em seguida e a 2ª rodada completa saiu verde; a EXP-02 não toca o teste nem o script. Tratado como ambiente.
@@ -51,7 +56,7 @@ PR para `developer` aberto; pedir a revisão R16 à dona da EXP-01 (`marrathomaz
 - 07/12 · S1 · O bloco de comentário do template fica: o `cmd_feature_start` também não o remove.
 
 ## Fim de sessão
-- [ ] `hx verify` verde, ou a falha está descrita em "Falhou"
-- [ ] Nada quebrado nem pela metade na branch; commit feito
-- [ ] "Próxima ação" atualizada
-- [ ] Nenhum dado real nem segredo nas anotações
+- [x] `hx verify` verde, ou a falha está descrita em "Falhou"
+- [x] Nada quebrado nem pela metade na branch; commit feito
+- [x] "Próxima ação" atualizada
+- [x] Nenhum dado real nem segredo nas anotações
