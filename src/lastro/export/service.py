@@ -194,7 +194,8 @@ async def _evaluate_month(
             )
 
     missing.extend(
-        f"A conta {code} não tem código reduzido. O Domínio importa só pelo reduzido."
+        f"A conta {code} não tem código reduzido. O Domínio importa só pelo reduzido. "
+        "Carregue de novo o plano de contas com o código reduzido dessa conta."
         for code in sorted(no_reduced)
     )
     readiness = ExportReadiness(
@@ -214,10 +215,19 @@ async def _evaluate_month(
 
 
 async def check_readiness(
-    db: AsyncSession, firm_id: str, client_id: str, month: date
+    db: AsyncSession,
+    firm_id: str,
+    client_id: str,
+    month: date,
+    *,
+    layout_path: Path | None = None,
 ) -> ExportReadiness:
-    """Evaluate whether `month` is ready for export, returning blocking issues and bank accounts."""
-    prepared = await _evaluate_month(db, firm_id, client_id, month)
+    """Evaluate whether `month` is ready for export, returning blocking issues and bank accounts.
+
+    `layout_path` must be the one `generate_export` will use, so both read the same
+    account-code rule (default: `layouts/dominio.yaml`).
+    """
+    prepared = await _evaluate_month(db, firm_id, client_id, month, layout_path)
     return prepared.readiness
 
 

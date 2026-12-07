@@ -1,8 +1,10 @@
-"""Layout-driven Domínio spreadsheet generator (EXP-01, I-11, D-05).
+"""Layout-driven Domínio export file generator (EXP-01, EXP-02, I-11, DECISIONS §19).
 
-Column headers, order, cell formats, account-code rule and pending prefix come
-exclusively from `layouts/dominio.yaml` (or an explicit `layout_path`). Money is
-always converted from integer centavos via `Decimal`, never `float` (rule 8).
+The file type (`csv` by default, layout 214 of the Domínio importer; `xlsx` kept from
+EXP-01), separators, encoding, header row, upper case, column order, account-code rule
+and pending prefix come exclusively from `layouts/dominio.yaml` (or an explicit
+`layout_path`). Money is always converted from integer centavos via `Decimal`, never
+`float` (rule 8).
 """
 
 import csv

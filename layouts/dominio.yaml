@@ -2,7 +2,8 @@
 # Fonte: leiaute 214 "Excel (3.1)" enviado pela contadora (07/12/2026) e as respostas dela:
 # texto separado por ";", decimal com vírgula, sem linha de título (o Domínio dá erro),
 # conta pelo código reduzido, Cód. Histórico vazio, descrição em maiúsculo.
-status: CONFIRMADO_PELA_CONTADORA
+# E7 (zeros do reduzido) e E8 (cp1252) são palpites: confirmar na importação de teste.
+status: LEIAUTE_214_A_CONFIRMAR_NA_IMPORTACAO
 format: planilha_dominio
 file_type: csv
 delimiter: ";"
