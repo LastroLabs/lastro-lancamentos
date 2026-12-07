@@ -16,13 +16,10 @@ Como preencher (agente, ao encerrar a sessão):
 O contador indica, na página do cliente, a conta de cada um dos 9 tipos de regra e das 2 direções do sócio (só analíticas do plano atual, só no cliente de que é responsável). Em "Classificar de novo", as respostas do cliente que estavam sem conta viram sugestão "cliente"; "Não sei" e linha já revisada nunca mudam. A revisão avisa quando falta conta para os 5 tipos novos.
 
 ## Próxima ação
-1. Commitar em dois: (a) código, incluindo os gerados `docs/api/openapi.json` e `web/src/api/schema.d.ts`; (b) documentos (`planos/CAD-09/plano_visual.md` e este arquivo).
-2. Com a árvore limpa, rodar no PowerShell `. .\tools\hx.ps1; hx feature verify CAD-09` para gravar `passing` (ainda não rodou: o comando recusa árvore suja).
-3. Rodar `hx verify` de novo já com os gerados commitados; abrir o PR para a `developer` com o template.
-4. Decidir se o foco volta ao seletor da linha depois de "Salvar" (ver Decisões).
+1. Aguardar a CI do PR (`hx verify` roda lá, com os gerados já commitados) e a revisão.
+2. Decidir se o foco volta ao seletor da linha depois de "Salvar" (ver Decisões).
 
 ## Bloqueios e perguntas
-- `hx feature verify CAD-09` pendente até o commit (árvore suja).
 - Pergunta de acessibilidade: depois de salvar, o botão da linha fica desabilitado e o foco cai no `body`. Devolver o foco ao seletor da linha é mudança de lógica; fica para decisão humana.
 
 ## Feito
@@ -45,7 +42,8 @@ O contador indica, na página do cliente, a conta de cada um dos 9 tipos de regr
 ## Falhou
 - 07/12 · S2 · `hx verify` com a árvore suja → falha em `test_web01_cliente_da_api_gerado_do_openapi_e_estavel`: o teste faz `git diff` dos gerados e só passa com eles commitados (ou no índice). Esperado até o commit.
 - 07/12 · S2 · `hx verify` com os gerados no índice, em 2 rodadas → 3 falhas `@web` (`test_web04_exige_conta_e_arquivo_e_mostra_recusa`, `test_nuc07_c4_telas_atuais_inalteradas`, `test_web01_front_instala_lint_testes_e_build_no_conteiner`). Os testes que falham mudam de uma rodada completa para outra e passam isolados e em `pytest tests/web`; a rodada seguinte de `pytest -q` completo deu 938 passed. Parece instabilidade sob carga (Vitest e o `web01_front` rodam no mesmo contêiner); causa não confirmada. Reavaliar na rodada final, com os gerados commitados.
-- 07/12 · S2 · `hx feature verify CAD-09` → recusado: "a árvore de trabalho tem alterações não commitadas". Não gravou `passing`.
+- 07/12 · S2 · `hx feature verify CAD-09` na árvore suja → recusado ("alterações não commitadas"). Repetido depois dos commits → c1 a c10 OK; a ficha foi gravada como `passing` pelo script.
+- 07/12 · S2 · `hx verify` completo não foi repetido depois dos commits; fica para a CI do PR (decisão do dev).
 
 ## Decisões
 - 07/12 · S2 · Na tela, só o seletor e o "Salvar" da linha em salvamento ficam desabilitados (os testes salvam os dois sócios em sequência).
