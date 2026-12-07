@@ -124,6 +124,8 @@ em português simples).
 | `chooseLedgerAccount` | Escolha uma conta analítica |
 | `sourceRule` | Regra |
 | `sourceHistory` | Histórico |
+| `sourceSimilar` | Parecida |
+| `sourceClient` | Cliente |
 | `sourceAi` | IA |
 | `sourceNone` | Sem sugestão |
 | `confidenceHigh` | alta |
@@ -133,6 +135,9 @@ em português simples).
 | `stateAccepted` | Aceita |
 | `stateChanged` | Trocada |
 | `statePending` | Pendente |
+| `clientSaid` | O cliente disse: |
+| `questionSentToClient` | Pergunta enviada ao cliente |
+| `cancelQuestion` | Cancelar pergunta |
 | `reviewMonth` | Revisar o mês |
 | `backToClient` | Voltar ao cliente |
 | `loadingReview` | Abrindo a revisão do mês… |
@@ -355,6 +360,10 @@ Cabeçalho, sócios e contas da página do cliente (`copy/accountant.json`).
 | Chave | Texto |
 |---|---|
 | `title` | Perguntas |
+| `loading` | Buscando perguntas… |
+| `classifying` | Classificando seu extrato. As perguntas aparecerão aqui em instantes. |
+| `answered` | Respondido. Obrigado! |
+| `empty` | Nenhuma pergunta por enquanto. Obrigado! |
 
 ## Exportação
 

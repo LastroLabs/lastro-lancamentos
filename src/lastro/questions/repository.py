@@ -306,6 +306,44 @@ async def record_answer(
     return result.rowcount == 1
 
 
+async def record_cancel(
+    db: AsyncSession,
+    firm_id: UUID,
+    client_id: UUID,
+    question_id: UUID,
+    member_id: UUID,
+    now: datetime,
+) -> bool:
+    """Cancel an open question once; False means it is already closed."""
+    result = await db.execute(
+        update(Question)
+        .where(
+            Question.escritorio_id == firm_id,
+            Question.cliente_id == client_id,
+            Question.id == question_id,
+            Question.situacao == "aberta",
+        )
+        .values(situacao="cancelada", cancelada_por=member_id, cancelada_em=now)
+    )
+    return result.rowcount == 1
+
+
+async def deactivate_question_lines(
+    db: AsyncSession, firm_id: UUID, client_id: UUID, question_id: UUID
+) -> None:
+    """Keep the question's lines as history but remove them from the live queue."""
+    await db.execute(
+        update(QuestionLine)
+        .where(
+            QuestionLine.escritorio_id == firm_id,
+            QuestionLine.cliente_id == client_id,
+            QuestionLine.pergunta_id == question_id,
+            QuestionLine.viva.is_(True),
+        )
+        .values(viva=False)
+    )
+
+
 async def list_living_lines(
     db: AsyncSession, firm_id: UUID, client_id: UUID, question_id: UUID
 ) -> list[UUID]:

@@ -402,7 +402,7 @@ export interface paths {
         put?: never;
         /**
          * Cancel Question
-         * @description Reserve the cancellation route after authorizing the responsible member.
+         * @description Cancel one open question of a client authorized through P-09.
          */
         post: operations["cancel_question_api_v1_clients__client_id__questions__question_id__cancel_post"];
         delete?: never;
@@ -951,6 +951,21 @@ export interface components {
             regra: number;
         };
         /**
+         * ClientAnswerResponse
+         * @description The answer associated with the transaction, even after the accountant reviews it.
+         */
+        ClientAnswerResponse: {
+            /**
+             * Answered At
+             * Format: date-time
+             */
+            answered_at: string;
+            /** Kind */
+            kind: string;
+            /** Label */
+            label: string;
+        };
+        /**
          * ClientDetailResponse
          * @description Client sheet including its active partners (plan CAD-07, D5).
          */
@@ -1407,10 +1422,13 @@ export interface components {
             amount_cents: number;
             /** Bank Account Nickname */
             bank_account_nickname: string;
+            client_answer?: components["schemas"]["ClientAnswerResponse"] | null;
             /** Confidence */
             confidence: string;
             /** Description */
             description: string;
+            /** Open Question Id */
+            open_question_id?: string | null;
             /**
              * Posted On
              * Format: date
@@ -3201,6 +3219,42 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -3208,15 +3262,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Not Implemented */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
                 };
             };
         };

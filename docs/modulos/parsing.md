@@ -48,7 +48,7 @@ e aviso aos dois (regra 11).
    `santander_pdf.read_santander_pdf(data)` (LEI-03) recebem os bytes do PDF, como chegaram, e
    chamam `extract_lines(data)` eles mesmos (o texto é extraído duas vezes: uma para reconhecer
    o banco e outra no leitor). O do Inter lê desde a LEI-02 (seção abaixo); o do Santander
-   ainda recusa com `PDF_UNKNOWN` até a LEI-03. `PDF_INCOMPLETE` existe para eles.
+   lê o modelo PJ da LEI-03 (seção abaixo). `PDF_INCOMPLETE` existe para eles.
 
 PDFs de teste: `tools/pdf_sintetico.py::write_text_pdf(pages)` (Helvetica WinAnsi, texto
 cp1252). Linhas a **ao menos 8 pt** de distância, senão o `pdfplumber` intercala o texto. O
@@ -102,6 +102,32 @@ páginas, um dia que atravessa da página 1 para a 2 e saldo negativo no meio de
 - **Descrição PDF × OFX real:** o `read_ofx` entrega `NAME MEMO`; o PDF do Inter traz só o
   equivalente ao `MEMO`. O mesmo movimento tem descrição diferente conforme o formato, e o
   histórico pode não reconhecer a contraparte entre meses enviados em formatos diferentes.
+
+## PDF do Santander PJ (LEI-03)
+
+`santander_pdf.read_santander_pdf(data)` lê somente o modelo mensal **Extrato Consolidado
+Inteligente PJ** (`Extrato_PJ_A4_Inteligente`). O leitor recebe os bytes pela porta
+`read_statement`, usa `extract_lines` e devolve `ParsedStatement` com banco `033`. A estrutura
+aceita, sem qualquer dado real, está em `docs/bancos/santander.md`.
+
+1. O cabeçalho com mês/ano define o primeiro e o último dia da competência. O `Resumo` fornece
+   saldo inicial e final da conta corrente, total de créditos e total de débitos. O saldo final
+   vira `closing_balance_cents`.
+2. Na seção `Conta Corrente`, o primeiro `SALDO EM` é o saldo inicial. Cada linha de movimento
+   tem data opcional, descrição, documento opcional, valor e saldo após a linha. Sem data na
+   linha, vale a última data da seção, mesmo após trocar de página. Complementos textuais
+   continuam a descrição anterior; o número do documento não entra na descrição nem em
+   `external_id`.
+3. O sinal pode vir depois do valor (`1.700,00-`); o traço sozinho na coluna de documento não é
+   sinal. Os valores são convertidos por texto para centavos inteiros. A cadeia dos saldos, os
+   totais de créditos e débitos e o saldo final devem concordar com o `Resumo`. Falha →
+   `PDF_INCOMPLETE`, sem aceitar parcialmente o arquivo.
+4. O `SALDO EM` final encerra a seção. Investimentos ou outros produtos depois dele não entram
+   nas movimentações. PDFs de pessoa física, comprovantes e modelos sem a estrutura PJ recebem
+   `PDF_UNKNOWN`. Não há log de descrição, documento, valor ou nome.
+
+Os testes usam somente páginas sintéticas. A validação com arquivo real do mesmo modelo, caso
+autorizada, deve ocorrer fora do repositório e dos prompts, conforme `docs/SECURITY.md`.
 
 ## Regras de leitura
 

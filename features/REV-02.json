@@ -13,7 +13,7 @@
   "prioridade": "must",
   "onda": 4,
   "essencial": false,
-  "estado": "not_started",
+  "estado": "passing",
   "responsavel": "RaissaOliveira19",
   "depende_de": [
     "NUC-06",
@@ -173,5 +173,75 @@
       "comando": "pytest tests/web/test_web_review_client_answer.py::test_rev02_c12_cancelar_pela_tela -q"
     }
   ],
-  "evidencia": null
+  "evidencia": {
+    "verificado_em": "2026-12-07T00:07:09Z",
+    "commit": "9cc3900e55e4",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/review/test_review_client_answers.py::test_rev02_c1_resposta_conta -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/review/test_review_client_answers.py::test_rev02_c2_resposta_sem_conta_fica_pendente -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/review/test_review_client_answers.py::test_rev02_c3_sai_grupo_depois_revisao -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/review/test_review_client_answers.py::test_rev02_c4_aceitar_lote -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c5",
+        "comando": "pytest tests/review/test_review_client_answers.py::test_rev02_c5_testes_rev_01 -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c5",
+        "comando": "pytest tests/review -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c6",
+        "comando": "pytest tests/web/test_web_review_client_answer.py::test_rev02_c6_tela_revisao -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c7",
+        "comando": "pytest tests/web/test_web_client_questions.py::test_rev02_c7_cliente_ve_grupo_opcoes -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c8",
+        "comando": "pytest tests/web/test_web_client_questions.py::test_rev02_c8_cliente_responde -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c9",
+        "comando": "pytest tests/web/test_web_client_questions.py::test_rev02_c9_consulta_enquanto_classifica -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c10",
+        "comando": "pytest tests/web/test_web_client_questions.py::test_rev02_c10_erros_vazio_pagina_cliente -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c11",
+        "comando": "pytest tests/questions/test_questions_cancel.py::test_rev02_c11_cancelar_pela_api -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c12",
+        "comando": "pytest tests/web/test_web_review_client_answer.py::test_rev02_c12_cancelar_pela_tela -q",
+        "resultado": "ok"
+      }
+    ]
+  }
 }
