@@ -16,7 +16,7 @@ Como preencher (agente, ao encerrar a sessão):
 Cliente responde às perguntas pelo link do mês; contador vê a resposta no quadro e pode cancelar perguntas abertas.
 
 ## Próxima ação
-Concluir a verificação da suíte no clone normal após integrar `developer`; registrar o resultado, atualizar a ficha e abrir o PR da REV-02.
+Abrir o PR da REV-02 contra `developer` com a tabela de critérios e aguardar revisão.
 
 ## Bloqueios e perguntas
 - Nenhum bloqueio conhecido. PER-01 (#186) e WEB-06 (#184) foram integrados ao `developer`.
@@ -35,12 +35,14 @@ Concluir a verificação da suíte no clone normal após integrar `developer`; r
 - 06/12 · S1 · Testes de backend c1–c5 → 5 passaram; testes de tela c6 e c12 → 2 passaram; c7, c8 e c10 → 3 passaram.
 - 06/12 · S1 · `docker compose run --rm dev sh -lc 'cd web && pnpm exec tsc --noEmit'` → passou após gerar os tipos do quadro.
 - 06/12 · S2 · Testes direcionados da REV-02 → 12 passaram; `hx feature verify REV-02` → c1 a c12 OK; `ruff check .` e `tsc --noEmit` → passaram; `hx check-clean` → 0 achados (verificação de nomes pulada: variável não definida).
+- 06/12 · S3 · No clone normal da branch já integrada ao `developer`, `hx verify` → Ruff e pytest OK. No worktree, `hx feature verify REV-02` → c1 a c12 OK; `hx check-clean` → 0 achados, com a verificação de nomes pulada porque `LASTRO_NOMES_PROIBIDOS` não estava definida.
 
 ## Falhou
 - 06/12 · S1 · Primeira tentativa de `hx feature start REV-02`: identidade local `daisha19` não é handle da equipe; repetido com `HX_USUARIO=RaissaOliveira19`.
 - 06/12 · S1 · Teste c9 falha porque o temporizador real de 3 segundos é criado antes de `vi.useFakeTimers()`; avançar o relógio falso não o dispara. O teste precisa ser corrigido antes de continuar.
 - 06/12 · S1 · Teste c11 ainda falha porque a rota de cancelamento é o stub 501 da NUC-06; serviço não implementado.
 - 06/12 · S2 · `hx verify` no worktree não concluiu: os testes do front chamam `git ls-files`, mas o `.git` do worktree aponta para um diretório externo ao contêiner. A suíte está sendo repetida em clone normal.
+- 06/12 · S3 · Primeira execução no clone normal: 897 passaram e 3 falharam. A rota de cancelamento e o contrato já não eram stubs 501/`NotImplementedError`; atualizei essas expectativas. O lint exigiu formatação em dois testes de tela; corrigi os arquivos. A execução seguinte passou.
 
 ## Decisões
 - 06/12 · S1 · Não editar a página do cliente antes de integrar WEB-06 nem consumir a rota de resposta antes da correção da PER-01, para evitar conflito e testar o contrato correto.
@@ -48,7 +50,7 @@ Concluir a verificação da suíte no clone normal após integrar `developer`; r
 - 06/12 · S2 · O contrato de `ReviewItem` com `client_answer` e `open_question_id` está registrado na issue #188; a consulta durante `classificando` ocorre a cada 3 segundos, como aprovado pelo usuário.
 
 ## Fim de sessão
-- [ ] `hx verify` verde, ou a falha está descrita em "Falhou"
-- [ ] Nada quebrado nem pela metade na branch; commit feito
-- [ ] "Próxima ação" atualizada
-- [ ] Nenhum dado real nem segredo nas anotações
+- [x] `hx verify` verde, ou a falha está descrita em "Falhou"
+- [x] Nada quebrado nem pela metade na branch; commit feito
+- [x] "Próxima ação" atualizada
+- [x] Nenhum dado real nem segredo nas anotações
