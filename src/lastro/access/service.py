@@ -880,3 +880,24 @@ async def member_names(
             continue
     names = await repository.find_member_names(db, firm, wanted)
     return {str(member_id): name for member_id, name in names.items()}
+
+
+async def months_with_link(
+    db: AsyncSession, firm_id: str, client_ids: Sequence[str], month: date
+) -> set[str]:
+    """Clients of the firm with at least one unrevoked link for `month` (ENV-06).
+
+    Malformed ids, or clients of another firm, are ignored. Nothing is written.
+    """
+    try:
+        firm = UUID(firm_id)
+    except TypeError, ValueError, AttributeError:
+        return set()
+    wanted = set()
+    for client_id in client_ids:
+        try:
+            wanted.add(UUID(client_id))
+        except TypeError, ValueError, AttributeError:
+            continue
+    found = await repository.find_clients_with_link(db, firm, wanted, month)
+    return {str(client_id) for client_id in found}

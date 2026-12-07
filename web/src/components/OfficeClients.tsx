@@ -6,6 +6,7 @@ import type { SessionIdentity } from "../api/session";
 import { copy } from "../copy";
 import { formatCnpj } from "../format/formatCnpj";
 import { personName } from "../format/personName";
+import { type MonthSituation, SituationColumn } from "../pages/accountant/SituationColumn";
 import { AssignDialog, type AssignTarget } from "./AssignDialog";
 import { EmptyState } from "./EmptyState";
 import { Icon } from "./Icon";
@@ -28,10 +29,20 @@ export interface OfficeClientsProps {
   loadFailed: boolean;
   identity: SessionIdentity | null | undefined;
   onReload: () => void;
+  situationHeader?: string;
+  situations?: ReadonlyMap<string, MonthSituation>;
 }
 
 /** The firm's clients on the manager's page, with registration and assignment. */
-export function OfficeClients({ apiClient, clients, loadFailed, identity, onReload }: OfficeClientsProps) {
+export function OfficeClients({
+  apiClient,
+  clients,
+  loadFailed,
+  identity,
+  onReload,
+  situationHeader,
+  situations,
+}: OfficeClientsProps) {
   const navigate = useNavigate();
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -112,6 +123,7 @@ export function OfficeClients({ apiClient, clients, loadFailed, identity, onRelo
                   <th scope="col">{copy.manager.columnClient}</th>
                   <th scope="col">{copy.manager.columnCnpj}</th>
                   <th scope="col">{copy.manager.columnResponsible}</th>
+                  {situationHeader && <th scope="col">{situationHeader}</th>}
                   {isManager && (
                     <th scope="col">
                       <span className="sr-only">{copy.manager.columnAction}</span>
@@ -145,6 +157,11 @@ export function OfficeClients({ apiClient, clients, loadFailed, identity, onRelo
                           </span>
                         )}
                       </td>
+                      {situationHeader && (
+                        <td className="cell-wrap" data-l={situationHeader}>
+                          <SituationColumn situation={situations?.get(client.id)} />
+                        </td>
+                      )}
                       {isManager && (
                         <td className="cell-action" data-l={copy.manager.columnAction}>
                           <button

@@ -106,5 +106,8 @@
   "editAccount": "Editar",
   "saveAccount": "Salvar conta",
   "accountAdded": "Conta adicionada.",
-  "accountSaved": "Conta salva."
+  "accountSaved": "Conta salva.",
+  "columnClient": "Cliente",
+  "columnSituation": "Situação de {period}",
+  "situationUnavailable": "—"
 }

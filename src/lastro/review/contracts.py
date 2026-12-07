@@ -97,6 +97,14 @@ class ReviewBoard:
     notices: tuple[str, ...]
 
 
+@dataclass(frozen=True, slots=True)
+class ReviewProgress:
+    """How many transactions of a client's month already have a review (ENV-06)."""
+
+    reviewed: int
+    total: int
+
+
 class ReviewRefusedError(Exception):
     """Nothing was written; ``message`` is safe to show to the accountant (422)."""
 

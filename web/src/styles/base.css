@@ -479,6 +479,7 @@ html[data-theme="dark"] .sun-core {
 }
 .state-chip::before {
   content: "";
+  flex: none;
   width: 8px;
   height: 8px;
   border-radius: 50%;
@@ -808,6 +809,24 @@ html[data-theme="dark"] .sun-core {
 }
 .state-chip[data-state="sem_convite"]::before {
   background: var(--ink2);
+}
+/* Carteira: situação do mês (ENV-06) */
+.state-chip[data-state="exportado"]::before,
+.state-chip[data-state="pronto_para_exportar"]::before {
+  background: var(--ok);
+}
+.state-chip[data-state="classificando"]::before {
+  background: var(--cl);
+}
+.state-chip[data-state="aguardando_extrato"]::before,
+.state-chip[data-state="sem_link"]::before {
+  background: var(--pe);
+}
+.state-chip[data-state="em_revisao"]::before {
+  background: var(--rv);
+}
+.state-chip[data-state="falhou"]::before {
+  background: var(--er);
 }
 .row-actions {
   display: flex;

@@ -49,3 +49,11 @@ não declarado conta como coberto; sem `DTSTART` nem `DTEND`, não há aviso. Os
 Limites da demo: um OFX por envio; PDF e vários arquivos ficam para depois (RF-ENV-02).
 Não há conferência de saldo (RF-AVI-01). FITID repetido não duplica a movimentação, mas
 linhas idênticas sem FITID ainda não geram aviso ao contador (RF-LEI-05). Ver `planos/ENV-01/plan.md` §5.
+
+## Período declarado no resumo (ENV-06)
+
+`UploadSummary` (`contracts.py`) expõe `start_date: date | None = None` e
+`end_date: date | None = None`, preenchidos por `list_uploads` a partir de `extrato.inicio` e
+`extrato.fim` (já gravados na recepção, sem migração nova — D-O). A rota de situação mensal
+(`api/situation_routes.py`) marca `coverage_partial = True` quando algum extrato do mês tem
+`start_date > dia 1` ou `end_date < último dia`.

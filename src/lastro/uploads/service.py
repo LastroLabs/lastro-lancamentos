@@ -296,6 +296,8 @@ async def list_uploads(
                 transaction_count=count,
                 classification=statement.classificacao,
                 ai_enabled=statement.ia_ligada,
+                start_date=statement.inicio,
+                end_date=statement.fim,
             )
         )
     return summaries

@@ -365,3 +365,12 @@ fica na memória de um processo (vários workers ou réplicas multiplicam o limi
 atrás de um proxy, todos chegam com o IP do proxy, então um atacante pausa todo mundo.
 `X-Forwarded-For` não é lido até a hospedagem ser decidida, porque o cliente pode forjá-lo. Contra
 um código de 256 bits o limite é defesa extra, não a principal.
+
+## Links ativos por competência (ENV-06)
+
+`months_with_link(db, firm_id, client_ids, month) -> set[str]` (`service.py`), com
+`find_clients_with_link` no `repository.py`, retorna em uma consulta os ids dos clientes de
+`firm_id` que têm ao menos um `link_cliente` não revogado (`revogado_em IS NULL`) para a
+competência `Period.mes == month`. Ids malformados ou de outro escritório são ignorados sem erro;
+nada é gravado nem confirmado (`commit`). Consumido por `api/situation_routes.py` para distinguir
+`aguardando_extrato` de `sem_link`.
