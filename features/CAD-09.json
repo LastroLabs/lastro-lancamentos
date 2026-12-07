@@ -12,7 +12,7 @@
   "prioridade": "should",
   "onda": 4,
   "essencial": false,
-  "estado": "in_progress",
+  "estado": "passing",
   "responsavel": "caio-nascime",
   "depende_de": [
     "NUC-06",
@@ -146,5 +146,60 @@
       "comando": "pytest tests/review/test_review_rule_notices.py::test_cad09_c10_aviso_conta_faltando -q"
     }
   ],
-  "evidencia": null
+  "evidencia": {
+    "verificado_em": "2026-12-07T04:50:25Z",
+    "commit": "a24eae1c4649",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/registry/test_registry_rule_routes.py::test_cad09_c1_ler -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/registry/test_registry_rule_routes.py::test_cad09_c2_gravar_regra -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/registry/test_registry_rule_routes.py::test_cad09_c3_gravar_socio -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/registry/test_registry_rule_routes.py::test_cad09_c4_so_analitica -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c5",
+        "comando": "pytest tests/registry/test_registry_rule_routes.py::test_cad09_c5_p_09 -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c6",
+        "comando": "pytest tests/web/test_web_rule_accounts.py::test_cad09_c6_tela -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c7",
+        "comando": "pytest tests/questions/test_questions_reapply.py::test_cad09_c7_reaplicar -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c8",
+        "comando": "pytest tests/questions/test_questions_reapply.py::test_cad09_c8_nao_sei_nao_reaplica -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c9",
+        "comando": "pytest tests/questions/test_questions_reapply.py::test_cad09_c9_revisada_fica_fora -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c10",
+        "comando": "pytest tests/review/test_review_rule_notices.py::test_cad09_c10_aviso_conta_faltando -q",
+        "resultado": "ok"
+      }
+    ]
+  }
 }
