@@ -1,6 +1,7 @@
 """Normalize transaction descriptions and recognize keyword rules."""
 
 import unicodedata
+from collections.abc import Sequence
 
 from lastro.registry.contracts import RuleKind
 
@@ -77,4 +78,62 @@ def match_rule_kind(description: str, amount_cents: int | None = None) -> RuleKi
         return RuleKind.INVESTMENT
     if words & _BANK_FEE_KEYWORDS:
         return RuleKind.BANK_FEE
+    return None
+
+
+# Own transfer by text (D-R, CLA-04 D4).
+_OWN_TRANSFER_PHRASE = "TRANSFERENCIA ENTRE CONTAS"
+
+
+def name_matches(name: str, description: str) -> bool:
+    """Whether a person's or company's name appears in the description (CLA-04, D3).
+
+    Both go through `normalize_pattern` (digits drop out). The name matches when its words
+    appear in sequence anywhere, or when the description ends with its first k complete words
+    (k >= 2), optionally followed by the beginning of the next word: the bank cut the name.
+    """
+    name_words = normalize_pattern(name).split()
+    words = normalize_pattern(description).split()
+    if not name_words or not words:
+        return False
+    size = len(name_words)
+    if any(words[start : start + size] == name_words for start in range(len(words) - size + 1)):
+        return True
+    for complete in range(2, size):
+        tail = words[len(words) - complete :]
+        if len(words) >= complete and tail == name_words[:complete]:
+            return True
+        cut = words[len(words) - complete - 1 :]
+        if (
+            len(words) > complete
+            and cut[:-1] == name_words[:complete]
+            and name_words[complete].startswith(cut[-1])
+        ):
+            return True
+    return False
+
+
+def is_partner_line(description: str, partners: Sequence[str]) -> bool:
+    """Whether the counterparty of a transfer is one of the partners (CLA-04, D3 and answer 2).
+
+    Only after a prefix of `TRANSFER_PREFIXES`: a name elsewhere (`PRO LABORE SOCIO …`) is not
+    the counterparty.
+    """
+    rest = _counterparty(normalize_pattern(description))
+    return bool(rest) and any(name_matches(partner, rest) for partner in partners)
+
+
+def is_own_transfer_line(description: str, client_name: str) -> bool:
+    """Whether the line moves money between the client's own accounts, by text (D-R, D4)."""
+    pattern = normalize_pattern(description)
+    if f" {_OWN_TRANSFER_PHRASE} " in f" {pattern} ":
+        return True
+    return bool(client_name) and name_matches(client_name, pattern)
+
+
+def _counterparty(pattern: str) -> str | None:
+    """What follows the first transfer prefix of a normalized pattern, or `None`."""
+    for prefix in TRANSFER_PREFIXES:
+        if pattern == prefix or pattern.startswith(f"{prefix} "):
+            return pattern[len(prefix) :].strip()
     return None
