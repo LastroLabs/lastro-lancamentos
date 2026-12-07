@@ -90,7 +90,7 @@ CORREÇÃO: o que fazer
 
 Só o bloco `if __name__ == "__main__"` chama `sys.exit`; `main()` devolve o código, o que permite testar (`tools/harness.py:12`, `:1575-1589`).
 
-## Demo (HAR-06, INT-01)
+## Demo (HAR-06, INT-01, HAR-07)
 
 Material para o time testar e para a banca ver. A lógica fica em `tools/demo.py` (só biblioteca
 padrão); o `tools/harness.py` só monta as dependências reais. Decisões em `planos/HAR-06/plan.md`.
@@ -127,6 +127,8 @@ Escopo `function` (cada teste ganha um banco). A semente grava numa transação 
 | `hx demo pdf` | Grava `fixtures/demo/EMP-1-01.pdf`, PDF sintético igual byte a byte, para mostrar a recusa ("Não reconhecemos este PDF...", NUC-05) |
 | `hx demo preview [--cliente EMP-1]` | Mostra as descrições do gabarito como a IA as recebe (roda `tools/demo.py previa` no container, com `anonymize` e o nível de `NAME_PROTECTION_LEVEL`) |
 | `hx demo score [--cliente EMP-1] [--competencia 10/2026]` | Lê o quadro da revisão (`GET /clients/{id}/review?period=`, REV-01) como o responsável e compara com o gabarito: "Regra a/b · Histórico a/b · IA a/b · Transitória sem chute a/b · Total a/b" |
+
+**Extensão HAR-07 ([issue de contrato #209](https://github.com/LastroLabs/lastro-lancamentos/issues/209)):** `hx demo setup` completa o EMP-1 com a conta Santander 033, contas das regras de receita e despesa, contas dos sócios, transitória, contas contábeis dos três bancos e histórico sintético de outubro. A segunda execução confere o cadastro completo antes de dizer que nada mudou. `hx demo pdf` também grava `fixtures/demo/EMP-1-11-inter.pdf`, `fixtures/demo/EMP-1-11-santander.pdf` e `fixtures/gabaritos/EMP-1-11.json`; o PDF de recusa anterior continua igual. Para novembro, `hx demo score --gabarito fixtures/gabaritos/EMP-1-11.json --competencia 11/2026` inclui **Parecidas** e **Cliente** no placar. O roteiro e o resultado medido ficam em `docs/demo/roteiro_final.md`.
 
 | Variável | Uso |
 |---|---|
