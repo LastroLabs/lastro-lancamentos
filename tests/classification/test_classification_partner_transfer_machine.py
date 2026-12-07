@@ -316,3 +316,47 @@ def test_cla04_c8_ordem(demo_world):
         (None, "nenhuma", "baixa"),
     ]
     assert fake.sent == [-9_000, -8_000]
+
+
+# ---------------------------------------------------------------------------
+# Second review (10/12): D8 and the limit of the truncation (D3)
+# ---------------------------------------------------------------------------
+
+
+def test_cla04_d8_maquininha_sem_conta_nao_vira_receita(demo_world):
+    # D8: a card machine credit without its account takes the same path with or without
+    # the rule `receita` (it mirrors D5).
+    entries = [("PIX RECEBIDO CIELO", 30_000)]
+    without_income, fake_without = _run(demo_world, entries)
+    with_income, fake_with = _run(
+        demo_world, entries, rules={RuleKind.INCOME: "3101"}, second=True
+    )
+    assert _key(with_income[0]) == _key(without_income[0])
+    assert with_income[0].missing_rule_kind is RuleKind.CARD_MACHINE
+    assert without_income[0].missing_rule_kind is RuleKind.CARD_MACHINE
+    assert fake_with.sent == fake_without.sent == [30_000]
+
+
+def test_cla04_d3_nome_de_duas_palavras_cortado_no_fim_nao_casa(demo_world):
+    # D3: the truncation needs k >= 2 complete words before the cut, so a two-word name only
+    # matches whole.
+    suggestions, fake = _run(
+        demo_world,
+        [("PIX RECEBIDO ANA TES", 10_000), ("PIX RECEBIDO ANA TESTE", 20_000)],
+        partners=["ANA TESTE"],
+        partner_accounts=PartnerAccounts("2301", "4104"),
+    )
+    assert _goes_on(suggestions[0], 10_000, fake)
+    assert _key(suggestions[1]) == ("2301", "regra", "alta")
+
+
+def test_cla04_d3_corte_com_uma_letra_da_palavra_seguinte_casa(demo_world):
+    # D3: the complete words may be followed by the beginning of the next one, even one letter.
+    suggestions, fake = _run(
+        demo_world,
+        [("PIX RECEBIDO SOCIO TESTE DA SILVA O", 10_000)],
+        partners=[PARTNER],
+        partner_accounts=PartnerAccounts("2301", "4104"),
+    )
+    assert _key(suggestions[0]) == ("2301", "regra", "alta")
+    assert fake.sent == []
