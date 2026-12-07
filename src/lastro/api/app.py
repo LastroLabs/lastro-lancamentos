@@ -97,7 +97,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         or not settings.trusted_link_proxies
         or any(network.prefixlen == 0 for network in settings.trusted_link_proxies)
     ):
-        raise ValueError("Hosted API requires a counter key and explicit trusted proxy networks")
+        raise ValueError(
+            "ERRO: a API hospedada não pode iniciar. "
+            "MOTIVO: falta a chave compartilhada, uma rede de proxy confiável, "
+            "ou foi configurada uma rede que aceita qualquer endereço. "
+            "CORREÇÃO: configure LASTRO_LINK_COUNTER_KEY e informe em "
+            "LASTRO_TRUSTED_LINK_PROXIES apenas as redes dos proxies autorizados."
+        )
     name_protection_level = load_name_protection_level()
     database = Database(settings.database_url)
     _mask_link_code_in_access_log()

@@ -189,7 +189,12 @@ class PostgresPublicLinkLimiter:
 
 def _counter_unavailable(error: BaseException) -> JSONResponse:
     logger.warning("public link counter is unavailable (%s)", type(error).__name__)
-    return problem(503, "Serviço indisponível", "Tente abrir o link de novo em alguns minutos.")
+    return problem(
+        503,
+        "Não foi possível abrir o link",
+        "A verificação das tentativas está temporariamente indisponível. "
+        "Tente abrir o link de novo em alguns minutos.",
+    )
 
 
 async def resolve_limited_link[Link](
