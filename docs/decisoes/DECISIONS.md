@@ -391,3 +391,27 @@ Como a F1 da onda anterior: as 20 fichas da onda 4 juntam partes que eram fichas
 ### Onda final · `SECURITY.md`
 
 A planilha exportada leva as descrições com nomes, CPF/CNPJ, agência e conta de contraparte (a confirmar com a contadora, 8ª pergunta).
+
+## 18. ADR de hospedagem da homologação sintética (#196) - 07/12/2026
+
+**Status.** Aprovado pela coordenação em 07/12/2026 para homologação sintética, conforme confirmação do responsável pela #196. O aceite inclui PostgreSQL 17.12 como exceção ao padrão oficial 18, contas pessoais provisórias no Supabase e na Fly.io, teto de R$ 0 e endereços dos provedores. A [prova técnica](hosting-proof.md) e o [comentário com as evidências](https://github.com/LastroLabs/lastro-lancamentos/issues/196#issuecomment-7483407138) registram os resultados.
+
+| Item | Decisão ou encaminhamento | Evidência ou pendência |
+|---|---|---|
+| Versão oficial e CI | PostgreSQL 18 é a versão oficial do projeto, do Compose e da CI. | No Docker, PostgreSQL 18.7 passou nos 916 testes no SHA `4dba7a6`. |
+| Banco de homologação | Supabase Free com PostgreSQL 17.12 em São Paulo (`sa-east-1`), como exceção para homologação sintética. | Instalação limpa e upgrade de `0009` até `0010`, TLS com `verify-full`, RLS e rollback passaram no projeto de prova. No Docker com 17.12, 914 testes passaram e dois falharam em asserções que exigem a versão 18. Uma delas interrompeu as checagens restantes de esquema da DB-01 nessa versão. |
+| Host da API | Fly.io em São Paulo (`gru`) para a homologação, condicionada ao teto. Conexão ao Supabase pelo Session Pooler. | A máquina de prova estabeleceu TLS 1.3 com certificado e hostname verificados. A #197 valida a conexão com os papéis autenticados do ambiente. |
+| SPA e domínio | Vercel como candidata para a SPA. Usar os endereços dos provedores na homologação, sem contratar domínio próprio nesta etapa. | A #199 define a topologia e valida sessão e upload por HTTPS. Domínio institucional para o piloto [definir]. |
+| Titularidade | As contas de teste do Supabase e da Fly.io são pessoais, sob titularidade e administração provisória do responsável pela #196. | Exceção aprovada para homologação sintética. Organização titular e acesso administrativo institucional antes do piloto [definir]. Titularidade da SPA [definir]. |
+| Orçamento | Teto de R$ 0 aprovado para a homologação. Qualquer contratação exige novo aceite. | A máquina de prova usou crédito inicial da Fly.io. A continuidade dentro do teto ainda precisa ser confirmada. |
+| Recorte | Homologação com dados exclusivamente sintéticos. A conferência de saldo pertence à VAL-01, conforme D-G e D-I. | Se houver necessidade de aplicar D7/D8 à homologação, registrar o aceite específico antes do uso. O piloto com dados reais depende dos controles e do aceite da #204. |
+
+A prova descartável usou papéis temporários sem login e rollback. A #197 cobre as
+credenciais separadas para migração, API e worker, a consulta autenticada e o
+isolamento entre carteiras. A implantação sintética segue #197 → #198 → #199. A
+preparação do piloto segue #200 → #201 → #202/#203 → #204, incluindo VAL-01.
+
+Referências de plano e região. [Supabase Free](https://supabase.com/pricing),
+[Fly.io Free](https://docs.fly.io/about/free-plan),
+[regiões Fly.io](https://docs.fly.io/reference/regions)
+e [Vercel Pro](https://vercel.com/docs/plans/pro-plan).
