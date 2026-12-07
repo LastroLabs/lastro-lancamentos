@@ -13,28 +13,30 @@ Como preencher (agente, ao encerrar a sessão):
 -->
 
 ## Objetivo
-(1 a 2 linhas: o comportamento que esta feature entrega)
+Maquininha na palavra-chave (só entrada), camadas de sócio (contraparte de transferência, nome truncado no fim), transferência própria por texto e regra por operação (receita, média), cada uma só com a conta configurada.
 
 ## Próxima ação
-(a primeira coisa a fazer ao retomar; de preferência um comando ou um arquivo)
+Aguardar o ok de camposs04 para o push e abrir o PR (revisores: caio-nascime pelo R16 e o integrador pelo pró-labore).
 
 ## Bloqueios e perguntas
-- (nenhum)
+- (nenhum). Pendência pós-entrega: maquininha sem conta vira pergunta (`questions/service.py:60-62`), dono caio-nascime.
 
 ## Feito
-- DD/MM · S1 ·
+- 07/12 · S1 · Plano aprovado; T1 a T7 feitas (commits b2298e7, 059dde8 testes, f45e055, 6634998, abec20e, 017ca2e).
 
 ## Rodei
-- DD/MM · S1 · `comando` → resultado resumido
+- 07/12 · S1 · `pytest tests/classification tests/review tests/api tests/questions -q` → 112 passed
+- 07/12 · S1 · `test_per01_c10` original (`PIX RECEBIDO OUTRA FONTE`) em cópia temporária fora do repositório → falha com `regra` em vez de `ia` (evidência do R16)
+- 07/12 · S1 · `hx check-clean` → OK (0 achados) · `hx verify` → OK (3 min 20 s) · `hx feature verify CLA-04` → OK
 
 ## Falhou
-- DD/MM · S1 · o que falhou e a causa, se souber
+- 07/12 · S1 · T1: dois `_run` no mesmo teste repetiam a competência; resolvido com mês e versão de plano distintos (antes do commit dos testes)
 
 ## Decisões
-- DD/MM · S1 · decisão e o porquê (se for D-xx, registre também em `docs/decisoes/DECISIONS.md`)
+- 07/12 · S1 · Respostas às perguntas 1 a 3 e D1–D7 confirmadas por camposs04 (ver `planos/CLA-04/plan.md` §5)
 
 ## Fim de sessão
-- [ ] `hx verify` verde, ou a falha está descrita em "Falhou"
-- [ ] Nada quebrado nem pela metade na branch; commit feito
-- [ ] "Próxima ação" atualizada
-- [ ] Nenhum dado real nem segredo nas anotações
+- [x] `hx verify` verde, ou a falha está descrita em "Falhou"
+- [x] Nada quebrado nem pela metade na branch; commit feito
+- [x] "Próxima ação" atualizada
+- [x] Nenhum dado real nem segredo nas anotações
