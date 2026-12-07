@@ -23,12 +23,19 @@ Aplicar `exp02_csv_dominio.diff` com os ajustes da avaliação: commit só de te
 
 ## Feito
 - 07/12 · S1 · ficha `features/EXP-02.json` e este progress criados à mão na branch (exceção E10); contexto `lastro_onda_final/docs/contexto/EXP-02.md` no lugar da versão de reserva.
+- 07/12 · S1 · Avaliação do pacote (fora do repo, `AVALIACAO_EXP02.md`): **APROVADO COM AJUSTES**, sem bloqueante. `apply --check` limpo sobre `f1f21fa`; nada mudou na `developer` nos caminhos da exportação.
+- 07/12 · S1 · Ajuste A1: `render_csv` com `quotechar=None`. Sem ele, uma descrição com aspas (`"`) levanta `csv.Error: need to escape` e a exportação responde 500. Teste de regressão `test_exp02_csv_aspas_na_descricao_nao_quebram` (fora dos critérios da ficha).
+- 07/12 · S1 · Ajuste A3: `tests/export/test_export_dominio_layout.py` importava `from tests.export.test_export_spreadsheet`; `tests/` não é pacote e a coleta falhava (`ModuleNotFoundError: No module named 'tests'`), inclusive no `hx feature verify`. Passou a `from test_export_spreadsheet import ...`, o padrão de `tests/access` (`from test_login import ...`).
+- 07/12 · S1 · Ajuste A2: `docs/modulos/export.md` atualizado para o CSV (antes dizia `.xlsx`, `PROVISORIO` e D23).
+- 07/12 · S1 · R16 (testes da EXP-01, dona `marrathomaz`, em `tests/export/test_export_spreadsheet.py`): auxiliares (`EXPECTED_COLUMNS`, `CSV_ENCODING`, `_load_rows`, `_money`, nome `.csv`); `test_exp01_c1_mes_pronto_gera_planilha` (sem título, 6 colunas, histórico vazio, maiúsculo, `44,17`); `test_exp01_c2_entrada_inverte` (lê o CSV); `test_exp01_c3_codigo_reduzido` (mantém `0000045`; o fallback para a classificação sai e vira o c3 da EXP-02); `test_exp01_c6_valor_sem_float` (`486,26` e duas casas no CSV); `test_exp01_c7_layout_fora_codigo` (troca de colunas no CSV); `test_exp01_c8_baixar` (`.csv` e `text/csv; charset=windows-1252`). c4, c5, c9, c10 e o da transitória não mudam.
 
 ## Rodei
+- 07/12 · S1 · `hx state` → EXP-02 in_progress caio-nascime should · `hx check-clean` → 0 achados · `pytest tests/harness -q` (contêiner) → 225 passed
 - 07/12 · S1 · `git apply --check exp02_csv_dominio.diff` sobre `origin/developer` (`f1f21fa`) → limpo
 
 ## Falhou
-- (nada até aqui)
+- 07/12 · S1 · Prova vermelha (worktree destacada no commit de testes, contêiner `dev`): `pytest tests/export -q` → 6 failed (os R16), 5 passed, 1 erro de coleta no arquivo novo (A3); depois do A3, `pytest tests/export/test_export_dominio_layout.py -q` → 4 failed (`KeyError: 'file_type'`, sem `spreadsheet.render`, prontidão `True`). Esperado: testes antes do código.
+- 07/12 · S1 · Teste das aspas contra o código original do diff (sem `quotechar=None`) → `_csv.Error: need to escape, but no escapechar set` (A1 confirmado no Python 3.14).
 
 ## Decisões
 - 07/12 · S1 · **Exceção E10** (autorizada por Caio em 07/12): ficha e progress criados à mão na própria branch, já `in_progress`, sem `hx feature start`, porque o `start` exige a ficha mergeada na `developer` e a entrega é hoje às 23h59. O `tools/harness.py` não muda; `passing` e `evidencia` só pelo `hx feature verify`. Vale só para a EXP-02 (registrada na §19 do `docs/decisoes/DECISIONS.md`).
