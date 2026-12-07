@@ -901,3 +901,25 @@ def test_exp01_c10_conta_banco(demo_world):
             item["bank_account_id"]: item["account_code"] for item in after.json()["bank_accounts"]
         }
         assert by_id[bank_id] == "1102"
+
+
+def test_exp01_transitoria_fora_do_plano_vira_falta_nao_erro(demo_world, synthetic_fixtures_dir):
+    """Edge of c4: a transitory account that is not analytic must answer 409, never 500."""
+    _prepare_ready_emp1(demo_world, synthetic_fixtures_dir)
+    with psycopg.connect(**demo_world.database.conninfo(SUPERUSER), autocommit=True) as conn:
+        updated = conn.execute(
+            "UPDATE cliente SET conta_transitoria_id = ("
+            "SELECT id FROM conta_contabil WHERE cliente_id = %s AND codigo = '41' "
+            "AND tipo = 'S' AND plano_id = cliente.plano_atual_id) WHERE id = %s",
+            (demo_world.client_id(CLIENT), demo_world.client_id(CLIENT)),
+        ).rowcount
+    assert updated == 1
+
+    with demo_world.client_as("contador_a", _app_at(demo_world)) as member:
+        readiness = member.get(_readiness_url(demo_world)).json()
+        assert readiness["ready"] is False
+        assert readiness["missing"] == ["Indique a conta transitória deste cliente."]
+        conflict = _assert_problem(
+            member.post(_exports_url(demo_world), json={"period": PERIOD}), 409
+        )
+        assert "Indique a conta transitória deste cliente." in conflict["detail"]
