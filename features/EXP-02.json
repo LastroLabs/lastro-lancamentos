@@ -1,0 +1,59 @@
+{
+  "id": "EXP-02",
+  "titulo": "Layout final do Domínio: CSV",
+  "modulo": "export",
+  "requisitos": [
+    "RF-EXP-01"
+  ],
+  "prioridade": "should",
+  "onda": 4,
+  "essencial": false,
+  "estado": "in_progress",
+  "responsavel": "caio-nascime",
+  "depende_de": [
+    "EXP-01"
+  ],
+  "bloqueada_por": null,
+  "tipo_verificacao": "comando",
+  "criterios": [
+    {
+      "id": "c1",
+      "descricao": "O arquivo gerado segue o leiaute 214 do Domínio confirmado pela contadora",
+      "exemplo": {
+        "entrada": "EMP-1-01 revisado (26 com conta, 4 pendentes), banco 1101, transitória 9999, layouts/dominio.yaml em CSV",
+        "saida": "lancamentos_2026-10.csv em cp1252, 30 linhas sem linha de título, 6 campos separados por ';' (data DD/MM/AAAA; débito e crédito pelo reduzido; valor com vírgula e sem milhar; histórico vazio; complemento em maiúsculo); tarifa de 01/10/2026 = 01/10/2026;<reduzido 4101>;<reduzido 1101>;44,17;;TARIFA PACOTE SERVICOS"
+      }
+    },
+    {
+      "id": "c2",
+      "descricao": "Maiúsculo, acentos e separador no CSV",
+      "exemplo": {
+        "entrada": "lançamento pendente de −R$ 1.234,56 com a descrição 'Pagamento à vista; ação' e uma quebra de linha",
+        "saida": "05/10/2026;0000045;0000012;1234,56;;PENDENTE - PAGAMENTO À VISTA  AÇÃO FINAL em cp1252; ';' e quebra de linha viram espaço"
+      }
+    },
+    {
+      "id": "c3",
+      "descricao": "Conta sem código reduzido bloqueia a exportação",
+      "exemplo": {
+        "entrada": "conta 4102 usada no mês sem código reduzido",
+        "saida": "prontidão não pronta com 'A conta 4102 não tem código reduzido. O Domínio importa só pelo reduzido.'; POST da exportação → 409"
+      }
+    }
+  ],
+  "verificacao": [
+    {
+      "criterio": "c1",
+      "comando": "pytest tests/export/test_export_dominio_layout.py::test_exp02_c1_arquivo_gerado_segue_layout_confirmado_pela -q"
+    },
+    {
+      "criterio": "c2",
+      "comando": "pytest tests/export/test_export_dominio_layout.py::test_exp02_c2_csv_maiusculo_acentos_e_separador -q"
+    },
+    {
+      "criterio": "c3",
+      "comando": "pytest tests/export/test_export_dominio_layout.py::test_exp02_c3_conta_sem_reduzido_bloqueia_exportacao -q"
+    }
+  ],
+  "evidencia": null
+}

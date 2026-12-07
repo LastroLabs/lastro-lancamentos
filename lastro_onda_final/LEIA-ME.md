@@ -5,7 +5,7 @@
 | `features/` (vazia) | As 20 fichas foram movidas para `features/` do repositório em 05/12 | Vão no PR das fichas |
 | `docs/contexto/` | Um contexto denso por ficha, o `README.md`, o plano v1.4 e `leitores_pdf.md` | Ficam aqui: o `/planejar` lê desta pasta nas fichas da onda 4. Vão no mesmo PR |
 | `docs/decisoes/` | O que colar em `DECISIONS.md`, nos requisitos, no `ARCHITECTURE.md` e no `SECURITY.md` | Antes do PR das fichas (D-U) |
-| `reserva/` | EXP-02 e IA-08 (ficha e contexto). O `EXP-02.md`, com as 15 perguntas, fica em `reserva/docs/contexto/` | Só num PR curto, se a contadora responder ou se sobrar tempo |
+| `reserva/` | IA-08 (ficha e contexto). A EXP-02 saiu da reserva: a contadora respondeu, e a ficha e o contexto (`docs/contexto/EXP-02.md`) entraram no PR da EXP-02 | Só num PR curto, se sobrar tempo |
 | `plano/` | O plano v1.4 completo | Referência |
 
 Fora desta pasta, ao lado dela (não vão para o repositório): `mensagem_contadora.md` (o que mandar à contadora) e `CORRECOES_V1_4.md` (o que mudou e o que falta decidir).
