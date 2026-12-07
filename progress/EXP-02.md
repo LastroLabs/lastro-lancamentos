@@ -16,7 +16,7 @@ Como preencher (agente, ao encerrar a sessão):
 Trocar o arquivo padrão da exportação para o CSV do leiaute 214 do Domínio (`;`, sem título, 6 colunas, conta pelo reduzido, histórico vazio, complemento em maiúsculo), sem migração e sem mudança de tela.
 
 ## Próxima ação
-Abrir a issue `contrato:` (v1 da #192) e avisar @RaissaOliveira19 e @marrathomaz; depois pedir nova revisão do PR #211. Depois do merge: mandar `teste_importacao_dominio.csv` (sintético) à contadora para confirmar E7 e E8.
+Acompanhar a issue de contrato #217 (v1 da #192; donos da WEB-08, ENV-06 e HAR-07 marcados) e pedir nova revisão do PR #211. Depois do merge: mandar `teste_importacao_dominio.csv` (sintético) à contadora para confirmar E7 e E8.
 
 ## Bloqueios e perguntas
 - Aval escrito de outra pessoa do time no PR #211 para a exceção E10 e para a ficha nova (c2 e c3), porque quem autorizou é o autor do PR.
@@ -31,6 +31,8 @@ Abrir a issue `contrato:` (v1 da #192) e avisar @RaissaOliveira19 e @marrathomaz
 - 07/12 · S1 · Ajuste A2: `docs/modulos/export.md` atualizado para o CSV (antes dizia `.xlsx`, `PROVISORIO` e D23).
 - 07/12 · S1 · R16 (testes da EXP-01, dona `marrathomaz`, em `tests/export/test_export_spreadsheet.py`): auxiliares (`EXPECTED_COLUMNS`, `CSV_ENCODING`, `_load_rows`, `_money`, nome `.csv`); `test_exp01_c1_mes_pronto_gera_planilha` (sem título, 6 colunas, histórico vazio, maiúsculo, `44,17`); `test_exp01_c2_entrada_inverte` (lê o CSV); `test_exp01_c3_codigo_reduzido` (mantém `0000045`; o fallback para a classificação sai e vira o c3 da EXP-02); `test_exp01_c6_valor_sem_float` (`486,26` e duas casas no CSV); `test_exp01_c7_layout_fora_codigo` (troca de colunas no CSV); `test_exp01_c8_baixar` (`.csv` e `text/csv; charset=windows-1252`). c4, c5, c9, c10 e o da transitória não mudam.
 - 07/12 · S2 · Revisão da Júlia no PR #211 (8/12, pedir ajustes), conferida ponto a ponto e coerente. Aplicado: mensagem da falta de reduzido com a correção ("Carregue de novo o plano de contas com o código reduzido dessa conta.", RF-AVI-02), na ficha (c3), no teste e no código; `check_readiness(..., *, layout_path=None)` com teste `test_exp02_prontidao_le_o_mesmo_layout_da_geracao`; `status: LEIAUTE_214_A_CONFIRMAR_NA_IMPORTACAO`; docstring do `spreadsheet.py`; `docs/modulos/export.md`; E6 e E10 da §19; exemplos c3, c6 e c8 de `features/EXP-01.json` (só texto); este fim de sessão marcado.
+
+- 07/12 · S2 · Issue `contrato:` #217 aberta (download `.csv`, `reduced_only`, falta nova na prontidão, `layout_path`) e ligada ao corpo do PR #211.
 
 ## Rodei
 - 07/12 · S1 · `hx state` → EXP-02 in_progress caio-nascime should · `hx check-clean` → 0 achados · `pytest tests/harness -q` (contêiner) → 225 passed
