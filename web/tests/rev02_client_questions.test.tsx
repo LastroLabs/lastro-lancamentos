@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, test } from "vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { createApiClient } from "../src/api/client";
 import { createAppRouter } from "../src/router";
 
@@ -104,7 +104,10 @@ function open(fetch: (request: Request) => Promise<Response>) {
   render(<RouterProvider router={router} />);
 }
 
-afterEach(cleanup);
+afterEach(() => {
+  vi.restoreAllMocks();
+  cleanup();
+});
 
 describe("c7 client sees grouped lines and five options", () => {
   test("c7 shows both credit lines, the debit and five choices per group", async () => {
@@ -143,11 +146,27 @@ describe("c9 classification finishes without reloading the page", () => {
   test("c9 polls after three seconds and shows the new question", async () => {
     let reads = 0;
     const api = fakeApi(() => Response.json(reads++ === 0 ? { status: "classificando", questions: [] } : questions));
+    // Fake clock: capture the timers the page schedules and fire the 3 s one by hand.
+    const scheduled: { delay?: number; callback: () => void }[] = [];
+    const realSetTimeout = globalThis.setTimeout;
+    vi.spyOn(globalThis, "setTimeout").mockImplementation(((
+      callback: () => void,
+      delay?: number,
+      ...args: unknown[]
+    ) => {
+      if (delay === 3000) {
+        scheduled.push({ delay, callback });
+        return 0 as unknown as ReturnType<typeof setTimeout>;
+      }
+      return realSetTimeout(callback, delay, ...args);
+    }) as typeof setTimeout);
     open(api.fetch);
     expect(await screen.findByText(/classifica/i)).toBeTruthy();
-    await new Promise((resolve) => setTimeout(resolve, 1000));
     expect(api.calls.filter((call) => call.path === `${BASE}/questions`)).toHaveLength(1);
-    await waitFor(() => expect(screen.getByText("R$ 1.500,00")).toBeTruthy(), { timeout: 5000 });
+    const poll = scheduled.find((item) => item.delay === 3000);
+    expect(poll).toBeTruthy();
+    await act(async () => poll?.callback());
+    await waitFor(() => expect(screen.getByText("R$ 1.500,00")).toBeTruthy());
     expect(api.calls.filter((call) => call.path === `${BASE}/questions`)).toHaveLength(2);
   });
 });
