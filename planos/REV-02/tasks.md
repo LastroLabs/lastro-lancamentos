@@ -11,4 +11,4 @@
 - [x] T9. Integrar `ClientQuestions` ao link público; grupos, opções, resposta, consulta durante classificação e estados de erro/vazio.
 - [x] T10. Mostrar resposta, selos e cancelamento no quadro do contador; recarregar após 204.
 - [x] T11. Atualizar `web/src/copy/`, documentação dos módulos e contrato; regerar OpenAPI e tipos da API.
-- [ ] T12. Rodar `hx verify`, `hx feature verify REV-02`, `hx check-clean`; atualizar progress, commitar e abrir PR com tabela critério → teste.
+- [x] T12. Rodar `hx verify`, `hx feature verify REV-02`, `hx check-clean`; atualizar progress, commitar e abrir PR com tabela critério → teste.

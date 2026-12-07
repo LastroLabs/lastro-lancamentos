@@ -16,7 +16,7 @@ Como preencher (agente, ao encerrar a sessão):
 Cliente responde às perguntas pelo link do mês; contador vê a resposta no quadro e pode cancelar perguntas abertas.
 
 ## Próxima ação
-Abrir o PR da REV-02 contra `developer` com a tabela de critérios e aguardar revisão.
+Acompanhar a revisão do [PR #194](https://github.com/LastroLabs/lastro-lancamentos/pull/194) contra `developer`.
 
 ## Bloqueios e perguntas
 - Nenhum bloqueio conhecido. PER-01 (#186) e WEB-06 (#184) foram integrados ao `developer`.
@@ -29,6 +29,7 @@ Abrir o PR da REV-02 contra `developer` com a tabela de critérios e aguardar re
 - 06/12 · S1 · Issue de contrato #188 aberta; quadro do contador e interface de perguntas implementados parcialmente. WEB-06 PR #184 integrado localmente.
 - 06/12 · S2 · Com autorização explícita do usuário, corrigi o relógio do teste c9 e a ordem de imports do teste de cancelamento. A prova original foi registrada no commit `d056580`; as correções estão nos commits `f489258` e `a7aa5aa`.
 - 06/12 · S2 · Implementei o cancelamento atômico de perguntas e as telas do cliente e contador; atualizei cópia, contratos, OpenAPI e documentação. Integrei a PER-01 corrigida e o `developer` com WEB-06, CLA-03 e WEB-08.
+- 06/12 · S3 · PR #194 aberto com tabela critério → teste, evidências e a limitação da verificação local de nomes.
 
 ## Rodei
 - 06/12 · S1 · `gh pr view 184` e `gh issue view 183` → WEB-06 altera a página pública; issue #183 cobre contratos da PER-01, não os novos campos da revisão.
