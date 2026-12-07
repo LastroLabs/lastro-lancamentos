@@ -1,6 +1,6 @@
 # LEI-03 · Ler o PDF do Santander (Extrato Consolidado Inteligente PJ)
 
-- Responsável: RaissaOliveira19 · Branch: `feat/LEI-03-ler-o-pdf-do-santander-extrato-consolida` · Início: 07/12/2026
+- Responsável: RaissaOliveira19 · Branch: `feat/LEI-03-ler-o-pdf-do-santander-extrato-consolida` · Início: 06/12/2026
 - Ficha: `features/LEI-03.json` (estado e critérios ficam lá; não repita aqui)
 
 <!--
@@ -13,25 +13,26 @@ Como preencher (agente, ao encerrar a sessão):
 -->
 
 ## Objetivo
-(1 a 2 linhas: o comportamento que esta feature entrega)
+Ler o extrato digital mensal Santander PJ pelo `read_statement`, conferindo movimentações e saldos antes de aceitar o PDF.
 
 ## Próxima ação
-(a primeira coisa a fazer ao retomar; de preferência um comando ou um arquivo)
+Após aprovação humana de `planos/LEI-03/plan.md` e `tasks.md`, escrever os testes c1–c8 em `tests/parsing/test_parsing_santander_pdf.py` antes do código do leitor.
 
 ## Bloqueios e perguntas
-- (nenhum)
+- O `AGENTS.md` exige aprovação humana do plano antes de escrever os testes. O modelo será provado com PDF sintético; validação manual com arquivo real, se disponível e autorizada, permanece fora do Git e dos prompts.
 
 ## Feito
-- DD/MM · S1 ·
+- 06/12 · S1 · `hx feature start LEI-03` atualizou a ficha e criou progress. Criei a branch e o worktree próprios a partir de `origin/developer` e os vinculei a este chat.
+- 06/12 · S1 · Plano e tarefas preparados para os oito critérios, com leitura restrita ao modelo PJ e dados de teste sintéticos. Nenhum teste novo ou código de produção escrito.
 
 ## Rodei
-- DD/MM · S1 · `comando` → resultado resumido
+- 06/12 · S1 · `docker compose run --rm dev pytest tests/parsing -q --tb=short` → 23 passaram, 2 avisos de depreciação.
 
 ## Falhou
-- DD/MM · S1 · o que falhou e a causa, se souber
+- 06/12 · S1 · `hx feature start` não criou a branch porque o prompt interativo ficou na resposta padrão `não`; criei a branch sugerida manualmente e commitei ficha e progress.
 
 ## Decisões
-- DD/MM · S1 · decisão e o porquê (se for D-xx, registre também em `docs/decisoes/DECISIONS.md`)
+- 06/12 · S1 · Reutilizar `pdfplumber`, `ParsedStatement` e o gerador de PDF sintético existentes; não acrescentar biblioteca nem mudar contrato. A seção de conta corrente termina no `SALDO EM` final, e as tabelas posteriores não entram nas movimentações.
 
 ## Fim de sessão
 - [ ] `hx verify` verde, ou a falha está descrita em "Falhou"
