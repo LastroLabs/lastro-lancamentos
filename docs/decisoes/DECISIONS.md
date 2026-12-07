@@ -174,7 +174,7 @@ Decididas por camposs04 (responsável da ACE-05 e líder) em 01/12/2026, em resp
 | ACE-05/Q2 | **A validade do link vem da variável de ambiente `LASTRO_LINK_DIAS`**, lida em `core/config.py`, com padrão 7 (D-06) e inteiro ≥ 1, no mesmo molde de `LASTRO_CONVITE_HORAS`. Valor inválido impede a API de subir. Documentada no `.env.example`. Critério c2 da ACE-05. |
 | ACE-05/R1 | **Abrir o link exige cliente ativo e responsável ativo.** A abertura recusa, com o mesmo `InvalidClientLinkError` e o mesmo corpo do link inválido (c3), quando o cliente está com `cliente.ativo = false`, não tem atribuição aberta ou tem como responsável um membro com `membro.ativo = false` ou `usuario.ativo = false` (como no login). Lê `cliente.ativo` por `registry.service.client_name` (devolve `None` nesses casos) e o responsável por `access.repository.has_active_responsible`. Critério c10 (plano D10 e pergunta 7). |
 | ACE-05/R2 | **O código do link não vai para o log de acesso.** Um `logging.Filter` no logger `uvicorn.access`, instalado uma vez por `create_app`, troca o segmento depois de `/api/v1/publico/` por `***`; o resto do caminho e a query ficam. Proxy reverso tem o próprio log, fora do alcance (hospedagem `[definir]`). Critério c9 (plano D8). |
-| ACE-05/R3 | **Limite de tentativas na rota pública:** 20 recusas de link (`LASTRO_LINK_TENTATIVAS`, inteiro ≥ 1) por janela fixa de 15 minutos, por IP (`request.client.host`), contada em memória. No limite, 429 RFC 9457 com título "Muitas tentativas" e detalhe "Acesso pausado por 15 minutos depois de muitas tentativas. Espere e tente de novo, ou peça um novo link ao seu contador.", cabeçalho `Retry-After`, sem consultar o banco. Abertura válida não conta. Limitações aceitas: vale só dentro de um processo; atrás de proxy, todos dividem o IP do proxy; `X-Forwarded-For` não é lido até a hospedagem ser decidida. Memória: varredura no máximo 1x por minuto e teto de 10.000 IPs; cheio, recusas de um IP novo não são contadas até uma varredura abrir espaço, e o IP já guardado mantém a contagem (plano D12, confirmada por camposs04 em 02/12/2026). Critério c11 (plano D11). |
+| ACE-05/R3 | **Limite nas rotas do link público.** O padrão de 20 recusas por IP em janela fixa de 15 minutos desde a primeira recusa é configurável por `LASTRO_LINK_TENTATIVAS`. O bloqueio responde 429 RFC 9457 com `Retry-After` antes de consultar o link, e o acesso válido não soma recusa. No ambiente local, a contagem continua em memória por processo com a varredura e o teto da ACE-05/D12. Na homologação da #198, o PostgreSQL compartilha a contagem entre réplicas e guarda apenas uma chave HMAC derivada do IP. O serviço retorna 503 se a contagem estiver indisponível. O `Fly-Client-IP` só é aceito de pares explicitamente autorizados após validação do ingresso, sem confiar em `X-Forwarded-For`. [Publicação e evidências](hosting-api-runbook.md). |
 | ACE-05/R4 | **Testes dos riscos na ficha.** c9, c10 e c11 entram em `criterios` e `verificacao` da ACE-05 pelo [PR #101](https://github.com/LastroLabs/lastro-lancamentos/pull/101), contra a `developer`. Mudar só `verificacao` quebraria a validação das fichas (cada verificação precisa de um critério existente) e, com ela, o `hx` e a CI de todos. O custo do c1 (1000 gerações) fica como está e é medido no `progress` (plano D9). Pergunta 8. |
 | ACE-05/R5 | **A competência do link não tem faixa de datas, de propósito, por enquanto.** Gerar o link aceita qualquer `MM/AAAA` com mês de 01 a 12 e ano de 0001 a 9999; nenhum RF nem a D-06 definem uma faixa. O formato inválido continua 422 "Informe a competência no formato MM/AAAA.". Não acrescentar faixa sem a resposta da ACE-05/Q3: só até o mês corrente quebraria o c8, que gera o link de `11/2026` com o relógio em 01/10/2026. Decidido por camposs04 em 02/12/2026, na revisão do PR #104 (comentário 2). |
 
@@ -391,3 +391,29 @@ Como a F1 da onda anterior: as 20 fichas da onda 4 juntam partes que eram fichas
 ### Onda final · `SECURITY.md`
 
 A planilha exportada leva as descrições com nomes, CPF/CNPJ, agência e conta de contraparte (a confirmar com a contadora, 8ª pergunta).
+
+## 18. ADR de hospedagem da homologação sintética (#196) - 07/12/2026
+
+**Status.** Aprovado pela coordenação em 07/12/2026 para homologação sintética, conforme confirmação do responsável pela #196. O aceite inclui PostgreSQL 17.12 como exceção ao padrão oficial 18, contas pessoais provisórias no Supabase e na Fly.io, teto de R$ 0 e endereços dos provedores. A [prova técnica](hosting-proof.md) e o [comentário com as evidências](https://github.com/LastroLabs/lastro-lancamentos/issues/196#issuecomment-7483407138) registram os resultados.
+
+| Item | Decisão ou encaminhamento | Evidência ou pendência |
+|---|---|---|
+| Versão oficial e CI | PostgreSQL 18 é a versão oficial do projeto, do Compose e da CI. | No Docker, PostgreSQL 18.7 passou nos 916 testes no SHA `4dba7a6`. |
+| Banco de homologação | Supabase Free com PostgreSQL 17.12 em São Paulo (`sa-east-1`), como exceção para homologação sintética. | Instalação limpa e upgrade de `0009` até `0010`, TLS com `verify-full`, RLS e rollback passaram no projeto de prova. No Docker com 17.12, 914 testes passaram e dois falharam em asserções que exigem a versão 18. Uma delas interrompeu as checagens restantes de esquema da DB-01 nessa versão. |
+| Host da API | Fly.io em São Paulo (`gru`) para a homologação, condicionada ao teto. Conexão ao Supabase pelo Session Pooler. | A máquina de prova estabeleceu TLS 1.3 com certificado e hostname verificados. A #197 valida a conexão com os papéis autenticados do ambiente. |
+| SPA e domínio | Vercel como candidata para a SPA. Usar os endereços dos provedores na homologação, sem contratar domínio próprio nesta etapa. | A #199 define a topologia e valida sessão e upload por HTTPS. Domínio institucional para o piloto [definir]. |
+| Titularidade | As contas de teste do Supabase e da Fly.io são pessoais, sob titularidade e administração provisória do responsável pela #196. | Exceção aprovada para homologação sintética. Organização titular e acesso administrativo institucional antes do piloto [definir]. Titularidade da SPA [definir]. |
+| Orçamento | Teto de R$ 0 aprovado para a homologação. Qualquer contratação exige novo aceite. | A máquina de prova usou crédito inicial da Fly.io. A continuidade dentro do teto ainda precisa ser confirmada. |
+| Recorte | Homologação com dados exclusivamente sintéticos. A conferência de saldo pertence à VAL-01, conforme D-G e D-I. | Se houver necessidade de aplicar D7/D8 à homologação, registrar o aceite específico antes do uso. O piloto com dados reais depende dos controles e do aceite da #204. |
+
+A prova descartável usou papéis temporários sem login e rollback. A #197 cobre as
+credenciais separadas para migração, API e worker, a consulta autenticada e o
+isolamento entre carteiras. Na #197, a Data API do Supabase deve ficar desativada na homologação sintética. O backend usa conexão PostgreSQL de servidor, com credenciais separadas para migração, API e worker. Os papéis da Data API ficam sem privilégios sobre os objetos do Lastro abrangidos pelo bootstrap. O [procedimento da #197](hosting-postgres-runbook.md) descreve as conferências no painel e no banco.
+
+A implantação sintética segue #197 → #198 → #199. A
+preparação do piloto segue #200 → #201 → #202/#203 → #204, incluindo VAL-01.
+
+Referências de plano e região. [Supabase Free](https://supabase.com/pricing),
+[Fly.io Free](https://docs.fly.io/about/free-plan),
+[regiões Fly.io](https://docs.fly.io/reference/regions)
+e [Vercel Pro](https://vercel.com/docs/plans/pro-plan).

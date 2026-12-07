@@ -2935,7 +2935,7 @@
     },
     "/api/v1/clients/{client_id}/bank-accounts/{account_id}/ledger-account": {
       "put": {
-        "description": "Reserve bank ledger-account selection for EXP-01.",
+        "description": "Set the analytic ledger account of one bank account (EXP-01, c10).",
         "operationId": "put_bank_ledger_account_api_v1_clients__client_id__bank_accounts__account_id__ledger_account_put",
         "parameters": [
           {
@@ -2978,17 +2978,7 @@
             },
             "description": "Successful Response"
           },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          },
-          "501": {
+          "401": {
             "content": {
               "application/json": {
                 "schema": {
@@ -2996,7 +2986,37 @@
                 }
               }
             },
-            "description": "Not Implemented"
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
           }
         },
         "summary": "Put Bank Ledger Account"
@@ -3226,7 +3246,7 @@
     },
     "/api/v1/clients/{client_id}/exports": {
       "get": {
-        "description": "Reserve export history for EXP-01.",
+        "description": "List previously generated exports of the client's month (EXP-01).",
         "operationId": "list_exports_api_v1_clients__client_id__exports_get",
         "parameters": [
           {
@@ -3241,10 +3261,17 @@
           {
             "in": "query",
             "name": "period",
-            "required": true,
+            "required": false,
             "schema": {
-              "title": "Period",
-              "type": "string"
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Period"
             }
           }
         ],
@@ -3263,17 +3290,7 @@
             },
             "description": "Successful Response"
           },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          },
-          "501": {
+          "401": {
             "content": {
               "application/json": {
                 "schema": {
@@ -3281,13 +3298,43 @@
                 }
               }
             },
-            "description": "Not Implemented"
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
           }
         },
         "summary": "List Exports"
       },
       "post": {
-        "description": "Reserve export generation for EXP-01.",
+        "description": "Generate and persist the immutable Domínio spreadsheet for the month (EXP-01).",
         "operationId": "create_export_api_v1_clients__client_id__exports_post",
         "parameters": [
           {
@@ -3321,17 +3368,7 @@
             },
             "description": "Successful Response"
           },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          },
-          "501": {
+          "401": {
             "content": {
               "application/json": {
                 "schema": {
@@ -3339,7 +3376,47 @@
                 }
               }
             },
-            "description": "Not Implemented"
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
           }
         },
         "summary": "Create Export"
@@ -3347,7 +3424,7 @@
     },
     "/api/v1/clients/{client_id}/exports/readiness": {
       "get": {
-        "description": "Reserve the readiness check for EXP-01.",
+        "description": "Check whether the month is ready to export and list bank ledger accounts (EXP-01).",
         "operationId": "get_export_readiness_api_v1_clients__client_id__exports_readiness_get",
         "parameters": [
           {
@@ -3362,10 +3439,17 @@
           {
             "in": "query",
             "name": "period",
-            "required": true,
+            "required": false,
             "schema": {
-              "title": "Period",
-              "type": "string"
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Period"
             }
           }
         ],
@@ -3380,17 +3464,7 @@
             },
             "description": "Successful Response"
           },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          },
-          "501": {
+          "401": {
             "content": {
               "application/json": {
                 "schema": {
@@ -3398,7 +3472,37 @@
                 }
               }
             },
-            "description": "Not Implemented"
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
           }
         },
         "summary": "Get Export Readiness"
@@ -3406,7 +3510,7 @@
     },
     "/api/v1/clients/{client_id}/exports/{export_id}/file": {
       "get": {
-        "description": "Reserve the immutable export download for EXP-01.",
+        "description": "Download the immutable exported spreadsheet through the API (EXP-01, I-8, I-10).",
         "operationId": "download_export_api_v1_clients__client_id__exports__export_id__file_get",
         "parameters": [
           {
@@ -3431,7 +3535,7 @@
         "responses": {
           "200": {
             "content": {
-              "application/octet-stream": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
                 "schema": {
                   "format": "binary",
                   "type": "string"
@@ -3439,6 +3543,36 @@
               }
             },
             "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
           },
           "422": {
             "content": {
@@ -3449,16 +3583,6 @@
               }
             },
             "description": "Validation Error"
-          },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Not Implemented"
           }
         },
         "summary": "Download Export"
@@ -4812,7 +4936,7 @@
     },
     "/api/v1/publico/{code}": {
       "get": {
-        "description": "Open a client link without a session: only its client and period (ACE-05, c2, c3,\nc7, c8). Query string and body are ignored.\n\nAn IP with too many refused links is paused with 429 before the database is read (c11);\na valid link never counts as a refusal.",
+        "description": "Open a client link without a session: only its client and period (ACE-05, c2, c3,\nc7, c8). Query string and body are ignored.\n\nAn IP with too many refused links is paused with 429 before the link lookup (c11);\na valid link never counts as a refusal.",
         "operationId": "open_client_link_api_v1_publico__code__get",
         "parameters": [
           {
@@ -4865,6 +4989,16 @@
               }
             },
             "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         },
         "summary": "Open Client Link"
@@ -4928,6 +5062,16 @@
               }
             },
             "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         },
         "summary": "List Bank Accounts"
@@ -4988,6 +5132,16 @@
               }
             },
             "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         },
         "summary": "List Questions"
@@ -5094,6 +5248,16 @@
               }
             },
             "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         },
         "summary": "Answer Question"
@@ -5197,6 +5361,16 @@
               }
             },
             "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         },
         "summary": "Receive Statement"

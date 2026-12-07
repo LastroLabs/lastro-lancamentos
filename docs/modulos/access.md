@@ -353,15 +353,6 @@ inexistente, quando o cliente está desativado (`registry.client_name` devolve `
 há atribuição aberta ou quando o responsável está com `membro.ativo` ou `usuario.ativo` falso
 (`access.repository.has_active_responsible`).
 
-**Limite de tentativas (D11, c11):** `api/public_limit.py` conta, por IP, só as recusas do link, em
-janela fixa de 15 minutos contada da primeira recusa. O limite é `LASTRO_LINK_TENTATIVAS` (padrão
-20, inteiro ≥ 1; valor inválido impede a API de subir). No limite, a rota responde 429 "Muitas
-tentativas" com `Retry-After`, sem consultar o banco, mesmo para um código válido. Abrir um link
-válido não conta. Passada a janela, volta ao normal; a entrada é apagada na próxima varredura, que
-roda no máximo uma vez por minuto (D12). Guarda no máximo 10.000 IPs (`MAX_TRACKED_IPS`): cheio, um
-IP novo não é contado até uma varredura abrir espaço, e o IP já guardado mantém a contagem, então
-um IP pausado nunca é liberado antes da hora (D12). **Limitações:** o contador
-fica na memória de um processo (vários workers ou réplicas multiplicam o limite; reiniciar zera) e,
-atrás de um proxy, todos chegam com o IP do proxy, então um atacante pausa todo mundo.
-`X-Forwarded-For` não é lido até a hospedagem ser decidida, porque o cliente pode forjá-lo. Contra
-um código de 256 bits o limite é defesa extra, não a principal.
+**Limite de tentativas (D11, c11):** `api/public_limit.py` conta apenas recusas de link por IP em uma janela de 15 minutos desde a primeira recusa. O padrão é 20 (`LASTRO_LINK_TENTATIVAS`). No limite, a API retorna 429 com `Retry-After` antes da consulta ao link. Na execução local, a contagem fica em memória por processo, com varredura no máximo uma vez por minuto e teto de 10.000 IPs (D12). Quando o contador local está cheio, IPs novos passam a ser contados após a próxima varredura que liberar espaço.
+
+Na homologação da #198, a contagem fica no PostgreSQL e é compartilhada pelas instâncias. As recusas são registradas em transação independente da consulta ao link. A API mantém a chave HMAC do endereço até a limpeza da janela vencida. Se o contador ficar indisponível, as rotas públicas dependentes respondem 503. A API só usa `Fly-Client-IP` encaminhado por pares explicitamente autorizados e usa o endereço da conexão nos demais casos. Veja o [procedimento de publicação](../decisoes/hosting-api-runbook.md).

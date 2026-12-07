@@ -1,18 +1,17 @@
 """Alembic environment (plan NUC-01, T5): async, connects as the owner role.
 
-The URL comes only from MIGRATIONS_DATABASE_URL, read by `lastro.core.config`; it is never
-written to alembic.ini nor to the Alembic config object, so it does not reach the logs.
+Only the migration URL is needed in this process. It is never written to alembic.ini or
+to the Alembic config object.
 """
 
 import asyncio
+import os
 from logging.config import fileConfig
 
 from alembic import context
 from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
-
-from lastro.core.config import get_settings
 
 config = context.config
 
@@ -24,7 +23,7 @@ target_metadata = None
 
 
 def _migrations_url() -> str:
-    url = get_settings().migrations_database_url
+    url = os.environ.get("MIGRATIONS_DATABASE_URL")
     if not url:
         raise RuntimeError(
             "MIGRATIONS_DATABASE_URL is not set: migrations run as the owner role (plan D7)."

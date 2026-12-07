@@ -22,7 +22,7 @@ from lastro.questions.contracts import (
 from lastro.review.service import reviewed_transaction_ids
 
 router = APIRouter()
-PUBLIC_ERRORS = {404: {"model": Problem}, 429: {"model": Problem}}
+PUBLIC_ERRORS = {404: {"model": Problem}, 429: {"model": Problem}, 503: {"model": Problem}}
 ANSWER_ERRORS = {**PUBLIC_ERRORS, 409: {"model": Problem}, 422: {"model": Problem}}
 
 # Plan PER-01, question 1: what happened and what to do (RF-AVI-02).

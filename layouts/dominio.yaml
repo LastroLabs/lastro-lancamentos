@@ -1,0 +1,30 @@
+# Layout provisório da planilha de lançamentos do Domínio (D-05, I-11).
+# Referência inicial: Central de Atendimento Domínio, código 4707; a contadora confirma na EXP-02.
+status: PROVISORIO
+format: planilha_dominio
+sheet_name: Lancamentos
+account_code_rule: reduced_or_classification
+pending_prefix: "PENDENTE - "
+
+columns:
+  - header: "Data"
+    field: date
+    date_format: "%d/%m/%Y"
+  - header: "Cód. Conta Débito"
+    field: debit_account
+    number_format: "@"
+  - header: "Cód. Conta Crédito"
+    field: credit_account
+    number_format: "@"
+  - header: "Valor"
+    field: amount
+    number_format: "0.00"
+  - header: "Cód. Histórico"
+    field: history_code
+    default: ""
+  - header: "Complemento Histórico"
+    field: history_complement
+    max_length: 200
+  - header: "Inicia Lote"
+    field: batch_start
+    default: 1

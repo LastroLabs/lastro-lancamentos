@@ -716,3 +716,31 @@ async def set_client_inactive(db: AsyncSession, firm_id: UUID, client_id: UUID) 
         .where(Client.escritorio_id == firm_id, Client.id == client_id)
         .values(ativo=False)
     )
+
+
+async def list_current_bank_account_ledger_codes(
+    db: AsyncSession, firm_id: UUID, client_id: UUID
+) -> dict[UUID, str]:
+    """Read `{bank_account_id: classification}` for links to analytic accounts of the current chart."""
+    rows = await db.execute(
+        select(BankAccount.id, LedgerAccount.codigo)
+        .join(
+            Client,
+            (Client.escritorio_id == BankAccount.escritorio_id)
+            & (Client.id == BankAccount.cliente_id),
+        )
+        .join(
+            LedgerAccount,
+            (LedgerAccount.escritorio_id == BankAccount.escritorio_id)
+            & (LedgerAccount.cliente_id == BankAccount.cliente_id)
+            & (LedgerAccount.plano_id == Client.plano_atual_id)
+            & (LedgerAccount.id == BankAccount.conta_contabil_id)
+            & (LedgerAccount.tipo == "A"),
+        )
+        .where(
+            BankAccount.escritorio_id == firm_id,
+            BankAccount.cliente_id == client_id,
+            BankAccount.conta_contabil_id.is_not(None),
+        )
+    )
+    return {bank_account_id: code for bank_account_id, code in rows}
