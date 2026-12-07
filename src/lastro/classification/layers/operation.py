@@ -3,7 +3,8 @@
 A credit received by Pix or TED from an unknown counterparty gets the account of the rule
 `receita` (CLA-04, D5). It runs after the history and the similar layers. A partner's money
 or an own transfer never becomes income, even when its own layer had no account to use
-(RF-CLA-02c, RF-CLA-02b): the same recognizers of `rules` skip those lines.
+(RF-CLA-02c, RF-CLA-02b): the same recognizers of `rules` skip those lines. A card machine
+credit marked without its account is skipped too (D8).
 """
 
 from collections.abc import Sequence
@@ -30,6 +31,8 @@ async def suggest(
     resolved: dict[int, Suggestion] = {}
     for line in pending:
         if line.amount_cents <= 0 or not _is_received(line.description):
+            continue
+        if line.missing_rule_kind is RuleKind.CARD_MACHINE:
             continue
         if is_partner_line(line.description, context.partners) or is_own_transfer_line(
             line.description, context.client_name
