@@ -1,6 +1,6 @@
 # #197 — PostgreSQL e migrações da homologação
 
-**Status:** aprovado por Guilherme em 07/12/2026. **Base conferida após o pull:** `origin/developer` em `f1f21fa`. **Branch:** `feat/197-postgres-homologacao`.
+**Status:** aceite do responsável registrado em 07/12/2026. A aprovação independente anterior aos testes segue pendente de confirmação. **Base conferida após o pull:** `origin/developer` em `f1f21fa`. **Branch:** `feat/197-postgres-homologacao`.
 
 ## Contexto
 
@@ -23,4 +23,6 @@ A coordenação aprovou PostgreSQL 17.12 no Supabase Free em São Paulo (`sa-eas
 | RLS entre escritórios | Com o login de runtime, acessar o próprio escritório, negar leitura e escrita cruzadas e verificar que uma transação sem escritório não herda o anterior. Reusar a mesma conexão física após commit e rollback e alternar os dois escritórios. |
 | Autorização por carteira | Dois escritórios com dados sintéticos e duas carteiras distintas, incluindo dois contadores no mesmo escritório para provar a autorização por carteira. Pela API, verificar acesso ao cliente atribuído, recusa ao cliente de outro contador e recusa ao de outro escritório, com os status previstos no contrato existente. |
 
-**Aprovação.** Data API desativada na homologação e login inicial do worker sem acesso às tabelas e funções de negócio.
+## Aprovação
+
+O plano registra o aceite do responsável em 07/12/2026 para manter a Data API desativada na homologação e o login inicial do worker sem acesso às tabelas e funções de negócio. A revisão do [PR #210](https://github.com/LastroLabs/lastro-lancamentos/pull/210#issuecomment-7487923063) recomenda o aceite com 10/12. A confirmação de aprovação independente antes dos testes e da implementação ainda precisa ser registrada.

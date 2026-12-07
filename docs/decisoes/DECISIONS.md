@@ -408,7 +408,9 @@ A planilha exportada leva as descrições com nomes, CPF/CNPJ, agência e conta 
 
 A prova descartável usou papéis temporários sem login e rollback. A #197 cobre as
 credenciais separadas para migração, API e worker, a consulta autenticada e o
-isolamento entre carteiras. A implantação sintética segue #197 → #198 → #199. A
+isolamento entre carteiras. Na #197, a Data API do Supabase deve ficar desativada na homologação sintética. O backend usa conexão PostgreSQL de servidor, com credenciais separadas para migração, API e worker. Os papéis da Data API ficam sem privilégios sobre os objetos do Lastro abrangidos pelo bootstrap. O [procedimento da #197](hosting-postgres-runbook.md) descreve as conferências no painel e no banco.
+
+A implantação sintética segue #197 → #198 → #199. A
 preparação do piloto segue #200 → #201 → #202/#203 → #204, incluindo VAL-01.
 
 Referências de plano e região. [Supabase Free](https://supabase.com/pricing),
