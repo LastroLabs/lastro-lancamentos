@@ -8,7 +8,7 @@
   "prioridade": "should",
   "onda": 4,
   "essencial": false,
-  "estado": "in_progress",
+  "estado": "passing",
   "responsavel": "caio-nascime",
   "depende_de": [
     "EXP-01"
@@ -55,5 +55,25 @@
       "comando": "pytest tests/export/test_export_dominio_layout.py::test_exp02_c3_conta_sem_reduzido_bloqueia_exportacao -q"
     }
   ],
-  "evidencia": null
+  "evidencia": {
+    "verificado_em": "2026-12-07T16:44:28Z",
+    "commit": "d493069d3e47",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/export/test_export_dominio_layout.py::test_exp02_c1_arquivo_gerado_segue_layout_confirmado_pela -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/export/test_export_dominio_layout.py::test_exp02_c2_csv_maiusculo_acentos_e_separador -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/export/test_export_dominio_layout.py::test_exp02_c3_conta_sem_reduzido_bloqueia_exportacao -q",
+        "resultado": "ok"
+      }
+    ]
+  }
 }

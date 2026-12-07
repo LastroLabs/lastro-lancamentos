@@ -16,7 +16,7 @@ Como preencher (agente, ao encerrar a sessão):
 Trocar o arquivo padrão da exportação para o CSV do leiaute 214 do Domínio (`;`, sem título, 6 colunas, conta pelo reduzido, histórico vazio, complemento em maiúsculo), sem migração e sem mudança de tela.
 
 ## Próxima ação
-Aplicar `exp02_csv_dominio.diff` com os ajustes da avaliação: commit só de testes, depois o de código; `hx verify` e `hx feature verify EXP-02`.
+PR para `developer` aberto; pedir a revisão R16 à dona da EXP-01 (`marrathomaz`) ou ao integrador. Depois do merge: mandar `teste_importacao_dominio.csv` (sintético) à contadora para confirmar E7 (zeros do reduzido) e E8 (cp1252); se errar, a correção é uma linha no `layouts/dominio.yaml`.
 
 ## Bloqueios e perguntas
 - (nenhum)
@@ -32,8 +32,17 @@ Aplicar `exp02_csv_dominio.diff` com os ajustes da avaliação: commit só de te
 ## Rodei
 - 07/12 · S1 · `hx state` → EXP-02 in_progress caio-nascime should · `hx check-clean` → 0 achados · `pytest tests/harness -q` (contêiner) → 225 passed
 - 07/12 · S1 · `git apply --check exp02_csv_dominio.diff` sobre `origin/developer` (`f1f21fa`) → limpo
+- 07/12 · S1 · `ruff check .` (contêiner) → All checks passed
+- 07/12 · S1 · `pytest tests/export -q` → 15 passed (11 EXP-01 + 3 critérios + 1 regressão das aspas)
+- 07/12 · S1 · `pytest tests/web/test_web_foundation.py -q` → 5 passed
+- 07/12 · S1 · `pnpm exec tsc --noEmit -p .` → sem erro · `pnpm run test` → 224 passed (2ª e 3ª rodadas)
+- 07/12 · S1 · `pnpm run gerar:api` → só a entrada `text/csv` em `openapi.json` e `schema.d.ts` (idênticos ao pacote)
+- 07/12 · S1 · `hx verify` (2ª rodada) → ruff OK, pytest OK, RESULTADO: OK
+- 07/12 · S1 · `hx feature verify EXP-02` → c1, c2, c3 OK; ficha gravada pelo `hx` no commit `d493069`
 
 ## Falhou
+- 07/12 · S1 · `hx verify` (1ª rodada) → 942 passed, 1 failed: `test_web01_cliente_da_api_gerado_do_openapi_e_estavel`, o `pnpm run gerar:api` não abriu `web/src/api/schema.d.ts` no bind mount (Docker Desktop recém-ligado, 4 processos). Sozinho passou em seguida e a 2ª rodada completa saiu verde; a EXP-02 não toca o teste nem o script. Tratado como ambiente.
+- 07/12 · S1 · vitest (1ª rodada) → 223/224: `tests/orq_onda2.test.tsx` (convite do contador). Isolado passa 4/4 na `developer` e na branch; duas rodadas completas seguintes 224/224. Instabilidade sob carga, fora da exportação.
 - 07/12 · S1 · Prova vermelha (worktree destacada no commit de testes, contêiner `dev`): `pytest tests/export -q` → 6 failed (os R16), 5 passed, 1 erro de coleta no arquivo novo (A3); depois do A3, `pytest tests/export/test_export_dominio_layout.py -q` → 4 failed (`KeyError: 'file_type'`, sem `spreadsheet.render`, prontidão `True`). Esperado: testes antes do código.
 - 07/12 · S1 · Teste das aspas contra o código original do diff (sem `quotechar=None`) → `_csv.Error: need to escape, but no escapechar set` (A1 confirmado no Python 3.14).
 
