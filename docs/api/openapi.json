@@ -4893,7 +4893,7 @@
     },
     "/api/v1/publico/{code}": {
       "get": {
-        "description": "Open a client link without a session: only its client and period (ACE-05, c2, c3,\nc7, c8). Query string and body are ignored.\n\nAn IP with too many refused links is paused with 429 before the database is read (c11);\na valid link never counts as a refusal.",
+        "description": "Open a client link without a session: only its client and period (ACE-05, c2, c3,\nc7, c8). Query string and body are ignored.\n\nAn IP with too many refused links is paused with 429 before the link lookup (c11);\na valid link never counts as a refusal.",
         "operationId": "open_client_link_api_v1_publico__code__get",
         "parameters": [
           {
@@ -4946,6 +4946,16 @@
               }
             },
             "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         },
         "summary": "Open Client Link"
@@ -5009,6 +5019,16 @@
               }
             },
             "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         },
         "summary": "List Bank Accounts"
@@ -5069,6 +5089,16 @@
               }
             },
             "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         },
         "summary": "List Questions"
@@ -5175,6 +5205,16 @@
               }
             },
             "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         },
         "summary": "Answer Question"
@@ -5278,6 +5318,16 @@
               }
             },
             "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         },
         "summary": "Receive Statement"

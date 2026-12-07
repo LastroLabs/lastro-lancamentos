@@ -13,11 +13,11 @@ from starlette.datastructures import UploadFile
 from starlette.formparsers import MultiPartException, MultiPartParser
 
 from lastro.access import service as access
-from lastro.access.contracts import ClientLinkScope, InvalidClientLinkError
+from lastro.access.contracts import ClientLinkScope
 from lastro.api import statement_flow
 from lastro.api.problems import Problem, problem
-from lastro.api.public_limit import PublicLinkLimiter
-from lastro.api.routes import TOO_MANY_DETAIL, TOO_MANY_TITLE, get_clock
+from lastro.api.public_limit import resolve_limited_link
+from lastro.api.routes import get_clock
 from lastro.core.db import get_session
 from lastro.registry import service as registry
 from lastro.uploads import service as uploads
@@ -87,21 +87,10 @@ ERROR_HANDLERS: dict[
 async def _live_scope(
     request: Request, code: str, db: AsyncSession, now: datetime
 ) -> ClientLinkScope | JSONResponse:
-    """Check the limiter before database work, counting only refused links."""
-    limiter: PublicLinkLimiter = request.app.state.link_limiter
-    caller = request.client.host if request.client else ""
-    wait = limiter.seconds_paused(caller, now)
-    if wait is not None:
-        paused = problem(
-            status.HTTP_429_TOO_MANY_REQUESTS, TOO_MANY_TITLE, TOO_MANY_DETAIL
-        )
-        paused.headers["Retry-After"] = str(wait)
-        return paused
-    try:
-        return await access.resolve_client_link(db, code, now, registry.client_name)
-    except InvalidClientLinkError:
-        limiter.register_refusal(caller, now)
-        raise
+    """Resolve a public link through the shared refusal policy."""
+    return await resolve_limited_link(
+        request, db, now, lambda: access.resolve_client_link(db, code, now, registry.client_name)
+    )
 
 
 # Shared by the new public question router. Keep existing callers on the same implementation.
@@ -172,7 +161,7 @@ async def _read_upload(request: Request, limit_mb: int) -> tuple[str, str, bytes
 @router.get(
     "/publico/{code}/bank-accounts",
     response_model=list[PublicBankAccountResponse],
-    responses={404: {"model": Problem}, 429: {"model": Problem}},
+    responses={404: {"model": Problem}, 429: {"model": Problem}, 503: {"model": Problem}},
 )
 async def list_bank_accounts(
     request: Request,
@@ -207,6 +196,7 @@ async def list_bank_accounts(
         413: {"model": Problem},
         422: {"model": Problem},
         429: {"model": Problem},
+        503: {"model": Problem},
     },
     openapi_extra=_STATEMENT_OPENAPI,
 )
