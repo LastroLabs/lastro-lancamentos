@@ -45,11 +45,15 @@ Abrir a issue `contrato:` (v1 da #192) e avisar @RaissaOliveira19 e @marrathomaz
 - 07/12 · S2 · Prova vermelha (código ainda antigo): c3 e o teste do `layout_path` → 2 failed (mensagem antiga; `TypeError: check_readiness() got an unexpected keyword argument 'layout_path'`)
 - 07/12 · S2 · Depois do código: `ruff check .` → limpo · `pytest tests/export -q` → 16 passed
 
+- 07/12 · S2 · `hx verify` (2ª rodada da revisão) → ruff OK, pytest OK, RESULTADO: OK · `hx feature verify EXP-02` → c1, c2, c3 OK (evidência no commit `d097ae5`)
+
 ## Falhou
 - 07/12 · S1 · `hx verify` (1ª rodada) → 942 passed, 1 failed: `test_web01_cliente_da_api_gerado_do_openapi_e_estavel`, o `pnpm run gerar:api` não abriu `web/src/api/schema.d.ts` no bind mount (Docker Desktop recém-ligado, 4 processos). Sozinho passou em seguida e a 2ª rodada completa saiu verde; a EXP-02 não toca o teste nem o script. Tratado como ambiente.
 - 07/12 · S1 · vitest (1ª rodada) → 223/224: `tests/orq_onda2.test.tsx` (convite do contador). Isolado passa 4/4 na `developer` e na branch; duas rodadas completas seguintes 224/224. Instabilidade sob carga, fora da exportação.
 - 07/12 · S1 · Prova vermelha (worktree destacada no commit de testes, contêiner `dev`): `pytest tests/export -q` → 6 failed (os R16), 5 passed, 1 erro de coleta no arquivo novo (A3); depois do A3, `pytest tests/export/test_export_dominio_layout.py -q` → 4 failed (`KeyError: 'file_type'`, sem `spreadsheet.render`, prontidão `True`). Esperado: testes antes do código.
 - 07/12 · S1 · Teste das aspas contra o código original do diff (sem `quotechar=None`) → `_csv.Error: need to escape, but no escapechar set` (A1 confirmado no Python 3.14).
+
+- 07/12 · S2 · `hx verify` (1ª rodada da revisão) → 941 passed, 3 failed no grupo `web` (`test_rev02_c7_cliente_ve_grupo_opcoes`, `test_rev02_c8_cliente_responde`, `test_web01_front_instala_lint_testes_e_build_no_conteiner`: o vitest saiu com código 1). Isolados, os 3 passam (3 passed), e a 2ª rodada completa saiu verde. A revisão não tocou o front nem os gerados: mesma instabilidade sob carga de antes.
 
 ## Decisões
 - 07/12 · S1 · **Exceção E10** (autorizada por Caio em 07/12): ficha e progress criados à mão na própria branch, já `in_progress`, sem `hx feature start`, porque o `start` exige a ficha mergeada na `developer` e a entrega é hoje às 23h59. O `tools/harness.py` não muda; `passing` e `evidencia` só pelo `hx feature verify`. Vale só para a EXP-02 (registrada na §19 do `docs/decisoes/DECISIONS.md`).
