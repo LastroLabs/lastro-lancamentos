@@ -60,6 +60,12 @@ Mudanças sugeridas na ficha e no contexto (o humano aplica em PR):
 - O c8 classifica um lote com uma linha de cada caso e confere origem e confiança de cada uma: tarifa (`regra`/alta), maquininha (`regra`/alta), sócio (`regra`/alta), transferência (`regra`/alta), histórico (`historico`/alta), parecida (`parecidas`/média), operação (`regra`/média), IA (`ia`/média) e sobra (`nenhuma`/baixa).
 - **Impacto:** T1. [x] confirmar (camposs04, 07/12)
 
+### D8 · A operação pula a maquininha sem conta, espelhando a D5
+- **Origem:** segunda revisão do PR (07/12, ponto de atenção 1). `PIX RECEBIDO CIELO`, sem a conta de maquininha e com `receita` configurada, saía `regra`/média na conta de receita.
+- **Escolhida:** a camada de operação pula a linha marcada com `missing_rule_kind == RuleKind.CARD_MACHINE`, como a D5 pula sócio e transferência própria. A linha segue marcada, igual ao caminho sem `receita`.
+- **Motivo:** a demo configura `receita` (D28). Sem isso, toda venda de maquininha de um cliente sem a conta 1104 viraria receita com confiança média, e o aviso e a pergunta da maquininha nunca apareceriam.
+- **Impacto:** `layers/operation.py`; teste `test_cla04_d8_maquininha_sem_conta_nao_vira_receita`. [x] confirmar (camposs04, 07/12)
+
 ## 3. Resumo e abordagem
 Preencher as três camadas neutras da NUC-06 e pôr a maquininha na palavra-chave. Cada uma só age com a conta configurada, então sem configuração nada muda.
 Ordem: testes (T1, mais o R16 da pergunta 1) → maquininha em `rules.py` e `keyword.py` (T2) → casador de nomes e sócio (T3) → transferência própria (T4) → operação (T5) → regressão de `tests/classification`, `tests/review`, `tests/api` **e `tests/questions`** (T6) → `hx` (T7). Sem migração (D-O já ampliou os CHECKs), sem rota e sem tela.
