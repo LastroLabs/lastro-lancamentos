@@ -172,7 +172,9 @@ class PostgresPublicLinkLimiter:
             )
         if expires_at is None:
             return None
-        return max(1, math.ceil((expires_at - now).total_seconds()))
+        # A replica's clock can lag the one that started the shared window.
+        remaining = min(expires_at - now, WINDOW)
+        return max(1, math.ceil(remaining.total_seconds()))
 
     async def register_refusal(self, ip: str, now: datetime) -> None:
         """Increment a window atomically and remove a bounded batch of expired entries."""
