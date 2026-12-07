@@ -47,6 +47,7 @@ layouts/dominio.yaml        layout da planilha do Domínio (PROVISÓRIO, D-05)
 features/ planos/ progress/ processo: fichas, planos e diário (ver AGENTS.md)
 tools/                      harness: harness.py, hx, hx.ps1
 tools/fixtures_sinteticas.py gerador do `hx fixtures build` (só biblioteca padrão, HAR-03)
+tools/hosting-api-proof.py prova sintética de autorização da API no PostgreSQL hospedado
 tools/medir_ia.py           medição do provedor de IA com gabarito sintético, à mão (IA-05)
 docs/                       decisões, requisitos, segurança, templates, docs/modulos/
 gitpages/                   site de documentação (Astro/Starlight, pnpm)
