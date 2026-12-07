@@ -35,7 +35,7 @@
       "id": "c2",
       "descricao": "Gravar regra",
       "exemplo": {
-        "entrada": "PUT …/rule-accounts/maquininha {1104}",
+        "entrada": "PUT …/rule-accounts/maquininha {1103}",
         "saida": "200; get_rule_accounts com maquininha"
       }
     },
@@ -67,7 +67,7 @@
       "id": "c6",
       "descricao": "Tela",
       "exemplo": {
-        "entrada": "11 linhas; escolher \"1104\" na maquininha → PUT; sem plano",
+        "entrada": "11 linhas; escolher \"1103\" na maquininha → PUT; sem plano",
         "saida": "aviso"
       }
     },
@@ -91,8 +91,16 @@
       "id": "c9",
       "descricao": "Revisada fica de fora",
       "exemplo": {
-        "entrada": "Linha aceita pelo contador antes da configuração",
+        "entrada": "Linha revisada pelo contador (trocada ou deixada pendente) antes da configuração",
         "saida": "não muda"
+      }
+    },
+    {
+      "id": "c10",
+      "descricao": "Aviso de conta faltando",
+      "exemplo": {
+        "entrada": "Revisão do mês com 2 linhas sem conta do tipo maquininha e 1 do tipo transferência",
+        "saida": "Avisos \"Falta indicar a conta de vendas na maquininha de cartão deste cliente: 2 movimentações seguiram para as outras camadas.\" e \"… transferência entre contas da empresa …: 1 movimentação seguiu para as outras camadas.\"; os avisos de imposto, tarifa bancária, IOF e aplicação não mudam"
       }
     }
   ],
@@ -132,6 +140,10 @@
     {
       "criterio": "c9",
       "comando": "pytest tests/questions/test_questions_reapply.py::test_cad09_c9_revisada_fica_fora -q"
+    },
+    {
+      "criterio": "c10",
+      "comando": "pytest tests/review/test_review_rule_notices.py::test_cad09_c10_aviso_conta_faltando -q"
     }
   ],
   "evidencia": null
