@@ -16,7 +16,7 @@ Como preencher (agente, ao encerrar a sessão):
 Ler o extrato digital mensal Santander PJ pelo `read_statement`, conferindo movimentações e saldos antes de aceitar o PDF.
 
 ## Próxima ação
-Rodar `hx verify` e `hx feature verify LEI-03`, conferir dados e segredos, registrar evidências e abrir PR contra `developer`.
+Abrir o PR da LEI-03 contra `developer` com evidências c1–c8 e acompanhar a revisão.
 
 ## Bloqueios e perguntas
 - Nenhum bloqueio de implementação. A validação manual com arquivo real, se disponível e autorizada, permanece fora do Git e dos prompts.
@@ -31,17 +31,21 @@ Rodar `hx verify` e `hx feature verify LEI-03`, conferir dados e segredos, regis
 - 06/12 · S1 · `docker compose run --rm dev pytest tests/parsing -q --tb=short` → 23 passaram, 2 avisos de depreciação.
 - 06/12 · S2 · Antes do código, `pytest tests/parsing/test_parsing_santander_pdf.py -q --tb=short` → 8 falhas esperadas, todas por `PDF_UNKNOWN` do stub (c8 recebeu 422 pelo mesmo motivo).
 - 06/12 · S2 · Depois do código, testes c1–c8 → 8 passaram; `pytest tests/parsing tests/uploads -q --tb=short` → 58 passaram; Ruff do leitor e dos testes → sem achados.
+- 06/12 · S3 · `hx feature verify LEI-03` → c1–c8 OK e ficha atualizada pelo harness; `hx check-clean` → 0 achados (verificação de nomes pulada: variável não definida).
+- 06/12 · S3 · Os 45 testes de `tests/web` passaram isolados no clone normal, depois da primeira falha da suíte completa.
+- 06/12 · S3 · `hx verify` repetido sozinho no clone normal após reiniciar o Docker Desktop → Ruff e pytest OK; arquitetura e E2E pulados pelo harness porque ainda não estão implementados.
 
 ## Falhou
 - 06/12 · S1 · `hx feature start` não criou a branch porque o prompt interativo ficou na resposta padrão `não`; criei a branch sugerida manualmente e commitei ficha e progress.
 - 06/12 · S2 · O primeiro Ruff dos testes encontrou duas diretivas `noqa` desnecessárias; removidas antes do commit só de testes.
+- 06/12 · S3 · Primeira tentativa de `hx verify` no clone normal: Ruff OK, pytest 896 passaram e 11 testes de front falharam; os 45 testes de front passaram ao repetir a pasta. A tentativa seguinte foi interrompida quando o Docker Desktop parou; o aplicativo foi reiniciado e o verify está sendo repetido sem concorrência.
 
 ## Decisões
 - 06/12 · S1 · Reutilizar `pdfplumber`, `ParsedStatement` e o gerador de PDF sintético existentes; não acrescentar biblioteca nem mudar contrato. A seção de conta corrente termina no `SALDO EM` final, e as tabelas posteriores não entram nas movimentações.
 - 06/12 · S2 · A recusa de integridade compara a cadeia de saldos, os totais de crédito/débito e o saldo final do resumo; nenhum valor de investimento entra no resultado.
 
 ## Fim de sessão
-- [ ] `hx verify` verde, ou a falha está descrita em "Falhou"
-- [ ] Nada quebrado nem pela metade na branch; commit feito
-- [ ] "Próxima ação" atualizada
-- [ ] Nenhum dado real nem segredo nas anotações
+- [x] `hx verify` verde, ou a falha está descrita em "Falhou"
+- [x] Nada quebrado nem pela metade na branch; commit feito
+- [x] "Próxima ação" atualizada
+- [x] Nenhum dado real nem segredo nas anotações

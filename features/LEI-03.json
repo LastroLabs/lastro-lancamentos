@@ -9,7 +9,7 @@
   "prioridade": "must",
   "onda": 4,
   "essencial": false,
-  "estado": "in_progress",
+  "estado": "passing",
   "responsavel": "RaissaOliveira19",
   "depende_de": [
     "NUC-05"
@@ -116,5 +116,50 @@
       "comando": "pytest tests/parsing/test_parsing_santander_pdf.py::test_lei03_c8_ponta_ponta -q"
     }
   ],
-  "evidencia": null
+  "evidencia": {
+    "verificado_em": "2026-12-07T00:38:10Z",
+    "commit": "dc42c319b529",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/parsing/test_parsing_santander_pdf.py::test_lei03_c1_le_sintetico -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/parsing/test_parsing_santander_pdf.py::test_lei03_c2_data_herdada_virada_pagina -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/parsing/test_parsing_santander_pdf.py::test_lei03_c3_complemento -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/parsing/test_parsing_santander_pdf.py::test_lei03_c4_sinal_documento -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c5",
+        "comando": "pytest tests/parsing/test_parsing_santander_pdf.py::test_lei03_c5_integridade -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c6",
+        "comando": "pytest tests/parsing/test_parsing_santander_pdf.py::test_lei03_c6_outros_modelos -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c7",
+        "comando": "pytest tests/parsing/test_parsing_santander_pdf.py::test_lei03_c7_investimentos_fora -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c8",
+        "comando": "pytest tests/parsing/test_parsing_santander_pdf.py::test_lei03_c8_ponta_ponta -q",
+        "resultado": "ok"
+      }
+    ]
+  }
 }
