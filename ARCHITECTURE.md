@@ -142,7 +142,7 @@ Regras que a estrutura precisa garantir. As de negócio e de dados (centavos, sa
 | api → rotas fora de `routes.py` (costura) | `ClientAccess`, `AuthorizedClient`, `require_client_access` (`lastro.api.client_access`): a P-09 para `statement_routes.py` e `review_routes.py`; a dependência responde 401, 404 ou 403 antes de validar o corpo. Guia: `docs/contexto/costura-INT-01-REV-01.md` |
 | parsing → uploads (onda final) | leitura de PDF |
 | registry → api, classification (`NUC-06`) | `RuleKind` ampliado, `PartnerAccounts`, `ClassificationContext` (`lastro.registry.contracts`); `classification_context`, `get_partner_accounts`, `set_partner_account`, `get_configured_rule_codes` (`lastro.registry.service`). As rotas das contas das regras e dos sócios são da CAD-09. Detalhes em `docs/modulos/registry.md` |
-| review → questions (onda final) | somente leitura |
+| questions → review (`REV-02`) | `answers_for` e `open_questions_for` (`questions.service`) enriquecem `ReviewItem` com `client_answer` e `open_question_id`; `questions` não importa `review`. Issue `contrato:` #188 |
 | questions → classification (PER-01) | pelo `service`: `current_suggestions`, `normalize_pattern`, `TRANSFER_PREFIXES`, `set_client_suggestion` |
 | questions → registry (PER-01) | pelo `service`: `lock_client`, `get_rule_accounts`, `get_partner_accounts` |
 | questions, export → uploads (`NUC-06`) | `statement_period` e `month_period` (`lastro.uploads.service`): o `competencia_id` de um extrato ou de um mês. `count_open` já usa; `create_questions` (PER-01) e `generate_export` (EXP-01) vão usar |

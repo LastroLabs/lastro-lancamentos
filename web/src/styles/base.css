@@ -2413,6 +2413,57 @@ html[data-theme="dark"] .pilot {
   margin: 0 0 12px;
   font-size: 18px;
 }
+.question-card {
+  padding: 16px;
+  margin-top: 16px;
+  border: 1px solid var(--bd);
+  border-radius: 8px;
+  background: var(--surf);
+  overflow-wrap: anywhere;
+}
+.question-card h3 {
+  margin: 0 0 8px;
+  font-size: 17px;
+}
+.question-total {
+  margin: 0 0 14px;
+  font-weight: 700;
+}
+.question-lines {
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.question-lines li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 8px 0;
+  border-top: 1px solid var(--bd);
+  font-size: 14px;
+}
+.question-lines li span:nth-child(2) {
+  overflow-wrap: anywhere;
+}
+.question-options {
+  display: grid;
+  gap: 8px;
+}
+.question-options .button {
+  min-height: 44px;
+  justify-content: flex-start;
+  text-align: left;
+  white-space: normal;
+}
+@media (max-width: 420px) {
+  .question-lines li {
+    grid-template-columns: 1fr auto;
+  }
+  .question-lines li span:nth-child(2) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
 .client-footer {
   width: 100%;
   max-width: 600px;
