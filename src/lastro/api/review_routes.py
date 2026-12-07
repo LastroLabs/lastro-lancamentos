@@ -37,6 +37,14 @@ from lastro.review.contracts import (
 _PERIOD_PATTERN = re.compile(r"(\d{2})/(\d{4})")
 
 
+class ClientAnswerResponse(BaseModel):
+    """The answer associated with the transaction, even after the accountant reviews it."""
+
+    kind: str
+    label: str
+    answered_at: datetime
+
+
 class ReviewItemResponse(BaseModel):
     """One transaction on the board."""
 
@@ -50,6 +58,8 @@ class ReviewItemResponse(BaseModel):
     source: str
     confidence: str
     state: str
+    client_answer: ClientAnswerResponse | None = None
+    open_question_id: str | None = None
 
 
 class ReviewGroupResponse(BaseModel):
@@ -163,6 +173,16 @@ def _item_response(item: ReviewItem) -> ReviewItemResponse:
         source=item.source,
         confidence=item.confidence,
         state=item.state.value,
+        client_answer=(
+            ClientAnswerResponse(
+                kind=item.client_answer.kind.value,
+                label=item.client_answer.label,
+                answered_at=item.client_answer.answered_at,
+            )
+            if item.client_answer is not None
+            else None
+        ),
+        open_question_id=item.open_question_id,
     )
 
 

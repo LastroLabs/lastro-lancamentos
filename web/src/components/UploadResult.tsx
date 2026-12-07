@@ -4,10 +4,11 @@ import { Banner } from "./Banner";
 export interface UploadResultProps {
   kind: "received" | "refused";
   message: string;
+  warnings?: readonly string[];
   onSendAnother: () => void;
 }
 
-export function UploadResult({ kind, message, onSendAnother }: UploadResultProps) {
+export function UploadResult({ kind, message, warnings = [], onSendAnother }: UploadResultProps) {
   return (
     <section className="result" aria-live="polite">
       {kind === "received" && (
@@ -29,6 +30,11 @@ export function UploadResult({ kind, message, onSendAnother }: UploadResultProps
       <Banner kind={kind === "received" ? "success" : "error"} role={kind === "refused" ? "alert" : "status"}>
         {message}
       </Banner>
+      {warnings.map((warning) => (
+        <Banner key={warning} kind="warning" role="status">
+          {warning}
+        </Banner>
+      ))}
       <button className="button button-large" type="button" onClick={onSendAnother}>
         {copy.general.sendAnotherStatement}
       </button>

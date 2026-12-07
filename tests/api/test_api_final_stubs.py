@@ -41,6 +41,19 @@ PRIVATE_CASES = [
     ("PATCH", f"/clients/{CLIENT}", {"name": "CLIENTE_TESTE"}),
     ("POST", f"/clients/{CLIENT}/deactivate", None),
 ]
+# CAD-10 and EXP-01 implement these routes: they keep the 401 and OpenAPI checks,
+# but no longer answer 501.
+# Implemented routes keep the 401 and OpenAPI checks, but no longer answer 501.
+IMPLEMENTED = {
+    ("POST", f"/clients/{CLIENT}/questions/{ACCOUNT}/cancel"),
+    ("PATCH", f"/clients/{CLIENT}"),
+    ("POST", f"/clients/{CLIENT}/deactivate"),
+    ("PUT", f"/clients/{CLIENT}/bank-accounts/{ACCOUNT}/ledger-account"),
+    ("GET", f"/clients/{CLIENT}/exports/readiness?period={MONTH}"),
+    ("POST", f"/clients/{CLIENT}/exports"),
+    ("GET", f"/clients/{CLIENT}/exports?period={MONTH}"),
+    ("GET", f"/clients/{CLIENT}/exports/{ACCOUNT}/file"),
+}
 
 
 def _client():
@@ -87,6 +100,8 @@ def test_nuc07_c1_rotas_existem_respondem_501(monkeypatch):
     )
     with TestClient(authorized) as client:
         for method, path, body in PRIVATE_CASES:
+            if (method, path) in IMPLEMENTED:
+                continue
             _assert_problem(client.request(method, f"/api/v1{path}", json=body), 501)
 
     versioned = json.loads((ROOT / "docs/api/openapi.json").read_text(encoding="utf-8"))

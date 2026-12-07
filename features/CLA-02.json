@@ -8,8 +8,8 @@
   "prioridade": "must",
   "onda": 4,
   "essencial": false,
-  "estado": "not_started",
-  "responsavel": "guin409",
+  "estado": "passing",
+  "responsavel": "caio-nascime",
   "depende_de": [
     "NUC-06"
   ],
@@ -28,7 +28,7 @@
       "id": "c2",
       "descricao": "Com prefixo, não sugere",
       "exemplo": {
-        "entrada": "Regra PIX RECEBIDO CLIENTE → 1103; PIX RECEBIDO CONTRAPARTE",
+        "entrada": "Regra PIX RECEBIDO JOAO EXEMPLO → 1103; PIX RECEBIDO JOSE EXEMPLO",
         "saida": "segue"
       }
     },
@@ -127,5 +127,55 @@
       "comando": "pytest tests/classification/test_classification_similar.py::test_cla02_c9_prefixo_novo_lista -q"
     }
   ],
-  "evidencia": null
+  "evidencia": {
+    "verificado_em": "2026-12-06T23:34:43Z",
+    "commit": "001f1c4db0d3",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/classification/test_classification_similar.py::test_cla02_c1_parecida_antes_ia -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/classification/test_classification_similar.py::test_cla02_c2_prefixo_nao_sugere -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/classification/test_classification_similar.py::test_cla02_c3_empate -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/classification/test_classification_similar.py::test_cla02_c4_nomes_diferentes -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c5",
+        "comando": "pytest tests/classification/test_classification_similar.py::test_cla02_c5_depois_historico -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c6",
+        "comando": "pytest tests/classification/test_classification_similar.py::test_cla02_c6_sobrenome_igual_nao_basta -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c7",
+        "comando": "pytest tests/classification/test_classification_similar.py::test_cla02_c7_prefixos_diferentes_nao_comparam -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c8",
+        "comando": "pytest tests/classification/test_classification_similar.py::test_cla02_c8_nome_parecido_inter -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c9",
+        "comando": "pytest tests/classification/test_classification_similar.py::test_cla02_c9_prefixo_novo_lista -q",
+        "resultado": "ok"
+      }
+    ]
+  }
 }

@@ -124,6 +124,8 @@ em português simples).
 | `chooseLedgerAccount` | Escolha uma conta analítica |
 | `sourceRule` | Regra |
 | `sourceHistory` | Histórico |
+| `sourceSimilar` | Parecida |
+| `sourceClient` | Cliente |
 | `sourceAi` | IA |
 | `sourceNone` | Sem sugestão |
 | `confidenceHigh` | alta |
@@ -133,6 +135,9 @@ em português simples).
 | `stateAccepted` | Aceita |
 | `stateChanged` | Trocada |
 | `statePending` | Pendente |
+| `clientSaid` | O cliente disse: |
+| `questionSentToClient` | Pergunta enviada ao cliente |
+| `cancelQuestion` | Cancelar pergunta |
 | `reviewMonth` | Revisar o mês |
 | `backToClient` | Voltar ao cliente |
 | `loadingReview` | Abrindo a revisão do mês… |
@@ -202,6 +207,43 @@ Painel da página do cliente (`copy/chart.json`).
 | `transitorySave` | Salvar conta transitória |
 | `transitorySaved` | Conta transitória salva. |
 
+### Cadastro do cliente (CAD-10)
+
+Cabeçalho, sócios e contas da página do cliente (`copy/accountant.json`).
+
+| Chave | Texto |
+|---|---|
+| `clientName` | Nome do cliente |
+| `editName` | Editar nome |
+| `saveName` | Salvar nome |
+| `nameSaved` | Nome salvo. |
+| `deactivate` | Inativar cliente |
+| `deactivateAsk` | Inativar este cliente? |
+| `deactivateEffect` | Ele sai da carteira e o link do mês deixa de valer. Os dados ficam guardados. |
+| `deactivateConfirm` | Inativar |
+| `deactivateKeep` | Manter cliente |
+| `partners` | Sócios |
+| `partnersEmptyTitle` | Nenhum sócio cadastrado |
+| `partnersEmpty` | Sem os nomes, os Pix para os sócios viram perguntas ao cliente. Adicione o primeiro sócio. |
+| `partnerName` | Nome do sócio |
+| `partnerHint` | Nomes cortados no extrato também são reconhecidos. |
+| `addPartner` | Adicionar sócio |
+| `partnerAdded` | Sócio adicionado. |
+| `addAccount` | Adicionar conta |
+| `openAddAccount` | Adicionar conta bancária |
+| `openAddPartner` | Adicionar sócio |
+| `savePartner` | Salvar sócio |
+| `accountBank` | Código do banco |
+| `accountBankHint` | São 3 números. Ex.: 077. |
+| `accountNickname` | Apelido da conta |
+| `accountFirstMonth` | Primeiro mês de uso |
+| `accountLastMonth` | Último mês de uso |
+| `accountMonthHint` | Formato AAAA-MM, por exemplo 2026-09. |
+| `editAccount` | Editar |
+| `saveAccount` | Salvar conta |
+| `accountAdded` | Conta adicionada. |
+| `accountSaved` | Conta salva. |
+
 ## Cliente
 
 | Chave | Texto |
@@ -212,6 +254,7 @@ Painel da página do cliente (`copy/chart.json`).
 | `linkValidUntil` | Este link vale até |
 | `noAccounts` | Ainda não há conta bancária cadastrada para este envio. Peça ao seu contador para cadastrar a conta. |
 | `invalidLink` | Este link não vale mais. Peça um novo ao seu contador. |
+| `fileHint` | Envie o extrato em OFX ou o PDF do extrato mensal do banco. |
 
 ## Geral
 
@@ -317,9 +360,34 @@ Painel da página do cliente (`copy/chart.json`).
 | Chave | Texto |
 |---|---|
 | `title` | Perguntas |
+| `loading` | Buscando perguntas… |
+| `classifying` | Classificando seu extrato. As perguntas aparecerão aqui em instantes. |
+| `answered` | Respondido. Obrigado! |
+| `empty` | Nenhuma pergunta por enquanto. Obrigado! |
 
 ## Exportação
 
 | Chave | Texto |
 |---|---|
 | `title` | Exportação |
+| `backToReview` | Voltar à revisão |
+| `goToExport` | Exportar o mês |
+| `openReview` | Abrir revisão |
+| `openClient` | Abrir cliente |
+| `missingTitle` | O que falta para exportar |
+| `bankAccountsTitle` | Contas bancárias no lançamento |
+| `currentCode` | Conta contábil atual: |
+| `bankLedgerLabel` | Conta contábil de {bank} |
+| `save` | Salvar |
+| `change` | Alterar conta |
+| `bankSaved` | Conta do banco salva. Confira se o mês está pronto para exportar. |
+| `generate` | Gerar planilha do mês |
+| `generated` | Planilha gerada. Confira o resumo e baixe o arquivo. |
+| `latestTitle` | Planilha gerada agora |
+| `historyTitle` | Exportações anteriores |
+| `noHistory` | Nenhuma exportação anterior para este mês. |
+| `lines` | lançamentos |
+| `transitoryLines` | na transitória |
+| `inflow` | Entradas |
+| `outflow` | Saídas |
+| `download` | Baixar |

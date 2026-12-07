@@ -2345,95 +2345,134 @@ html[data-theme="dark"] .pilot {
     align-items: flex-start;
   }
 }
-/* Tela do cliente: moldura de 360 px no computador e largura total no celular. */
+/* Tela do cliente: coluna única fluida (320 a 1280 px), sem moldura artificial. */
 .button-large {
   min-height: 52px;
   width: 100%;
   font-size: 16px;
 }
-.phone-wrap {
+.client-page {
   min-height: 100vh;
   display: flex;
-  justify-content: center;
-  padding: 24px 12px 48px;
-  background: var(--bg);
-}
-.phone {
-  width: 360px;
-  min-height: 700px;
-  display: flex;
   flex-direction: column;
-  overflow: hidden;
-  border: 1px solid var(--bds);
-  border-radius: 24px;
-  background: var(--surf);
+  background: var(--bg);
+  color: var(--ink);
   font-size: 16px;
 }
-.phone-head {
+.client-header {
+  border-bottom: 1px solid var(--bd);
+  background: var(--surf);
+}
+.client-header-inner {
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 12px clamp(16px, 4vw, 24px);
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--bd);
+  justify-content: space-between;
+  gap: 12px;
 }
-.phone-head .theme-toggle {
-  margin-left: auto;
-  width: 34px;
-  height: 34px;
+.client-header .theme-toggle {
+  width: 44px;
+  height: 44px;
   color: var(--ink);
   border-color: var(--bds);
 }
-.monogram {
-  width: 36px;
-  height: 36px;
-  flex: none;
-  display: grid;
-  place-items: center;
-  border-radius: 11px 3px 11px 3px;
-  background: var(--navy);
-  color: #fff;
-  font:
-    800 14px Archivo,
-    system-ui,
-    sans-serif;
-}
-.phone-head-text {
-  min-width: 0;
-  line-height: 1.2;
-}
-.phone-head-text b {
-  display: block;
-  font:
-    700 15px Archivo,
-    system-ui,
-    sans-serif;
-  overflow-wrap: anywhere;
-}
-.phone-head-text span {
-  font-size: 13px;
-  color: var(--ink2);
-}
-.phone-main {
+.client-main {
+  width: 100%;
+  max-width: 600px;
   flex: 1;
+  margin: 0 auto;
+  padding: clamp(20px, 4vw, 32px) clamp(16px, 4vw, 24px);
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 20px 16px;
+  gap: 20px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
-.phone-main h1 {
+.client-intro {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.client-main h1 {
   margin: 0 0 6px;
   font-size: 24px;
 }
-.phone-main .page-lede,
-.phone-main .muted {
+.client-main .page-lede,
+.client-main .muted {
   margin: 0;
 }
-.phone-foot {
+.client-questions {
+  margin-top: 8px;
+  padding-top: 20px;
+  border-top: 1px solid var(--bd);
+  min-width: 0;
+}
+.client-questions h2 {
+  margin: 0 0 12px;
+  font-size: 18px;
+}
+.question-card {
+  padding: 16px;
+  margin-top: 16px;
+  border: 1px solid var(--bd);
+  border-radius: 8px;
+  background: var(--surf);
+  overflow-wrap: anywhere;
+}
+.question-card h3 {
+  margin: 0 0 8px;
+  font-size: 17px;
+}
+.question-total {
+  margin: 0 0 14px;
+  font-weight: 700;
+}
+.question-lines {
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.question-lines li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 8px 0;
+  border-top: 1px solid var(--bd);
+  font-size: 14px;
+}
+.question-lines li span:nth-child(2) {
+  overflow-wrap: anywhere;
+}
+.question-options {
+  display: grid;
+  gap: 8px;
+}
+.question-options .button {
+  min-height: 44px;
+  justify-content: flex-start;
+  text-align: left;
+  white-space: normal;
+}
+@media (max-width: 420px) {
+  .question-lines li {
+    grid-template-columns: 1fr auto;
+  }
+  .question-lines li span:nth-child(2) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+.client-footer {
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 16px clamp(16px, 4vw, 24px) 24px;
   display: flex;
   justify-content: center;
   align-items: center;
   gap: 6px;
-  padding: 12px 16px;
   font-size: 13px;
   color: var(--ink2);
 }
@@ -2476,9 +2515,18 @@ html[data-theme="dark"] .pilot {
   background: var(--surf);
   font-size: 15px;
 }
+.file-row .grow {
+  min-width: 0;
+}
 .file-row b {
   display: block;
   overflow-wrap: anywhere;
+}
+.file-remove {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  flex: none;
 }
 .result {
   display: flex;
@@ -2489,7 +2537,7 @@ html[data-theme="dark"] .pilot {
 .chk {
   align-self: flex-start;
 }
-.phone-notice {
+.client-notice {
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -2520,24 +2568,69 @@ html[data-theme="dark"] .pilot {
     stroke-dashoffset: 0;
   }
 }
-@media (max-width: 480px) {
-  .phone-wrap {
-    padding: 0;
-  }
-  .phone {
-    width: 100%;
-    min-height: 100vh;
-    border: 0;
-    border-radius: 0;
-  }
+.avatar {
+  display: none;
 }
+.button-ghost-light .icon {
+  display: none;
+}
+/* Celular (opção A): barra de uma linha, 48 px. Logo, inicial de quem entrou, tema e Sair em ícone. */
 @media (max-width: 760px) {
+  .topbar,
   .topbar-inner {
-    padding: 8px 16px;
-    gap: 12px;
+    min-height: 48px;
   }
-  .who span {
+  .topbar-inner {
+    padding: 4px 12px;
+    gap: 8px;
+  }
+  .topbar .brand {
+    height: 24px;
+    width: auto;
+  }
+  .topbar-actions {
+    gap: 8px;
+  }
+  .who {
     display: none;
+  }
+  .avatar {
+    width: 32px;
+    height: 32px;
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.16);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .topbar .theme-toggle {
+    width: 32px;
+    height: 32px;
+  }
+  .topbar .theme-toggle svg {
+    width: 18px;
+    height: 18px;
+  }
+  .topbar .button-ghost-light.button-small {
+    width: 32px;
+    min-height: 32px;
+    padding: 0;
+    display: inline-grid;
+    place-items: center;
+  }
+  .topbar .button-ghost-light .icon {
+    display: block;
+  }
+  .signout-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 
@@ -2620,4 +2713,48 @@ html[data-theme="dark"] .pilot {
     border: 0;
     background: transparent;
   }
+}
+
+/* Formulário que abre sob demanda: desce e aparece (a altura cresce de 0 ao tamanho do conteúdo). */
+.reveal-inner {
+  min-height: 0;
+  overflow: hidden;
+  /* Folga para o anel de foco dos campos não ser cortado pelo overflow. */
+  padding: 4px;
+  margin: -4px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .reveal {
+    display: grid;
+    animation: reveal-open 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .reveal-inner {
+    animation: reveal-fade 320ms ease-out;
+  }
+}
+@keyframes reveal-open {
+  from {
+    grid-template-rows: 0fr;
+  }
+  to {
+    grid-template-rows: 1fr;
+  }
+}
+@keyframes reveal-fade {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Colunas independentes: o link do mês crescer não empurra Sócios (que fica sob Contas bancárias). */
+.client-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }

@@ -17,6 +17,8 @@ function itemView(item: ReviewItem): ReviewItemView {
     source: item.source,
     confidence: item.confidence,
     state: item.state,
+    clientAnswer: item.client_answer,
+    openQuestionId: item.open_question_id,
   };
 }
 

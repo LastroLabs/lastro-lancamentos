@@ -11,7 +11,7 @@
   "prioridade": "must",
   "onda": 4,
   "essencial": false,
-  "estado": "not_started",
+  "estado": "passing",
   "responsavel": "RaissaOliveira19",
   "depende_de": [
     "NUC-07"
@@ -70,5 +70,30 @@
       "comando": "pytest tests/web/test_web_export.py::test_web08_c4_erros -q"
     }
   ],
-  "evidencia": null
+  "evidencia": {
+    "verificado_em": "2026-12-06T19:19:45Z",
+    "commit": "b076927b139a",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/web/test_web_export.py::test_web08_c1_faltas -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/web/test_web_export.py::test_web08_c2_conta_banco -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/web/test_web_export.py::test_web08_c3_gerar_baixar -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/web/test_web_export.py::test_web08_c4_erros -q",
+        "resultado": "ok"
+      }
+    ]
+  }
 }

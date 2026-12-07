@@ -11,7 +11,7 @@ Tudo roda no contêiner `dev`; não é preciso instalar Node na máquina.
 | `web/src/copy/` | todo texto de tela, em JSON: `general`, `manager`, `accountant`, `client`, `chart`; `index.ts` os reúne |
 | `web/src/pages/` | `SignIn`, `Invitation`, `NotFound`, `Home`, `PortfolioPage` (carteira do chefe e do contador); por papel: `manager/`, `accountant/`, `client/` |
 | `web/src/components/` | navegação, tema, diálogos, clientes e equipe do chefe, plano de contas, envio e revisão |
-| `web/src/format/` | CNPJ, datas, dinheiro e nome de pessoa |
+| `web/src/format/` | CNPJ, datas, dinheiro, nome de pessoa e URL pública (`publicUrl.ts`) |
 | `web/src/styles/` | tokens e layout claro/noturno do Pacote_Design |
 | `web/src/router.tsx` | TanStack Router em código; `createAppRouter({ history, apiClient, now })` |
 | `web/tests/` | testes de componente (Vitest + Testing Library) |
@@ -75,14 +75,25 @@ oferecida pelo próprio quadro ou deixa pendente. Cada extrato oferece `POST /st
 para classificar de novo. Toda ação recarrega o quadro. O tratamento das recusas da API usa o
 `detail` quando apropriado; a falha de conexão tem mensagem própria.
 
-**Tela do cliente pelo link (WEB-04).** `/enviar/$token` (`pages/client/ClientUpload.tsx`) não usa
-sessão e só chama rotas `/api/v1/publico/{code}`. O fluxo é sequencial:
+**Tela do cliente pelo link (WEB-04 e WEB-06).** `/enviar/$token` (`pages/client/ClientUpload.tsx`) não usa
+sessão e só chama rotas `/api/v1/publico/{code}`. A página usa coluna única fluida (320 a 1280 px, sem moldura
+de celular) e mantém `ClientQuestions` montada abaixo do conteúdo quando o link é válido. O fluxo é sequencial:
 
 1. Abre o link: `GET /api/v1/publico/{code}` (cliente, competência e validade).
 2. Só se o link abriu, busca as contas: `GET /api/v1/publico/{code}/bank-accounts`.
-3. O cliente escolhe a conta e envia o OFX: `POST /api/v1/publico/{code}/statements` (multipart
+3. O cliente escolhe a conta e envia o extrato em OFX ou PDF: `POST /api/v1/publico/{code}/statements` (multipart
    com `bank_account_id` e `file`).
-4. Mostra a confirmação do servidor e oferece enviar outro extrato.
+4. Mostra a confirmação do servidor seguida dos `warnings` devolvidos (na ordem) e oferece enviar outro extrato.
+
+Na seção de perguntas (REV-02), `ClientQuestions` consulta `GET /publico/{code}/questions` após
+o link abrir. `classificando` repete a consulta após 3 segundos, sem recarregar a página; o
+temporizador é cancelado quando o componente desmonta. Em `pronto`, mostra cada linha com data,
+descrição e valor e as cinco opções do sinal. O toque chama `POST …/answer` com `{kind}` uma vez;
+depois do sucesso, consulta as perguntas restantes e mostra “Respondido. Obrigado!”. 409 mostra
+o `detail` da API; lista vazia mostra “Nenhuma pergunta por enquanto. Obrigado!”.
+
+Na revisão do contador, o item exibe a resposta do cliente e os selos “Parecida” e “Cliente”.
+Linha com `open_question_id` oferece “Cancelar pergunta”; o 204 recarrega o quadro.
 
 Um 404 em qualquer passo mostra a mensagem de link inválido do servidor e esconde o formulário.
 Outras recusas no envio mostram a mensagem como veio e mantêm a conta escolhida.
@@ -109,6 +120,33 @@ Servidor de desenvolvimento: acrescente `-p 5173:5173` e troque o último comand
 `pnpm exec vite --host`. Com `VITE_API_URL` vazio, as chamadas `/api/v1` usam a mesma origem;
 o Vite encaminha `/api` para `http://localhost:8000` por padrão. Defina
 `LASTRO_API_PROXY` se a API estiver em outro endereço acessível ao processo do Vite.
+
+**Link público com túnel (`VITE_PUBLIC_APP_URL`, WEB-06).** Para compartilhar o link do cliente
+(`/enviar/{code}`) e o convite de contador (`/convite/{code}`) fora de `localhost` (por exemplo,
+em demonstração com `cloudflared`), defina `VITE_PUBLIC_APP_URL` com o endereço público do túnel
+(ex.: `https://exemplo.trycloudflare.com`). `buildPublicUrl` em `web/src/format/publicUrl.ts`
+remove espaços e barras finais para evitar barra dupla; com a variável vazia ou ausente, o link
+mantém `window.location.origin`. A variável fica documentada vazia em `web/.env.example`.
+
+## Página do cliente (CAD-10)
+
+- **Cabeçalho** (`client/ClientHeader.tsx`): CNPJ com máscara (`formatCnpj`), sempre só leitura. "Editar nome"
+  abre um campo na própria página e chama `PATCH /clients/{id}`; a recusa da API aparece como veio.
+  "Inativar cliente" só aparece para o chefe (conveniência; o servidor decide, 403 para contador) e abre
+  `DeactivateClientDialog.tsx`; confirmado, o cliente sai da carteira, o link do mês deixa de valer e a
+  tela volta à carteira. Os dados ficam guardados.
+- **Sócios** (`PartnersSection.tsx`): lista `client.partners` e adiciona por nome (`POST …/partners`).
+  O formulário fica recolhido: o botão "Adicionar sócio" o abre logo abaixo da lista; "Salvar sócio" envia
+  e fecha, "Cancelar" fecha e limpa o campo.
+- **Contas** (`BankAccountsSection.tsx`): lista, adiciona por código do banco e edita apelido e meses
+  (`PATCH …/bank-accounts/{id}` com só os campos mudados). O banco aparece na edição para o servidor
+  recusar a troca; a tela mostra a mensagem dele. Como nos sócios, o formulário de nova conta fica
+  recolhido atrás de "Adicionar conta bancária"; "Salvar conta" envia e fecha, "Cancelar" fecha e limpa.
+- **Decisão de UX (06/12/2026):** formulário de cadastro não fica aberto o tempo todo na página; abre sob
+  demanda, perto da lista. Motivo: telas com campos vazios expostos poluem e dificultam o entendimento, e
+  "fácil de entender" é um princípio do produto. Vale para os próximos formulários de "adicionar" em lista.
+- As seções avisam a página por `client/feedback.ts`; `ClientDetails` guarda as mensagens e recarrega os dados.
+- **Fora do escopo:** remover sócio ou conta, reativar cliente, editar CNPJ, conta contábil do banco (EXP-01).
 
 ## Textos de tela
 

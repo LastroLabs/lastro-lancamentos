@@ -130,3 +130,17 @@ async def read_current(
         )
         for row in rows
     }
+
+
+async def active_history_rules(
+    db: AsyncSession, firm_id: UUID, client_id: UUID
+) -> list[tuple[str, str]]:
+    """Read every active learned rule of the client as (pattern, account code) (CLA-02)."""
+    rows = await db.execute(
+        select(HistoryRule.padrao, HistoryRule.conta_codigo).where(
+            HistoryRule.escritorio_id == firm_id,
+            HistoryRule.cliente_id == client_id,
+            HistoryRule.ativa.is_(True),
+        )
+    )
+    return [(pattern, code) for pattern, code in rows]

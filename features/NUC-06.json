@@ -10,7 +10,7 @@
   "prioridade": "must",
   "onda": 4,
   "essencial": false,
-  "estado": "not_started",
+  "estado": "passing",
   "responsavel": "caio-nascime",
   "depende_de": [
     "NUC-05"
@@ -89,6 +89,14 @@
         "entrada": "Prefixos publicados",
         "saida": "from lastro.classification.service import TRANSFER_PREFIXES, normalize_pattern funciona; a lista tem os prefixos da 9.13"
       }
+    },
+    {
+      "id": "c10",
+      "descricao": "Contratos publicados",
+      "exemplo": {
+        "entrada": "Imports e assinaturas dos contratos de questions, export, registry, access e uploads; stubs cancel_question e reapply_answers; --socio do comando rule_accounts",
+        "saida": "Importam e têm a assinatura do plano; create_questions e reapply_answers devolvem 0; cancel_question levanta NotImplementedError; --socio entrada|saida grava a conta do sócio"
+      }
     }
   ],
   "verificacao": [
@@ -135,7 +143,76 @@
     {
       "criterio": "c9",
       "comando": "pytest tests/classification/test_classification_layers_base.py::test_nuc06_c9_prefixos_publicados -q"
+    },
+    {
+      "criterio": "c10",
+      "comando": "pytest tests/classification/test_classification_layers_base.py::test_nuc06_c10_contratos_publicados -q"
     }
   ],
-  "evidencia": null
+  "evidencia": {
+    "verificado_em": "2026-12-06T04:22:01Z",
+    "commit": "cf6551f83a74",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/classification -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/api -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/review -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/classification/test_classification_layers_base.py::test_nuc06_c2_camadas_novas_neutras -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/classification/test_classification_layers_base.py::test_nuc06_c3_regra_imports_vale_camadas -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/registry/test_registry_partner_accounts.py::test_nuc06_c4_contexto -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c5",
+        "comando": "pytest tests/registry/test_registry_partner_accounts.py::test_nuc06_c5_contas_socio -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c6",
+        "comando": "pytest tests/api/test_api_flow_order.py::test_nuc06_c6_ordem_statement_flow -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c7",
+        "comando": "pytest tests/questions/test_questions_reads.py::test_nuc06_c7_leituras -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c8",
+        "comando": "pytest tests/registry/test_registry_partner_accounts.py::test_nuc06_c8_regra_saiu_plano -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c9",
+        "comando": "pytest tests/classification/test_classification_layers_base.py::test_nuc06_c9_prefixos_publicados -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c10",
+        "comando": "pytest tests/classification/test_classification_layers_base.py::test_nuc06_c10_contratos_publicados -q",
+        "resultado": "ok"
+      }
+    ]
+  }
 }

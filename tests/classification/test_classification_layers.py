@@ -223,11 +223,12 @@ def test_cla01_ia_recebe_so_o_resto_analiticas_anonimizado(demo_world, statement
             assert len(fake.requests) == 1
             request = fake.requests[0]
             assert len(request.entries) == 17
-            assert len(request.accounts) == 13
+            # CLA-03 (R16): the transitory account (9999) is no longer sent to the AI.
+            assert len(request.accounts) == 12
             assert {account.code for account in request.accounts} == {
                 account.classification
                 for account in await list_ledger_accounts(session, firm_id, client_id)
-                if account.kind == "A"
+                if account.kind == "A" and account.classification != "9999"
             }
             descriptions = {entry.description for entry in request.entries}
             assert "TED ENVIADA CPF [CPF] CNPJ [CNPJ] [AGENCIA] [CONTA]" in descriptions

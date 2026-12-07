@@ -3,8 +3,9 @@ import type { ApiClient } from "../../api/client";
 import { problemMessage } from "../../api/problem";
 import type { components, paths } from "../../api/schema";
 import { Banner } from "../../components/Banner";
+import { Brand } from "../../components/Brand";
 import { Icon } from "../../components/Icon";
-import { PhoneShell } from "../../components/PhoneShell";
+import { ThemeToggle } from "../../components/ThemeToggle";
 import { type UploadAccount, UploadForm } from "../../components/UploadForm";
 import { UploadResult } from "../../components/UploadResult";
 import { copy } from "../../copy";
@@ -37,9 +38,11 @@ export function ClientUpload({ apiClient, code }: ClientUploadProps) {
   const [blocked, setBlocked] = useState("");
   const [refusal, setRefusal] = useState("");
   const [received, setReceived] = useState("");
+  const [warnings, setWarnings] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [lastAccount, setLastAccount] = useState("");
   const [formKey, setFormKey] = useState(0);
+  const [questionsKey, setQuestionsKey] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -84,9 +87,15 @@ export function ClientUpload({ apiClient, code }: ClientUploadProps) {
         body: form as unknown as StatementBody,
         bodySerializer: (body) => body as unknown as FormData,
       });
-      if (data) setReceived(data.message);
-      else if (response.status === 404) setBlocked(refusalMessage(error, response));
-      else setRefusal(refusalMessage(error, response));
+      if (data) {
+        setReceived(data.message);
+        setWarnings(data.warnings ?? []);
+        setQuestionsKey((key) => key + 1);
+      } else if (response.status === 404) {
+        setBlocked(refusalMessage(error, response));
+      } else {
+        setRefusal(refusalMessage(error, response));
+      }
     } catch {
       setRefusal(copy.general.networkError);
     } finally {
@@ -96,6 +105,7 @@ export function ClientUpload({ apiClient, code }: ClientUploadProps) {
 
   function sendAnother() {
     setReceived("");
+    setWarnings([]);
     setRefusal("");
     setLastAccount("");
     setFormKey((key) => key + 1);
@@ -103,41 +113,53 @@ export function ClientUpload({ apiClient, code }: ClientUploadProps) {
 
   const opened = link && !blocked ? link : null;
   return (
-    <PhoneShell name={opened?.client_name} sub={opened ? `${copy.client.statementOf} ${opened.period}` : undefined}>
-      <div>
-        <h1>{copy.client.title}</h1>
-        {opened && (
+    <div className="client-page">
+      <header className="client-header">
+        <div className="client-header-inner">
+          <Brand variant="light" height={24} />
+          <ThemeToggle />
+        </div>
+      </header>
+      <main className="client-main">
+        <div className="client-intro">
+          <h1>{copy.client.title}</h1>
+          {opened && (
+            <>
+              <p className="page-lede">{`${opened.client_name} · ${copy.client.statementOf} ${opened.period}`}</p>
+              <p className="muted sm">{`${copy.client.linkValidUntil} ${formatDate(opened.expires_at)}`}</p>
+            </>
+          )}
+        </div>
+        {blocked ? (
+          <div className="client-notice">
+            <span className="notice-icon" aria-hidden="true">
+              <Icon name="link" size={24} />
+            </span>
+            <Banner role="alert">{blocked}</Banner>
+          </div>
+        ) : !link || !accounts ? (
+          <p className="muted loading-line" role="status">
+            <Icon name="spin" />
+            {copy.client.loading}
+          </p>
+        ) : received ? (
+          <UploadResult kind="received" message={received} warnings={warnings} onSendAnother={sendAnother} />
+        ) : accounts.length === 0 ? (
+          <Banner kind="warning" role="status">
+            {copy.client.noAccounts}
+          </Banner>
+        ) : (
           <>
-            <p className="page-lede">{`${opened.client_name} · ${copy.client.statementOf} ${opened.period}`}</p>
-            <p className="muted sm">{`${copy.client.linkValidUntil} ${formatDate(opened.expires_at)}`}</p>
+            {refusal && <Banner role="alert">{refusal}</Banner>}
+            <UploadForm key={formKey} accounts={accounts} onSubmit={send} busy={busy} defaultAccountId={lastAccount} />
           </>
         )}
-      </div>
-      {blocked ? (
-        <div className="phone-notice">
-          <span className="notice-icon" aria-hidden="true">
-            <Icon name="link" size={24} />
-          </span>
-          <Banner role="alert">{blocked}</Banner>
-        </div>
-      ) : !link || !accounts ? (
-        <p className="muted loading-line" role="status">
-          <Icon name="spin" />
-          {copy.client.loading}
-        </p>
-      ) : received ? (
-        <UploadResult kind="received" message={received} onSendAnother={sendAnother} />
-      ) : accounts.length === 0 ? (
-        <Banner kind="warning" role="status">
-          {copy.client.noAccounts}
-        </Banner>
-      ) : (
-        <>
-          {refusal && <Banner role="alert">{refusal}</Banner>}
-          <UploadForm key={formKey} accounts={accounts} onSubmit={send} busy={busy} defaultAccountId={lastAccount} />
-        </>
-      )}
-      {opened && <ClientQuestions />}
-    </PhoneShell>
+        {opened && <ClientQuestions apiClient={apiClient} code={code} refreshKey={questionsKey} />}
+      </main>
+      <footer className="client-footer">
+        <span>{copy.general.madeWith}</span>
+        <Brand variant="light" height={16} />
+      </footer>
+    </div>
   );
 }

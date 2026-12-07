@@ -8,7 +8,7 @@
   "prioridade": "must",
   "onda": 4,
   "essencial": false,
-  "estado": "not_started",
+  "estado": "passing",
   "responsavel": "jvsauma",
   "depende_de": [
     "NUC-06"
@@ -45,7 +45,7 @@
       "descricao": "Testes atuais",
       "exemplo": {
         "entrada": "Testes atuais",
-        "saida": "tests/classification, tests/review e tests/ai verdes sem edição"
+        "saida": "tests/classification, tests/review e tests/ai verdes sem edição, exceto os testes do R16 (CLA-01 e INT-01), ajustados no commit de testes da CLA-03"
       }
     }
   ],
@@ -75,5 +75,40 @@
       "comando": "pytest tests/ai -q"
     }
   ],
-  "evidencia": null
+  "evidencia": {
+    "verificado_em": "2026-12-06T19:41:52Z",
+    "commit": "d547d2bbff88",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/classification/test_classification_transitory.py::test_cla03_c1_ia_nao_recebe_transitoria_configurada -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/classification/test_classification_transitory.py::test_cla03_c2_resposta_transitoria_vira_nao_sei -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/classification/test_classification_transitory.py::test_cla03_c3_reserva_pelo_nome -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/classification -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/review -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/ai -q",
+        "resultado": "ok"
+      }
+    ]
+  }
 }

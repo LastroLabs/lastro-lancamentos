@@ -141,18 +141,17 @@ Regras que a estrutura precisa garantir. As de negócio e de dados (centavos, sa
 | review → api (`REV-01`) | `ReviewAction`, `ReviewState`, `ReviewGroup`, `ReviewItem`, `ReviewBoard`, `ReviewRefusedError`, `TransactionNotFoundError` (`lastro.review.contracts`); `get_board`, `review_transaction`, `accept_many` (`lastro.review.service`). Rotas `GET /clients/{client_id}/review`, `POST /clients/{client_id}/transactions/{transaction_id}/review` e `POST /clients/{client_id}/review/accept`, consumidas pela WEB-05 pelos tipos gerados. O `review` consome `uploads` (`list_transactions`, `list_uploads`), `classification` (`current_suggestions`, `learn`) e `registry` (`list_ledger_accounts`, `lock_client`, `find_client_bank_account`). Detalhes em `docs/modulos/review.md` |
 | api → rotas fora de `routes.py` (costura) | `ClientAccess`, `AuthorizedClient`, `require_client_access` (`lastro.api.client_access`): a P-09 para `statement_routes.py` e `review_routes.py`; a dependência responde 401, 404 ou 403 antes de validar o corpo. Guia: `docs/contexto/costura-INT-01-REV-01.md` |
 | parsing → uploads (onda final) | leitura de PDF |
-| registry → api, classification (onda final) | contas das regras e dos sócios |
+| registry → api, classification (`NUC-06`) | `RuleKind` ampliado, `PartnerAccounts`, `ClassificationContext` (`lastro.registry.contracts`); `classification_context`, `get_partner_accounts`, `set_partner_account`, `get_configured_rule_codes` (`lastro.registry.service`). As rotas das contas das regras e dos sócios são da CAD-09. Detalhes em `docs/modulos/registry.md` |
 | review → questions (onda final) | somente leitura |
 | questions → classification (onda final) | pelo `service` |
 | questions → registry (onda final) | pelo `service` |
-| questions → uploads (onda final) | pelo `service` |
-| export → uploads (onda final) | pelo `service` |
-| api → questions (onda final) | rotas das perguntas |
+| questions, export → uploads (`NUC-06`, `EXP-01`) | `statement_period`, `month_period` e `list_transactions` (`lastro.uploads.service`): o `competencia_id` e as movimentações na ordem do extrato para `create_questions` (PER-01), `check_readiness` e `generate_export` (EXP-01) |
+| api → questions (`NUC-06`; rotas na PER-01 e REV-02) | contratos e leituras de `lastro.questions` (`answers_for`, `count_open`, `open_questions_for`); `statement_flow` chama `create_questions` e `reapply_answers` depois de classificar, com `reviewed_ids` por parâmetro. Detalhes em `docs/modulos/questions.md` |
 | api → classification (onda final) | classificação do extrato |
-| api → export (onda final) | rotas de exportação |
-| export → review (onda final) | via `get_board` |
-| export → registry (onda final) | plano de contas e contas do cliente |
-| export → access (onda final) | nome do membro |
+| export → api (`EXP-01`) | `ExportSummary`, `ExportReadiness`, `BankAccountLedger`, `ExportFile`, `ExportNotReadyError`, `ExportNotFoundError` (`lastro.export.contracts`); `check_readiness`, `generate_export`, `list_exports`, `last_export`, `export_file` (`lastro.export.service`). Rotas em `api/export_routes.py`. Detalhes em `docs/modulos/export.md` |
+| review → export (`EXP-01`) | `get_board` (`lastro.review.service`) para conta efetiva e estado de revisão (`ReviewState`) na prontidão e geração da planilha |
+| registry → export, api (`EXP-01`) | `set_bank_ledger_account`, `bank_account_ledger_codes`, `classification_context` e `lock_client` (`lastro.registry.service`). Detalhes em `docs/modulos/registry.md` |
+| export → access (`NUC-06`, `EXP-01`) | `member_names(db, firm_id, member_ids)` (`lastro.access.service`), para o `generated_by_name` em `export.service`. Detalhes em `docs/modulos/export.md` |
 
 **Onda final (05/12/2026, `DECISIONS.md`, seção 17):** as setas marcadas "(onda final)" são planejadas; os contratos estão no plano v1.4, seção 6 (`lastro_onda_final/plano/`), e entram com as fichas. `questions` **nunca** importa `review` (R17).
 

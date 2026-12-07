@@ -95,7 +95,7 @@ describe("c1 link page shows client, period, validity and accounts", () => {
     expect(await screen.findByRole("option", { name: "Conta movimento · Banco do Brasil S.A." })).toBeTruthy();
     expect(screen.getByRole("option", { name: "Conta reserva · Banco Inter S.A." })).toBeTruthy();
     const { input } = await form();
-    expect(input.getAttribute("accept")).toBe(".ofx");
+    expect(input.getAttribute("accept")).toBe(".ofx,.pdf");
   });
 
   test("c1 shows the title and a loading message before the API answers", async () => {

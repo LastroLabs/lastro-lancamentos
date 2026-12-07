@@ -34,7 +34,7 @@ Contratos em `contracts.py`: `ReviewAction`, `ReviewState`, `ReviewGroup`, `Revi
 **Regras do quadro**
 - **Situação** de uma linha: a **última** revisão, por `(revisada_em DESC, id)`. Sem revisão: `a_revisar`; depois `aceita`, `trocada` ou `pendente`.
 - **Conta efetiva:** o `conta_para` da última revisão `aceitar` ou `trocar`, mesmo que depois venha um `pendente`; sem ela, a conta da sugestão atual; senão, nenhuma.
-- **Grupo**, cada linha em exatamente um: `pending` se a última revisão é `pendente` ou se não há conta efetiva; `ready` nos demais casos; `client_confirmed` fica vazio até as perguntas ao cliente (RF-PER).
+- **Grupo**, cada linha em exatamente um: `pending` se a última revisão é `pendente` ou se não há conta efetiva; `ready` se a última revisão foi `aceitar` ou `trocar` com conta; sem revisão, resposta do cliente com conta vai para `client_confirmed`; sem resposta, conta efetiva vai para `ready`.
 - **Origem e confiança** vêm da sugestão atual, mesmo depois de trocar. Linha sem sugestão gravada sai com `nenhuma` e `baixa`. O `account_name` é nulo quando o código saiu do plano atual (P-11).
 - **Ordem:** extratos na ordem do `list_uploads` e, dentro de cada um, a ordem do arquivo.
 - **`accounts`:** só as analíticas do plano atual (`code` é a classificação), para o seletor da troca.
@@ -54,3 +54,16 @@ Contratos em `contracts.py`: `ReviewAction`, `ReviewState`, `ReviewGroup`, `Revi
 **Limitação conhecida (plan REV-01, D1):** não há coluna de sequência em `revisao`. Duas revisões da mesma linha com o mesmo `revisada_em` ficam com ordem arbitrária. O `lock_client` serializa as revisões de um cliente, e o relógio real avança entre elas; nos testes, com relógio fixo, a segunda ação na mesma linha avança o relógio.
 
 **Dependências:** `uploads` (`list_transactions`, `list_uploads`), `classification` (`current_suggestions`, `learn`), `registry` (`list_ledger_accounts`, `lock_client`, `find_client_bank_account`) e `core.money.format_brl`. Não lê `sugestao`, `movimentacao` nem `conta_contabil` direto (I-7).
+
+## Resposta e pergunta aberta (REV-02, issue `contrato:` #188)
+
+`get_board` usa `questions.service.answers_for` e `open_questions_for`, sempre com os ids das
+linhas do cliente já autorizado. Cada `ReviewItem`/`ReviewItemResponse` traz `client_answer`
+opcional (`kind`, `label`, `answered_at`) e `open_question_id` opcional. A resposta permanece
+visível depois de o contador aceitar ou trocar; o id da pergunta só existe enquanto ela está
+aberta e a linha está viva. `review_transaction` devolve o mesmo formato do quadro.
+
+O contador pode cancelar uma pergunta aberta por `POST /clients/{client_id}/questions/{question_id}/cancel`:
+204 sem corpo; 404 para pergunta fora do cliente; 409 para pergunta encerrada. A rota aplica
+`AuthorizedClient` antes do serviço e usa erros RFC 9457. O cancelamento não revisa a linha nem
+aprende regra: ela continua no quadro, sem `open_question_id`.
