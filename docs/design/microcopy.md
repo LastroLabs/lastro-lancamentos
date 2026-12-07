@@ -225,6 +225,9 @@ Cabeçalho, sócios e contas da página do cliente (`copy/accountant.json`).
 | `addPartner` | Adicionar sócio |
 | `partnerAdded` | Sócio adicionado. |
 | `addAccount` | Adicionar conta |
+| `openAddAccount` | Adicionar conta bancária |
+| `openAddPartner` | Adicionar sócio |
+| `savePartner` | Salvar sócio |
 | `accountBank` | Código do banco |
 | `accountBankHint` | São 3 números. Ex.: 077. |
 | `accountNickname` | Apelido da conta |
@@ -358,3 +361,24 @@ Cabeçalho, sócios e contas da página do cliente (`copy/accountant.json`).
 | Chave | Texto |
 |---|---|
 | `title` | Exportação |
+| `backToReview` | Voltar à revisão |
+| `goToExport` | Exportar o mês |
+| `openReview` | Abrir revisão |
+| `openClient` | Abrir cliente |
+| `missingTitle` | O que falta para exportar |
+| `bankAccountsTitle` | Contas bancárias no lançamento |
+| `currentCode` | Conta contábil atual: |
+| `bankLedgerLabel` | Conta contábil de {bank} |
+| `save` | Salvar |
+| `change` | Alterar conta |
+| `bankSaved` | Conta do banco salva. Confira se o mês está pronto para exportar. |
+| `generate` | Gerar planilha do mês |
+| `generated` | Planilha gerada. Confira o resumo e baixe o arquivo. |
+| `latestTitle` | Planilha gerada agora |
+| `historyTitle` | Exportações anteriores |
+| `noHistory` | Nenhuma exportação anterior para este mês. |
+| `lines` | lançamentos |
+| `transitoryLines` | na transitória |
+| `inflow` | Entradas |
+| `outflow` | Saídas |
+| `download` | Baixar |

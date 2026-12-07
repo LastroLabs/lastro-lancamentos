@@ -39,6 +39,7 @@ __all__ = [
     "current_suggestions",
     "learn",
     "normalize_pattern",
+    "set_client_suggestion",
 ]
 
 # Plan 4.2: the keyword layer runs first, apart, because it also marks the rule kinds left
@@ -171,3 +172,38 @@ def _uuid_or_none(value: str) -> UUID | None:
         return UUID(value)
     except TypeError, ValueError, AttributeError:
         return None
+
+
+async def set_client_suggestion(
+    db: AsyncSession,
+    firm_id: str,
+    client_id: str,
+    transaction_ids: Sequence[str],
+    account_code: str,
+    now: datetime,
+) -> None:
+    """Make the client's answer the current suggestion of each line (PER-01, RF-PER-05).
+
+    Source `cliente`, medium confidence; the previous suggestion is kept, not current. Runs
+    inside the caller's transaction and never commits (PER-01, D4). It does not teach the
+    history (D-N). An empty list writes nothing.
+    """
+    if not transaction_ids:
+        return
+    await lock_client(db, firm_id, client_id)
+    await repository.replace_suggestions(
+        db,
+        UUID(firm_id),
+        UUID(client_id),
+        [
+            Suggestion(
+                transaction_id,
+                account_code,
+                SuggestionSource.CLIENT,
+                Confidence.MEDIUM,
+                None,
+            )
+            for transaction_id in transaction_ids
+        ],
+        now,
+    )

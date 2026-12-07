@@ -19,12 +19,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from lastro.ai.contracts import LLMClient, NameProtectionLevel
 from lastro.classification.contracts import SuggestionSource, TransactionToClassify
-from lastro.classification.service import classify_transactions
+from lastro.classification.service import classify_transactions, current_suggestions
 from lastro.core.db import Database, use_firm
 from lastro.questions import service as questions
 from lastro.registry import service as registry
 from lastro.review.service import reviewed_transaction_ids
 from lastro.uploads import service as uploads
+from lastro.uploads.contracts import StoredTransaction
 
 logger = logging.getLogger(__name__)
 
@@ -72,15 +73,13 @@ async def classify_statement(
             lines = await uploads.list_transactions(
                 db, firm_id, client_id, statement_id=statement_id
             )
-            reviewed = await reviewed_transaction_ids(
-                db, firm_id, client_id, [line.transaction_id for line in lines]
-            )
+            kept = await _kept_out(db, firm_id, client_id, lines)
             to_classify = [
                 TransactionToClassify(
                     line.transaction_id, line.description, line.amount_cents
                 )
                 for line in lines
-                if line.transaction_id not in reviewed
+                if line.transaction_id not in kept
             ]
             context = await registry.classification_context(db, firm_id, client_id)
             outcome = await classify_transactions(
@@ -113,6 +112,25 @@ async def classify_statement(
         await _mark_failed(database, firm_id, client_id, statement_id)
         return None
     return counts
+
+
+async def _kept_out(
+    db: AsyncSession, firm_id: str, client_id: str, lines: list[StoredTransaction]
+) -> set[str]:
+    """Lines not classified again: reviewed by the accountant, or resolved by the client.
+
+    The client resolved a line when its current suggestion is `cliente` or its question was
+    answered, even without an account (PER-01, c10): classifying again never undoes it.
+    """
+    ids = [line.transaction_id for line in lines]
+    kept = set(await reviewed_transaction_ids(db, firm_id, client_id, ids))
+    current = await current_suggestions(db, firm_id, client_id, ids)
+    kept.update(
+        tx for tx, suggestion in current.items()
+        if suggestion.source == SuggestionSource.CLIENT
+    )
+    kept.update(await questions.answers_for(db, firm_id, client_id, ids))
+    return kept
 
 
 async def _questions_step(

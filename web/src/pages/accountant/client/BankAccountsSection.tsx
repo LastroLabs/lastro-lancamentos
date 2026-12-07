@@ -101,6 +101,7 @@ function changes(account: Account, values: Values): AccountPatch {
 /** Bank accounts of the client: list, add and edit (CAD-10). */
 export function BankAccountsSection({ apiClient, clientId, accounts, feedback, onChanged }: BankAccountsSectionProps) {
   const [fresh, setFresh] = useState<Values>(BLANK);
+  const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [edited, setEdited] = useState<Values>(BLANK);
   const [busy, setBusy] = useState(false);
@@ -137,7 +138,10 @@ export function BankAccountsSection({ apiClient, clientId, accounts, feedback, o
       });
       return { ok: Boolean(data), problem: error, response };
     }, copy.accountant.accountAdded);
-    if (ok) setFresh(BLANK);
+    if (ok) {
+      setFresh(BLANK);
+      setAdding(false);
+    }
   }
 
   async function save(account: Account) {
@@ -193,14 +197,31 @@ export function BankAccountsSection({ apiClient, clientId, accounts, feedback, o
           ))}
         </ul>
       )}
-      <AccountForm
-        idPrefix="new-account"
-        values={fresh}
-        submitLabel={copy.accountant.addAccount}
-        busy={busy}
-        onChange={setFresh}
-        onSubmit={() => void add()}
-      />
+      {adding ? (
+        <div className="reveal">
+          <div className="reveal-inner">
+            <AccountForm
+              idPrefix="new-account"
+              values={fresh}
+              submitLabel={copy.accountant.saveAccount}
+              busy={busy}
+              onChange={setFresh}
+              onSubmit={() => void add()}
+              onCancel={() => {
+                setAdding(false);
+                setFresh(BLANK);
+              }}
+            />
+          </div>
+        </div>
+      ) : (
+        <div>
+          <button className="button" type="button" onClick={() => setAdding(true)}>
+            <Icon name="plus" size={16} />
+            {copy.accountant.openAddAccount}
+          </button>
+        </div>
+      )}
     </section>
   );
 }

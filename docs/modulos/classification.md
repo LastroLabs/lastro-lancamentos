@@ -55,6 +55,12 @@ amount_cents, missing_rule_kind)`, imutável, descrição fora do `repr`; `Layer
 `partner_accounts`, `transitory_code`, `client_name`, `llm_client`, `level` e os campos
 mutáveis `sent_to_ai` e `ai_failed`, que a camada de IA preenche.
 
+A camada de IA (CLA-03) nunca recebe a conta transitória: envia uma cópia das candidatas
+sem `transitory_code`. Sem `transitory_code` configurado, tira também as contas cujo nome
+normalizado contém `TRANSITORI` (reserva até o contador configurar; com a configuração, ela
+não roda). A resposta é validada pela mesma lista filtrada, então `9999` vira "não sei"
+(`nenhuma`). Sem candidatas depois do filtro, a IA não é chamada. Não há aviso na revisão.
+
 `classify_transactions` mantém a assinatura da CLA-01 e ganha três opcionais neutros:
 `partner_accounts=None`, `transitory_code=None`, `client_name=""`. A orquestração grava as
 sugestões e faz `commit`, como antes. A camada `ai.py` usa o logger

@@ -6,13 +6,36 @@ from functools import partial
 
 from anyio import to_thread
 
-from lastro.ai.contracts import ClientDescription
+from lastro.ai.contracts import CandidateAccount, ClientDescription
 from lastro.ai.service import suggest_accounts
 from lastro.classification.contracts import Confidence, Suggestion, SuggestionSource
 from lastro.classification.layers.base import LayerContext, PendingLine
+from lastro.classification.rules import normalize_pattern
 
 # The logger keeps the name it had before the layers existed (plan 4.2).
 logger = logging.getLogger("lastro.classification.service")
+
+# Same mark the AI provider uses to drop transitory accounts by name (ai/provider.py).
+_TRANSITORY_MARK = "TRANSITORI"
+
+
+def _allowed_accounts(context: LayerContext) -> dict[str, CandidateAccount]:
+    """Return a copy of the candidates without the client's transitory account.
+
+    With `transitory_code` configured, only that code is removed. Without it, accounts
+    whose normalized name holds the transitory mark are removed as a safety net.
+    """
+    if context.transitory_code is not None:
+        return {
+            code: account
+            for code, account in context.candidates.items()
+            if code != context.transitory_code
+        }
+    return {
+        code: account
+        for code, account in context.candidates.items()
+        if _TRANSITORY_MARK not in normalize_pattern(account.name)
+    }
 
 
 async def suggest(
@@ -23,7 +46,8 @@ async def suggest(
     Records `sent_to_ai` and `ai_failed` in the context. An AI failure resolves nothing and
     never reaches the caller: the other layers' suggestions must not be lost.
     """
-    if context.llm_client is None or not context.candidates or not pending:
+    allowed = _allowed_accounts(context)
+    if context.llm_client is None or not allowed or not pending:
         return {}
     context.sent_to_ai = len(pending)
     key = (context.firm_id, context.client_id)
@@ -41,7 +65,7 @@ async def suggest(
                     for line in pending
                 ],
                 llm_client=context.llm_client,
-                accounts_by_client={key: tuple(context.candidates.values())},
+                accounts_by_client={key: tuple(allowed.values())},
                 partners_by_client={key: context.partners},
                 level=context.level,
             )
@@ -53,7 +77,7 @@ async def suggest(
 
     resolved: dict[int, Suggestion] = {}
     for line, code in zip(pending, answers, strict=True):
-        if code in context.candidates:
+        if code in allowed:
             resolved[line.index] = Suggestion(
                 line.transaction_id,
                 code,

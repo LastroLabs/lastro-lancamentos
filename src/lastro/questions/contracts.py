@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 from enum import StrEnum
 from types import MappingProxyType
-from typing import Literal
+from typing import Literal, Protocol
 
 
 class AnswerKind(StrEnum):
@@ -113,3 +113,41 @@ class ClientAnswer:
     kind: AnswerKind
     label: str
     answered_at: datetime
+
+
+class LinkScope(Protocol):
+    """Firm, client and period of a live client link (PER-01, D2).
+
+    `access.contracts.ClientLinkScope` satisfies it; `questions` never imports `access`.
+    """
+
+    @property
+    def firm_id(self) -> str: ...
+
+    @property
+    def client_id(self) -> str: ...
+
+    @property
+    def period_id(self) -> str: ...
+
+    @property
+    def month(self) -> date: ...
+
+    @property
+    def link_id(self) -> str: ...
+
+
+class QuestionNotFoundError(Exception):
+    """No question with this id in the link's client and period (the route answers 404).
+
+    One error for unknown, malformed, of another client and of another period, so the
+    refusal never tells which one it was.
+    """
+
+
+class QuestionClosedError(Exception):
+    """The question is no longer open: already answered, cancelled or resolved (409)."""
+
+
+class InvalidAnswerError(Exception):
+    """The chosen option is not one of the options for the question's sign (422)."""
