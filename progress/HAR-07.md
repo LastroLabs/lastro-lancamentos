@@ -36,12 +36,13 @@ Revisar o PR da HAR-07 e executar o roteiro em `docs/demo/roteiro_final.md` no a
 - 07/12 · S2 · `tools/hx demo score --gabarito fixtures/gabaritos/EMP-1-11.json --competencia 11/2026` → Regra 4/4 · Histórico 1/1 · Parecidas 1/1 · IA 0/0 · Cliente 1/1 · Transitória sem chute 5/5 · Total 12/26.
 - 07/12 · S2 · `tools/hx check-clean` → 0 achados; nomes privados pulados por ausência da variável.
 - 07/12 · S2 · `COMPOSE_FILE=docker-compose.yml:/tmp/har07-git-compose.yml tools/hx verify` → Ruff e pytest OK.
+- 07/12 · S2 · `COMPOSE_FILE=docker-compose.yml:/tmp/har07-git-compose.yml tools/hx feature verify HAR-07` → c1 a c5 OK; ficha atualizada pelo harness.
 
 ## Falhou
 
 - 07/12 · S2 · Primeira execução do `hx verify`: 2 testes do front falharam porque o container não via os metadados Git do worktree; os demais 942 passaram. Montagem local de Git resolveu, sem mudar testes.
 - 07/12 · S2 · Primeira tentativa de responder a pergunta logo após os uploads não encontrou a linha: a classificação ainda estava em curso. Após esperar, a pergunta apareceu e foi respondida.
-- 07/12 · S2 · `hx feature verify HAR-07` recusou árvore com alterações não commitadas; commit e nova execução pendentes.
+- 07/12 · S2 · Primeira tentativa de `hx feature verify HAR-07` recusou árvore com alterações não commitadas; após commit, a verificação passou.
 
 ## Decisões
 
@@ -52,6 +53,6 @@ Revisar o PR da HAR-07 e executar o roteiro em `docs/demo/roteiro_final.md` no a
 ## Fim de sessão
 
 - [x] `hx verify` verde, ou a falha está descrita em "Falhou"
-- [ ] Nada quebrado nem pela metade na branch; commit feito
+- [x] Nada quebrado nem pela metade na branch; commit feito
 - [x] "Próxima ação" atualizada
 - [x] Nenhum dado real nem segredo nas anotações
