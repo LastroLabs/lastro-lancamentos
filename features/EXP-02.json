@@ -37,7 +37,7 @@
       "descricao": "Conta sem código reduzido bloqueia a exportação",
       "exemplo": {
         "entrada": "conta 4102 usada no mês sem código reduzido",
-        "saida": "prontidão não pronta com 'A conta 4102 não tem código reduzido. O Domínio importa só pelo reduzido.'; POST da exportação → 409"
+        "saida": "prontidão não pronta com 'A conta 4102 não tem código reduzido. O Domínio importa só pelo reduzido. Carregue de novo o plano de contas com o código reduzido dessa conta.'; POST da exportação → 409"
       }
     }
   ],
