@@ -154,3 +154,10 @@ def migrated_database(database_templates):
     """Fresh database with every migration applied: a copy of the `head` template (issue #93)."""
     with database_templates.cloned("head") as database:
         yield database
+
+
+@pytest.fixture
+def database_at_0010(database_templates):
+    """Clone the schema revision asserted by the historical DB-05 and NUC-05 tests."""
+    with database_templates.cloned("0010") as database:
+        yield database

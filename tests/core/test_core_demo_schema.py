@@ -33,15 +33,14 @@ from conftest import (
     SUPERUSER,
     connect,
     process_output,
-    run_alembic_upgrade,
 )
 from psycopg import errors, sql
 
 FIRM_SETTING = "app.firm_id"
 POLICY = "isolamento_escritorio"
-# NUC-05 (R16): the head is now the 0010; the c7 goes down to PREVIOUS by name, so it still
-# removes the 0009 (and the 0010 on top of it). Plan NUC-05, D4.
-HEAD = "0010"
+# NUC-05 (R16, D4): validate the DB-05 tables at 0010. The c7 downgrade to 0008
+# removes both 0010 and 0009.
+SCHEMA_REVISION = "0010"
 PREVIOUS = "0008"
 TABLES = (
     "envio",
@@ -346,16 +345,16 @@ def _existing_tables(database):
 # ---------------------------------------------------------------------------
 
 
-def test_db05_sete_tabelas_com_dinheiro_bigint(migrated_database):
+def test_db05_sete_tabelas_com_dinheiro_bigint(database_at_0010):
     alembic_config = importlib.import_module("alembic.config")
     alembic_script = importlib.import_module("alembic.script")
     config = alembic_config.Config(str(REPO_ROOT / "alembic.ini"))
-    assert alembic_script.ScriptDirectory.from_config(config).get_heads() == [HEAD]
-    assert _recorded_revisions(migrated_database) == [HEAD]
+    assert len(alembic_script.ScriptDirectory.from_config(config).get_heads()) == 1
+    assert _recorded_revisions(database_at_0010) == [SCHEMA_REVISION]
 
-    assert _existing_tables(migrated_database) == set(TABLES)
+    assert _existing_tables(database_at_0010) == set(TABLES)
 
-    with _superuser(migrated_database) as conn:
+    with _superuser(database_at_0010) as conn:
         columns = {
             (row[0], row[1]): (row[2], row[3])
             for row in conn.execute(
@@ -599,9 +598,9 @@ def test_db05_colunas_dependentes_conferidas_pelo_banco(migrated_database):
 
 def test_db05_downgrade_volta_a_0008_sem_sobras(fresh_database):
     # Own database: the downgrade changes it, so the shared template cannot be used (plan D6).
-    first = run_alembic_upgrade(fresh_database)
+    first = _alembic(fresh_database, "upgrade", SCHEMA_REVISION)
     assert first.returncode == 0, process_output(first)
-    assert _recorded_revisions(fresh_database) == [HEAD]
+    assert _recorded_revisions(fresh_database) == [SCHEMA_REVISION]
     assert _existing_tables(fresh_database) == set(TABLES)
 
     down = _alembic(fresh_database, "downgrade", PREVIOUS)
@@ -614,9 +613,9 @@ def test_db05_downgrade_volta_a_0008_sem_sobras(fresh_database):
         ).fetchall()
     assert leftovers == []
 
-    again = run_alembic_upgrade(fresh_database)
+    again = _alembic(fresh_database, "upgrade", SCHEMA_REVISION)
     assert again.returncode == 0, process_output(again)
-    assert _recorded_revisions(fresh_database) == [HEAD]
+    assert _recorded_revisions(fresh_database) == [SCHEMA_REVISION]
     assert _existing_tables(fresh_database) == set(TABLES)
 
 

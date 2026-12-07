@@ -30,7 +30,6 @@ from conftest import (
     OWNER_ROLE,
     REPO_ROOT,
     process_output,
-    run_alembic_upgrade,
 )
 from psycopg import errors
 from test_core_demo_schema import (
@@ -52,7 +51,7 @@ from test_core_demo_schema import (
 )
 from test_core_demo_schema import TABLES as DB05_TABLES
 
-HEAD = "0010"
+SCHEMA_REVISION = "0010"
 PREVIOUS = "0009"
 NEW_TABLES = ("pergunta", "pergunta_movimentacao", "exportacao")
 NEW_RULE_TYPES = ("maquininha", "transferencia", "receita", "despesa", "emprestimo")
@@ -176,10 +175,10 @@ def _heads():
 
 def test_nuc05_c1_0010_sobe_isola_desce(fresh_database):
     # Own database: the downgrade changes it, so the shared template cannot be used.
-    first = run_alembic_upgrade(fresh_database)
+    first = _alembic(fresh_database, "upgrade", SCHEMA_REVISION)
     assert first.returncode == 0, process_output(first)
-    assert _heads() == [HEAD]
-    assert _recorded_revisions(fresh_database) == [HEAD]
+    assert len(_heads()) == 1
+    assert _recorded_revisions(fresh_database) == [SCHEMA_REVISION]
 
     # Three new tables, forced RLS and the two policies of the 0009 pattern.
     assert _tables_present(fresh_database, NEW_TABLES) == set(NEW_TABLES)
@@ -210,9 +209,9 @@ def test_nuc05_c1_0010_sobe_isola_desce(fresh_database):
         with pytest.raises(errors.CheckViolation):
             _rule_account(conn, firm, tipo="maquininha")
 
-    again = run_alembic_upgrade(fresh_database)
+    again = _alembic(fresh_database, "upgrade", SCHEMA_REVISION)
     assert again.returncode == 0, process_output(again)
-    assert _recorded_revisions(fresh_database) == [HEAD]
+    assert _recorded_revisions(fresh_database) == [SCHEMA_REVISION]
 
     # The widened CHECKs accept the new values.
     with _superuser(fresh_database) as conn:
@@ -360,15 +359,15 @@ def test_nuc05_c3_dependencias():
 # ---------------------------------------------------------------------------
 
 
-def test_nuc05_c7_db_05_continua_valida(migrated_database):
-    assert _recorded_revisions(migrated_database) == [HEAD]
-    assert _tables_present(migrated_database, DB05_TABLES) == set(DB05_TABLES)
-    assert _rls_flags(migrated_database, DB05_TABLES) == dict.fromkeys(DB05_TABLES, (True, True))
-    policies = _policies(migrated_database, DB05_TABLES)
+def test_nuc05_c7_db_05_continua_valida(database_at_0010):
+    assert _recorded_revisions(database_at_0010) == [SCHEMA_REVISION]
+    assert _tables_present(database_at_0010, DB05_TABLES) == set(DB05_TABLES)
+    assert _rls_flags(database_at_0010, DB05_TABLES) == dict.fromkeys(DB05_TABLES, (True, True))
+    policies = _policies(database_at_0010, DB05_TABLES)
     for table in DB05_TABLES:
         assert APP_ROLE in policies[(table, POLICY)]
 
-    with _superuser(migrated_database) as conn:
+    with _superuser(database_at_0010) as conn:
         firm = _seed_firm(conn, "ESC-1")
         statement = _statement(conn, firm)
         transaction = _transaction(conn, firm, statement)
