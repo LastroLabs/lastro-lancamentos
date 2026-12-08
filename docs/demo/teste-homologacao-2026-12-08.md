@@ -2,11 +2,15 @@
 
 Teste do site de homologação (SPA no Vercel, API no Fly, mesmo domínio), com a `main` do commit `665aaf6`, feito pela API, com as mesmas chamadas que as telas fazem. **175 verificações, 175 com o resultado esperado.** O fluxo inteiro funciona: cadastro de contador e de cliente, plano de contas em TXT, contas bancárias, sócios, link do cliente, envio de OFX e PDF (Inter e Santander), perguntas ao cliente, revisão (aceitar, alterar, recusar), exportação e desativação.
 
-O que preocupa não é código quebrado, é **o estado do ambiente para a demo** (achados 1 e 2).
+O que preocupava não era código quebrado, era **o estado do ambiente para a demo** (achados 1 e 2). O achado 1 foi resolvido no mesmo dia; o 2 depende de quem tem acesso ao Fly.
 
 ## Achados, do mais urgente ao menos urgente
 
-### 1. Os clientes da demo não mostram a cascata nem exportam (urgente, antes da apresentação)
+### 1. Os clientes da demo não mostravam a cascata nem exportavam — **resolvido em 08/12**
+
+**Feito em 08/12, a pedido do time:** nos quatro clientes da demo foram configuradas a transitória `9999`, a conta contábil `1102` de cada banco e as contas das regras e dos sócios abaixo. Em cada cliente entrou um extrato sintético de 10/2026 na conta do mesmo banco (`EMP-1-01`, `EMP-2-01`, `EMP-1-02` e `EMP-9-01`), revisado linha a linha com a conta do gabarito; as perguntas de outubro foram canceladas. Os quatro aparecem como "pronto para exportar" em 10/2026, e em 11/2026 só falta o extrato que será enviado ao vivo. Novembro não foi tocado.
+
+O diagnóstico original, mantido para referência:
 
 Nos quatro clientes da demo (só lidos, nada foi gravado neles):
 
@@ -30,7 +34,10 @@ Ou seja, o passo 3 do slide "Demo ao vivo" ("linhas resolvidas por regra, por hi
 2. Configurar as contas das regras e dos sócios. O `hx demo setup` usa esta tabela (`tools/demo.py`, `CONTAS_FINAIS` e `CONTAS_DOS_SOCIOS`): tarifa e IOF `4101`, imposto `2102`, aplicação `1102`, maquininha e receita `3101`, transferência `1101`, despesa e empréstimo `2101`; sócio entrada `2101` e saída `4104`. Os códigos precisam existir no plano de cada cliente.
 3. Para o histórico e as semelhantes aparecerem em 11/2026, enviar e revisar antes um mês anterior (10/2026), como faz o `_ensinar_historico` do `hx demo setup`. Testado: depois de revisar 10/2026 e reclassificar 11/2026, `CONTA ENERGIA` veio do histórico e `CONTA ENERGIA NOVA` das semelhantes.
 
-### 2. A IA está desligada na homologação (urgente, se a demo for mostrar a IA)
+### 2. A IA está desligada na homologação (urgente, se a demo for mostrar a IA) — **pendente: Guilherme**
+
+**O que falta:** definir no Fly os segredos `LASTRO_LLM_BASE_URL` (endereço de uma API compatível com OpenAI), `LASTRO_LLM_MODEL` e `LASTRO_LLM_API_KEY` (`src/lastro/core/config.py`) e fazer o deploy. Para conferir depois: enviar um extrato e ver `ai_enabled: true` em `GET /clients/{id}/statements`; as linhas que sobram das outras camadas passam a vir com origem `ia` (ou "não sei").
+
 
 `GET /clients/{id}/statements` devolve `ai_enabled: false` em todos os extratos, e nenhuma movimentação veio da camada `ia`, nem depois de reclassificar. O provável é que `LASTRO_LLM_BASE_URL`, `LASTRO_LLM_MODEL` e `LASTRO_LLM_API_KEY` não estejam definidas no Fly (não tenho acesso ao painel para confirmar). Os slides 7, 8 e 9 dizem que o que sobra vai para a IA. Ou se configura o provedor no Fly, ou a fala da demo deixa claro que a IA não está ligada neste ambiente.
 
