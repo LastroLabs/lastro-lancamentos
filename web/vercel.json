@@ -1,0 +1,9 @@
+{
+  "headers": [
+    { "source": "/api/v1/:path*", "headers": [{ "key": "Cache-Control", "value": "no-store" }] }
+  ],
+  "rewrites": [
+    { "source": "/api/v1/:path*", "destination": "https://lastro-196-prova-972a70ed.fly.dev/api/v1/:path*" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
