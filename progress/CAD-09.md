@@ -38,6 +38,7 @@ O contador indica, na página do cliente, a conta de cada um dos 9 tipos de regr
 - 07/12 · S2 · `biome check` do CSS e do `.tsx` → 0 erros; 14 avisos de especificidade já existentes na base, nenhum novo.
 - 07/12 · S2 · `hx check-clean` → 0 achados, OK (verificação de nomes pulada: variável `LASTRO_NOMES_PROIBIDOS` não definida).
 - 07/12 · S2 · `pytest -q` completo no contêiner, com os 2 gerados temporariamente no índice (depois desfeito) → 938 passed, 0 failed.
+- 07/12 · S2 · Merge da `developer` (CLA-04, ENV-06, EXP-02) na branch, com conflitos resolvidos em `accountant.json` (ficam as chaves das duas) e em `review/service.py` (rótulo da maquininha).
 
 ## Falhou
 - 07/12 · S2 · `hx verify` com a árvore suja → falha em `test_web01_cliente_da_api_gerado_do_openapi_e_estavel`: o teste faz `git diff` dos gerados e só passa com eles commitados (ou no índice). Esperado até o commit.
@@ -51,6 +52,7 @@ O contador indica, na página do cliente, a conta de cada um dos 9 tipos de regr
 - 07/12 · S2 · Em `reapply_answers`, a leitura das sugestões atuais e das linhas revisadas acontece depois do `lock_client`, para não ler estado velho numa corrida.
 - 07/12 · S2 · Acabamento visual: o ponto de situação ficou na célula "Conta atual" (a tela tem 4 colunas, sem chip abaixo do seletor); `ListSkeleton` mantido em 4 linhas. Fora do acabamento: `aria-busy`, `aria-describedby` e devolução de foco, por serem nome acessível e lógica.
 - 07/12 · S2 · `.picker:disabled` foi escrito como regra global (vale para outros seletores desabilitados do site).
+- 07/12 · S2 · Aviso da maquininha: vale "vendas na maquininha de cartão" (D7, c10), e não "maquininha" da CLA-04. Com autorização de caio-nascime, mudou 1 asserção em `test_cla04_aviso_maquininha_sem_conta_no_quadro`; por isso `git diff 9a411c9 -- tests/` deixa de ser vazio (a diferença também inclui o que veio da `developer`). Avisar camposs04, responsável pela CLA-04.
 
 ## Fim de sessão
 - [ ] `hx verify` verde, ou a falha está descrita em "Falhou"

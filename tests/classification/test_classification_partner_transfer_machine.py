@@ -375,6 +375,6 @@ def test_cla04_aviso_maquininha_sem_conta_no_quadro(demo_world):
 
     notices = asyncio.run(board()).notices
     assert (
-        "Falta indicar a conta de maquininha deste cliente: "
+        "Falta indicar a conta de vendas na maquininha de cartão deste cliente: "
         "2 movimentações seguiram para as outras camadas."
     ) in notices
