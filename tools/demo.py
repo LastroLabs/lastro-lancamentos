@@ -52,6 +52,7 @@ MSG_PDF_RECUSADO = (
 )
 CLIENTE_DA_DEMO = "EMP-1"
 COMPETENCIA_DA_DEMO = "10/2026"
+COMPETENCIA_FINAL = "11/2026"  # mês dos PDFs e do gabarito da demo final (HAR-07)
 CONTAS_DAS_REGRAS = (("tarifa_bancaria", "4101"), ("imposto", "2102"))  # EMP-1 (D-E)
 CONTAS_FINAIS = (
     *CONTAS_DAS_REGRAS,
@@ -647,12 +648,25 @@ def _completar_final(
             ),
             SAIDA_USO,
         )
-    escritorio, cliente = next(
-        (e, c)
-        for e in cadastro["escritorios"]
-        for c in e["clientes"]
-        if c["id"] == CLIENTE_DA_DEMO
+    encontrado = next(
+        (
+            (e, c)
+            for e in cadastro["escritorios"]
+            for c in e["clientes"]
+            if c["id"] == CLIENTE_DA_DEMO
+        ),
+        None,
     )
+    if encontrado is None:
+        raise DemoErro(
+            _tres_linhas(
+                f"o cliente {CLIENTE_DA_DEMO} não está no cadastro sintético",
+                "o modo final do setup completa esse cliente e ele não veio em cadastro.json",
+                "rode hx fixtures build e depois hx demo setup",
+            ),
+            SAIDA_USO,
+        )
+    escritorio, cliente = encontrado
     chefe, responsavel = _chefe(escritorio), cliente["responsavel"]
     firm_id = montagem.chamar(
         "ler o escritório da demo", "GET", "/session", 200, como=chefe
@@ -681,7 +695,7 @@ def _completar_final(
     )["account"]
     prontidao = montagem.chamar(
         "conferir as contas contábeis", "GET",
-        f"{raiz}/exports/readiness?period=11/2026", 200,
+        f"{raiz}/exports/readiness?period={COMPETENCIA_FINAL}", 200,
         como=responsavel,
     )
     contas_contabeis = {
@@ -709,7 +723,16 @@ def _completar_final(
                 corpo={"account_code": "1102"}, como=responsavel,
             )
         linhas.append("Transitória e contas contábeis dos bancos conferidas.")
-    primeira = next(item for item in contas if item["bank"] == "001")
+    primeira = next((item for item in contas if item["bank"] == "001"), None)
+    if primeira is None:
+        raise DemoErro(
+            _tres_linhas(
+                f"o {CLIENTE_DA_DEMO} não tem a conta do banco 001",
+                "o histórico de outubro é enviado por essa conta e ela não foi cadastrada",
+                "zere o banco (docker compose down -v e docker compose up -d --wait) e rode "
+                "hx demo setup de novo",
+            )
+        )
     if _ensinar_historico(
         montagem, client_id, responsavel, primeira["id"], pasta_fixtures
     ):
