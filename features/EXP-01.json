@@ -42,7 +42,7 @@
       "descricao": "Código reduzido",
       "exemplo": {
         "entrada": "Reduzido 0000045 para 4101",
-        "saida": "a célula tem 0000045 (texto)"
+        "saida": "o campo de débito tem 0000045, com os zeros (desde a EXP-02, CSV; conta sem reduzido é falta na prontidão, DECISIONS §19 E6)"
       }
     },
     {
@@ -66,7 +66,7 @@
       "descricao": "Valor sem float",
       "exemplo": {
         "entrada": "Valor sem float",
-        "saida": "O XML da planilha tem <v>486.26</v> para −48626 (o teste lê o XML, não o openpyxl)"
+        "saida": "o CSV tem 486,26 para −48626, com duas casas em toda linha (desde a EXP-02; antes, <v>486.26</v> no XML da planilha)"
       }
     },
     {
@@ -82,7 +82,7 @@
       "descricao": "Baixar",
       "exemplo": {
         "entrada": "GET …/file",
-        "saida": "lancamentos_2026-10.xlsx, mesmo conteúdo"
+        "saida": "lancamentos_2026-10.csv (text/csv; charset=windows-1252, desde a EXP-02), mesmo conteúdo"
       }
     },
     {
