@@ -45,6 +45,8 @@ _BASELINE = {
     "ofx/EMP-2-01.ofx": "4286ee6efafc1055ec635caff81eefb72eb0bb9ce9a626ddbf5b9b5926c1e46e",
     "ofx/EMP-9-01.ofx": "ac25416aae44d73d2a3b7bbd6e1a3eddf45e8c1276bc6c71534d766d95b5e39d",
 }
+# sha256 of the refusal PDF from HAR-06 (tools/demo.py before HAR-07, commit 383dba9).
+_REFUSAL_PDF_SHA256 = "a8825f13f17d9ebab50f962787c27c5c7fb68dcede9e4f6b1cdef8a2c3701e8d"
 
 
 def _read_registry_state(database, firm_id, client_id):
@@ -276,8 +278,8 @@ def test_har07_c4_cada_camada_presente_aparece(
 
 
 def test_har07_c5_recusa_continua(tmp_path):
-    before = demo.pdf_de_demonstracao()
     destination = tmp_path / "fixtures" / "demo" / "EMP-1-01.pdf"
     demo.escrever_pdf(destination)
-    assert destination.read_bytes() == before
-    assert b"Extrato sint" in before
+    written = destination.read_bytes()
+    assert hashlib.sha256(written).hexdigest() == _REFUSAL_PDF_SHA256
+    assert b"Extrato sint" in written
