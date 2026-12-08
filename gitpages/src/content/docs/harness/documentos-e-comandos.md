@@ -49,7 +49,7 @@ Tirados do parser de `tools/harness.py` (`_criar_parser`). Opção que não est�
 | `hx feature start <ID>` | Confere a ficha e abre a feature: cria a branch `feat/<ID>-<slug>` a partir de `origin/developer`, cria `progress/<ID>.md`, marca `in_progress`, faz o commit e o push | Implementado |
 | `hx feature start <ID> --sem-branch` | Igual, mas não cria branch nem commita: só muda a ficha e cria o progress no seu disco | Implementado |
 | `hx feature verify <ID>` | Roda cada comando da `verificacao` da ficha no contêiner. Tudo verde: grava `passing` e a evidência (data, commit, resultado por critério). Algo falhou numa ficha `passing`: grava `regressed` | Implementado |
-| `hx fixtures build [--check]` | Gerar as fixtures sintéticas e o gabarito; `--check` confere se estão em dia | Planejado: ficha HAR-03 (em revisão) |
+| `hx fixtures build [--check]` | Gera as fixtures sintéticas (cadastro, plano de contas em TXT, OFX) e o gabarito; `--check` confere se estão em dia | Implementado (HAR-03, HAR-05) |
 | `hx verify --e2e` | Rodar as jornadas de ponta a ponta | Planejado, sem ficha |
 | Checagem de arquitetura no `hx verify` | Conferir as regras de dependência entre módulos com `import-linter` | Planejado, sem ficha |
 
@@ -58,12 +58,12 @@ Comandos do guia v0.1 que **não existem** no código: `init`, `feature progress
 ### O que o `hx feature start` confere, nesta ordem
 
 1. A ficha existe e todas as fichas são válidas.
-2. `HX_USUARIO` é igual ao `responsavel` da ficha.
-3. O estado é `not_started` ou `regressed`.
-4. Todas as fichas de `depende_de` estão `passing`.
-5. Você não tem outra branch `feat/*` fora da `developer` (WIP = 1).
-6. `git fetch origin` funciona e não existe `feat/<ID>-*` no origin.
-7. A árvore de trabalho está limpa.
+2. O estado é `not_started` ou `regressed`.
+3. Todas as fichas de `depende_de` estão `passing`.
+5. `git fetch origin` funciona e não existe `feat/<ID>-*` no origin.
+6. A árvore de trabalho está limpa.
+
+No modo intenso, o start **não exige que você seja o responsável**: qualquer dev pode pegar a ficha de outra pessoa, e quem inicia (`HX_USUARIO`) vira o `responsavel` da ficha e do progress, para auditoria. Ele também **não confere WIP** (outra branch `feat/*` ou PR aberto não bloqueia). O que trava é a dependência não `passing` e a branch `feat/<ID>-*` já existente no origin.
 
 Em terminal interativo, ele pergunta antes de criar a branch (`[s/N]`).
 
@@ -93,12 +93,14 @@ Os quatro primeiros você toca todo dia. Os demais, quando o assunto aparecer. A
 | `progress/<ID>.md` | Diário da feature: objetivo, próxima ação, bloqueios, feito, rodei, falhou, decisões. Nasce do `hx feature start` a partir de `docs/templates/progress.md` | Quem está com a feature; o agente preenche ao encerrar a sessão | Sim |
 | `planos/<ID>/plan.md` e `planos/<ID>/tasks.md` | Avaliação da ficha, decisões a confirmar e as tasks (T1 é sempre escrever os testes). Gerados pelo comando `/planejar <ID>` do Claude Code (`.claude/commands/planejar.md`) | O agente gera; só um humano marca o plan como aprovado | Sim |
 | PR template e rubrica | O template (`.github/pull_request_template.md`) pede a tabela critério → teste. A rubrica (`docs/rubrica-revisao.md`) tem 6 itens de 0 a 2 pontos | Template: donos do harness. Rubrica: quem revisa | Sim. Ver [Regras e revisão de PR](/lastro-lancamentos/harness/regras/) |
-| `docs/decisoes/DECISIONS.md` | Registro das decisões: ID, data, status, decisão, motivo e fichas afetadas | A líder decide; registro por PR | Vazio na `developer`; o conteúdo de 18/11 está na branch `fichas/onda-s1`, ainda não mesclada |
+| `docs/decisoes/DECISIONS.md` | Registro das decisões: ID, data, status, decisão, motivo e fichas afetadas | A líder decide; registro por PR | Sim |
 | `docs/SECURITY.md` | Regras de dados do repositório público, anonimização e checagem automática | Guardião de dados | Sim |
 | `docs/templates/` | Modelos de ficha, progress, plan e tasks | Donos do harness | Sim |
-| `docs/requisitos/requisitos_lastro.json` | Os 85 RFs como dados, fonte das fichas | Líder | Só na branch `fichas/onda-s1` |
+| `docs/requisitos/requisitos_lastro.json` | Os 85 RFs como dados, fonte das fichas | Líder | Sim |
 | `tools/harness.py` | O script do processo (não é agente): valida fichas, abre features, roda verificações e grava estados. Mesmo resultado em qualquer máquina | Donos do harness | Sim |
 | `.github/workflows/pr.yml` | Roda `hx verify` e `hx check-clean` em todo push e todo PR | Donos do harness | Sim |
+| `.github/workflows/project-sync.yml` | Espelha as fichas no Project da organização (HX-11, HX-12) | Donos do harness | Sim |
+| `.github/CODEOWNERS` | Donos por pasta: `tools/`, `.github/` e `features/` com caio-nascime e camposs04; o resto, com qualquer pessoa do time | Donos do harness | Sim |
 | `docs/qualidade.md` | Registro de qualidade da semana | Donos do harness | Arquivo vazio |
 
 :::note[Planejado]
@@ -128,4 +130,4 @@ O diagrama com os gatilhos de cada transição está em [Orquestração](/lastro
 Nenhum comando do `hx` grava `blocked` nem tira uma ficha de `blocked`. Hoje isso é um PR na ficha feito pelo dono do harness (AGENTS.md, regra 2). O `hx` recusa iniciar ou verificar uma ficha `blocked`. Sem ficha.
 :::
 
-Fontes: `tools/harness.py`, `tools/hx`, `tools/hx.ps1`, `AGENTS.md`, `.claude/commands/planejar.md`, `.github/workflows/pr.yml` e `docs/templates/` (branch `developer`, 18/11/2026); `docs/decisoes/DECISIONS.md` (branch `fichas/onda-s1`).
+Fontes: `tools/harness.py`, `tools/hx`, `tools/hx.ps1`, `AGENTS.md`, `.claude/commands/planejar.md`, `.github/workflows/pr.yml` e `docs/templates/` (branch `developer`, 18/11/2026); `docs/decisoes/DECISIONS.md`, `.github/CODEOWNERS`, `hx fixtures build` e `project-sync.yml` conferidos na `developer` em 02/12/2026 (`20eb544`).

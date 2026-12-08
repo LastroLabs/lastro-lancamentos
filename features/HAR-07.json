@@ -1,0 +1,122 @@
+{
+  "id": "HAR-07",
+  "titulo": "Material da demo final",
+  "modulo": "harness",
+  "requisitos": [
+    "BD-07"
+  ],
+  "prioridade": "must",
+  "onda": 4,
+  "essencial": false,
+  "estado": "passing",
+  "responsavel": "marrathomaz",
+  "depende_de": [
+    "NUC-05"
+  ],
+  "bloqueada_por": null,
+  "tipo_verificacao": "comando",
+  "criterios": [
+    {
+      "id": "c1",
+      "descricao": "Ambiente completo",
+      "exemplo": {
+        "entrada": "Banco zerado → EMP-1 com 3 contas, plano, regras, contas de sócio, transitória, conta contábil; segunda execução",
+        "saida": "\"O ambiente já está pronto. Nada foi alterado.\""
+      }
+    },
+    {
+      "id": "c2",
+      "descricao": "Fixtures intactas",
+      "exemplo": {
+        "entrada": "hx fixtures build",
+        "saida": "mesmos números de EMP-1, EMP-2 e EMP-9 de antes"
+      }
+    },
+    {
+      "id": "c3",
+      "descricao": "PDFs determinísticos e limpos",
+      "exemplo": {
+        "entrada": "Duas vezes → idênticos; o período declarado cobre o mês (01/11 a 30/11); hx check-clean",
+        "saida": "0"
+      }
+    },
+    {
+      "id": "c4",
+      "descricao": "Cada camada presente aparece",
+      "exemplo": {
+        "entrada": "Fluxo com os PDFs da demo, IA falsa e as regras despesa e receita que o setup configura no EMP-1",
+        "saida": "cada origem das camadas já mergeadas aparece ao menos uma vez no hx demo score (o teste descobre as camadas presentes; não compara com números escritos); com a PER-01 presente, uma pergunta de débito respondida com despesa faz aparecer a origem cliente"
+      }
+    },
+    {
+      "id": "c5",
+      "descricao": "A recusa continua",
+      "exemplo": {
+        "entrada": "A recusa continua",
+        "saida": "O hx demo pdf ainda grava o PDF da recusa da HAR-06; tests/harness/test_demo_tools.py:334 verde"
+      }
+    }
+  ],
+  "verificacao": [
+    {
+      "criterio": "c1",
+      "comando": "pytest tests/harness/test_demo_final.py::test_har07_c1_ambiente_completo -q"
+    },
+    {
+      "criterio": "c2",
+      "comando": "pytest tests/harness/test_demo_final.py::test_har07_c2_fixtures_intactas -q"
+    },
+    {
+      "criterio": "c3",
+      "comando": "pytest tests/harness/test_demo_final.py::test_har07_c3_pdfs_deterministicos_limpos -q"
+    },
+    {
+      "criterio": "c4",
+      "comando": "pytest tests/harness/test_demo_final.py::test_har07_c4_cada_camada_presente_aparece -q"
+    },
+    {
+      "criterio": "c5",
+      "comando": "pytest tests/harness/test_demo_final.py::test_har07_c5_recusa_continua -q"
+    },
+    {
+      "criterio": "c5",
+      "comando": "pytest tests/harness/test_demo_tools.py -q"
+    }
+  ],
+  "evidencia": {
+    "verificado_em": "2026-12-08T02:11:59Z",
+    "commit": "fff97705d1cf",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/harness/test_demo_final.py::test_har07_c1_ambiente_completo -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/harness/test_demo_final.py::test_har07_c2_fixtures_intactas -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/harness/test_demo_final.py::test_har07_c3_pdfs_deterministicos_limpos -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/harness/test_demo_final.py::test_har07_c4_cada_camada_presente_aparece -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c5",
+        "comando": "pytest tests/harness/test_demo_final.py::test_har07_c5_recusa_continua -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c5",
+        "comando": "pytest tests/harness/test_demo_tools.py -q",
+        "resultado": "ok"
+      }
+    ]
+  }
+}

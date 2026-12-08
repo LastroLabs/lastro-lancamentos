@@ -11,8 +11,8 @@ O mapa geral (papéis, comandos, artefatos, ondas e a máquina de estados com os
 
 | Passo | Quem age | Estado | O que acontece |
 |---|---|---|---|
-| 1. Ficha com responsável | Líder | `not_started` | A ficha entra na `developer` por PR, com o `responsavel` igual ao handle do GitHub de quem vai fazer. Se `HX_USUARIO` não bater com `responsavel`, o `hx feature start` recusa. |
-| 2. Começar a feature | Dev e `hx` | `in_progress` | `hx feature start <ID>` confere estado, dependências e WIP, cria a branch a partir de `origin/developer`, cria o progress, muda o estado, commita e faz push. Não chama o agente. |
+| 1. Ficha com responsável | Líder | `not_started` | A ficha entra na `developer` por PR, com o `responsavel` igual ao handle do GitHub de quem vai fazer. No modo intenso, o `hx feature start` aceita quem não é o responsável e grava quem iniciou como novo `responsavel`. |
+| 2. Começar a feature | Dev e `hx` | `in_progress` | `hx feature start <ID>` confere estado e dependências, cria a branch a partir de `origin/developer`, cria o progress, muda o estado, commita e faz push. Não chama o agente. |
 | 3. Planejar | Agente, depois a dev | `in_progress` | Em sessão nova, `/planejar <ID>` gera `planos/<ID>/plan.md` e `planos/<ID>/tasks.md`. Um humano responde o que está em "A decidir" e aprova o plan. |
 | 4. Testes primeiro | Agente e dev | `in_progress` | A task T1 escreve os testes com os nomes que a ficha cita. Eles devem falhar. Commit só de testes, com o hash anotado para o PR. |
 | 5. Implementar | Agente | `in_progress` | Sessão nova do agente, com uma regra fixa: implementar até passar, sem editar `tests/`. Se o teste parecer errado, pare e avise (AGENTS.md, regra 3). |
@@ -20,7 +20,7 @@ O mapa geral (papéis, comandos, artefatos, ondas e a máquina de estados com os
 | 7. Abrir o PR | Dev | `passing` (na branch) | PR para a `developer`. O template pede a tabela critério → teste, o hash do commit de testes, as evidências e os checklists. |
 | 8. Revisão e merge | Revisor e CI | `passing` (na `developer`) | A CI (`pr.yml`) roda `hx verify` e `hx check-clean`. O revisor roda `hx feature verify` na própria máquina, dá a nota pela rubrica e faz o merge na `developer`. |
 
-Depois do merge, a dev pode abrir a próxima feature (WIP = 1).
+A dev pode abrir a próxima feature sem esperar o merge (modo intenso); só as dependências precisam estar `passing`.
 
 ### Nome da branch
 
@@ -91,8 +91,8 @@ Com o harness, o teste nasce do requisito, não do código, e o gabarito vem de 
 | Camada | O que cobre | Status |
 |---|---|---|
 | Módulo | Testes por feature, escritos antes do código a partir dos critérios da ficha. Rodam no `hx verify` e no `hx feature verify` | Implementado |
-| Contratos e arquitetura | Garantem que os módulos conversam como combinado e que só a pasta `ia/` fala com o LLM | Planejado: o `hx verify` mostra "Arquitetura: PULADO"; sem ficha |
-| Jornadas E2E | Um extrato falso é gerado a partir de um razão conhecido, então o gabarito já nasce junto. O Excel final é comparado com ele | Planejado: o gerador vem da ficha HAR-03 (em revisão); o `hx verify` mostra "E2E: PULADO" |
+| Contratos e arquitetura | Garantem que os módulos conversam como combinado e que só a pasta `ai/` fala com o LLM | Planejado: o `hx verify` mostra "Arquitetura: PULADO"; sem ficha |
+| Jornadas E2E | Um extrato falso é gerado a partir de um razão conhecido, então o gabarito já nasce junto. O Excel final é comparado com ele | Planejado: o gerador de fixtures e gabarito já existe (`hx fixtures build`, HAR-03), mas o `hx verify` ainda mostra "E2E: PULADO" e não há ficha para as jornadas |
 
 Para a IA: provedor falso nos testes (sem custo e sem rede) e um conjunto fixo de 40 a 60 casos, com cerca de 20% reservado como prova final.
 

@@ -62,6 +62,16 @@ Evite `l`, `O`, `I` e nomes de uma letra (exceto índice curto em laço). Nome d
 - Use **nomes de arquivo únicos** em todo o projeto (o `test_service.py` repetido em duas pastas pode dar "import file mismatch" sem `__init__.py`). `[definir]` ou configure `--import-mode=importlib`.
 - Dado de teste é sintético (`fixtures/`), nunca extrato real (AGENTS.md, regra 1).
 
+**Testes em paralelo** (`pytest-xdist`, issue #93)
+
+A suíte completa roda em vários processos ao mesmo tempo. Um teste executado sozinho, como no `hx feature verify`, roda em série. Cada processo tem as próprias fixtures de sessão. O teste não sabe que está em paralelo e não precisa de ajuste, desde que siga estas regras:
+- **Arquivo só em pasta temporária.** Use `tmp_path` (ou `tmp_path_factory`). Não escreva em pasta fixa do repositório (`fixtures/`, `progress/`, `web/dist`): dois processos escrevendo juntos se atropelam.
+- **Nada com nome ou porta fixos.** Banco, container, arquivo e porta recebem nome aleatório ou vêm de uma fixture (`fresh_database` e as fixtures de banco migrado já fazem isso).
+- **Nenhum teste depende de outro.** A ordem muda a cada execução; cada teste prepara o que usa.
+- **Estado global só com `monkeypatch`.** Variável de ambiente, `chdir` ou variável de módulo: use `monkeypatch`, que desfaz sozinho no fim do teste.
+- **Recurso que não pode ser dividido vira grupo.** Testes que precisam usar a mesma coisa em sequência (ex.: os do front, que dividem `web/node_modules` e `web/dist`) ganham `xdist_group` e rodam no mesmo processo. O grupo é registrado no `tests/conftest.py`, não em cada teste.
+- **Falha que aparece "às vezes"** costuma ser uma dessas regras quebrada. Para investigar, rode em série com `pytest -n 0`.
+
 ## 3. TypeScript e React
 
 Base: guia de código do TypeScript (Microsoft), convenções do React, `eslint` + `typescript-eslint` + `prettier`.
@@ -91,6 +101,8 @@ Base: guia de código do TypeScript (Microsoft), convenções do React, `eslint`
 - Campos da API: o corpo JSON usa `snake_case` (padrão do FastAPI/Pydantic); a conversão para `camelCase` acontece **só** em `web/src/api/`. `[definir]` alternativa: configurar alias no Pydantic.
 
 ## 4. SQL e banco (PostgreSQL)
+
+**Exceções da DB-01, decididas pelo responsável em 23/11/2026:** os nomes físicos de tabelas e colunas permanecem exatamente como na ficha `features/DB-01.json`, em português e no singular (`escritorio`, `usuario`, `membro`, `sessao`, `convite`, `cliente`, `atribuicao`). A exceção não se estende a outros módulos; classes Python e convenção central seguem D2 confirmado no plano DB-01. A DB-01 cria o esquema e suas restrições; as políticas RLS ficam na NUC-03, cuja conclusão é obrigatória antes do uso com dados de piloto. Não criar políticas permissivas para contornar essa divisão. Estas exceções prevalecem sobre as regras gerais de nomes e de RLS na mesma migração abaixo; não dispensam isolamento no produto. Registro: `docs/decisoes/DECISIONS.md`, seção 5.
 
 Base: convenções da comunidade PostgreSQL; os identificadores têm no máximo **63 caracteres** e, sem aspas, o Postgres os grava em minúsculas.
 
@@ -148,6 +160,8 @@ Um conceito, um nome. Use sempre o da coluna inglesa em código, banco, rotas e 
 | cliente | `client` | empresa atendida |
 | sócio | `partner` | |
 | carteira | `portfolio` | clientes atribuídos a um contador |
+| competência | `period` | mês de trabalho de um cliente, sempre no dia 1; classe `Period`, tabela `competencia` (nome físico em português pela DB-03/B2) |
+| link do cliente | `client_link` | acesso do cliente sem login a uma competência; o banco guarda só o hash do código; classe `ClientLink`, tabela `link_cliente` (DB-03/B2) |
 | conta bancária | `bank_account` | |
 | extrato | `statement` | |
 | movimentação | `transaction` | linha do extrato; evite `movement` |

@@ -1,0 +1,218 @@
+{
+  "id": "NUC-06",
+  "titulo": "Fundação: camadas da classificação e contratos",
+  "modulo": "classification",
+  "requisitos": [
+    "RF-CLA-02a",
+    "RF-CLA-02c",
+    "RF-PER-01"
+  ],
+  "prioridade": "must",
+  "onda": 4,
+  "essencial": false,
+  "estado": "passing",
+  "responsavel": "caio-nascime",
+  "depende_de": [
+    "NUC-05"
+  ],
+  "bloqueada_por": null,
+  "tipo_verificacao": "comando",
+  "criterios": [
+    {
+      "id": "c1",
+      "descricao": "Comportamento idêntico",
+      "exemplo": {
+        "entrada": "Comportamento idêntico",
+        "saida": "pytest tests/classification tests/api tests/review -q verde; os únicos testes de outra ficha editados são o rglob do teste de fronteira e a ClassifyResponse de test_api_demo_flow.py:338 (R16; conferido na revisão)"
+      }
+    },
+    {
+      "id": "c2",
+      "descricao": "Camadas novas neutras",
+      "exemplo": {
+        "entrada": "Camadas novas neutras",
+        "saida": "Com os opcionais no padrão, partner, own_transfer, similar e operation devolvem {}"
+      }
+    },
+    {
+      "id": "c3",
+      "descricao": "A regra de imports vale nas camadas",
+      "exemplo": {
+        "entrada": "Arquivo de teste em layers/ importando lastro.access",
+        "saida": "o teste de fronteira acusa"
+      }
+    },
+    {
+      "id": "c4",
+      "descricao": "Contexto",
+      "exemplo": {
+        "entrada": "EMP-1 com transitória 9999, sócios \"SOCIO TESTE 01/02\", contas de sócio vazias",
+        "saida": "transitory_code \"9999\", partners com os dois, partner_accounts (None, None), client_name \"CLIENTE SINTETICO 1\""
+      }
+    },
+    {
+      "id": "c5",
+      "descricao": "Contas de sócio",
+      "exemplo": {
+        "entrada": "set_partner_account(…, \"saida\", \"4104\", …) → get_partner_accounts com outflow_code \"4104\"; 41 (grupo) → InvalidRuleAccountError com a mensagem de grupo; sem plano",
+        "saida": "mensagem de plano ausente"
+      }
+    },
+    {
+      "id": "c6",
+      "descricao": "Ordem no statement_flow",
+      "exemplo": {
+        "entrada": "Com um create_questions falso que registra o estado do extrato no momento da chamada → estado aguardando (ainda não concluida); depois → concluida. Com um create_questions que levanta IntegrityError",
+        "saida": "extrato concluida, sugestões gravadas"
+      }
+    },
+    {
+      "id": "c7",
+      "descricao": "Leituras",
+      "exemplo": {
+        "entrada": "Pergunta respondida semeada com duas linhas",
+        "saida": "answers_for devolve as duas; count_open só abertas do mês; last_export a mais recente ou None; open_questions_for devolve só linhas de pergunta aberta e viva"
+      }
+    },
+    {
+      "id": "c8",
+      "descricao": "Regra que saiu do plano",
+      "exemplo": {
+        "entrada": "Regra tarifa → 4101; plano novo sem 4101",
+        "saida": "classification_context(...).rule_accounts sem tarifa; a tarifa vira nenhuma com missing_rule_kind"
+      }
+    },
+    {
+      "id": "c9",
+      "descricao": "Prefixos publicados",
+      "exemplo": {
+        "entrada": "Prefixos publicados",
+        "saida": "from lastro.classification.service import TRANSFER_PREFIXES, normalize_pattern funciona; a lista tem os prefixos da 9.13"
+      }
+    },
+    {
+      "id": "c10",
+      "descricao": "Contratos publicados",
+      "exemplo": {
+        "entrada": "Imports e assinaturas dos contratos de questions, export, registry, access e uploads; stubs cancel_question e reapply_answers; --socio do comando rule_accounts",
+        "saida": "Importam e têm a assinatura do plano; create_questions e reapply_answers devolvem 0; cancel_question levanta NotImplementedError; --socio entrada|saida grava a conta do sócio"
+      }
+    }
+  ],
+  "verificacao": [
+    {
+      "criterio": "c1",
+      "comando": "pytest tests/classification -q"
+    },
+    {
+      "criterio": "c1",
+      "comando": "pytest tests/api -q"
+    },
+    {
+      "criterio": "c1",
+      "comando": "pytest tests/review -q"
+    },
+    {
+      "criterio": "c2",
+      "comando": "pytest tests/classification/test_classification_layers_base.py::test_nuc06_c2_camadas_novas_neutras -q"
+    },
+    {
+      "criterio": "c3",
+      "comando": "pytest tests/classification/test_classification_layers_base.py::test_nuc06_c3_regra_imports_vale_camadas -q"
+    },
+    {
+      "criterio": "c4",
+      "comando": "pytest tests/registry/test_registry_partner_accounts.py::test_nuc06_c4_contexto -q"
+    },
+    {
+      "criterio": "c5",
+      "comando": "pytest tests/registry/test_registry_partner_accounts.py::test_nuc06_c5_contas_socio -q"
+    },
+    {
+      "criterio": "c6",
+      "comando": "pytest tests/api/test_api_flow_order.py::test_nuc06_c6_ordem_statement_flow -q"
+    },
+    {
+      "criterio": "c7",
+      "comando": "pytest tests/questions/test_questions_reads.py::test_nuc06_c7_leituras -q"
+    },
+    {
+      "criterio": "c8",
+      "comando": "pytest tests/registry/test_registry_partner_accounts.py::test_nuc06_c8_regra_saiu_plano -q"
+    },
+    {
+      "criterio": "c9",
+      "comando": "pytest tests/classification/test_classification_layers_base.py::test_nuc06_c9_prefixos_publicados -q"
+    },
+    {
+      "criterio": "c10",
+      "comando": "pytest tests/classification/test_classification_layers_base.py::test_nuc06_c10_contratos_publicados -q"
+    }
+  ],
+  "evidencia": {
+    "verificado_em": "2026-12-06T04:22:01Z",
+    "commit": "cf6551f83a74",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/classification -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/api -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/review -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/classification/test_classification_layers_base.py::test_nuc06_c2_camadas_novas_neutras -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/classification/test_classification_layers_base.py::test_nuc06_c3_regra_imports_vale_camadas -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/registry/test_registry_partner_accounts.py::test_nuc06_c4_contexto -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c5",
+        "comando": "pytest tests/registry/test_registry_partner_accounts.py::test_nuc06_c5_contas_socio -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c6",
+        "comando": "pytest tests/api/test_api_flow_order.py::test_nuc06_c6_ordem_statement_flow -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c7",
+        "comando": "pytest tests/questions/test_questions_reads.py::test_nuc06_c7_leituras -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c8",
+        "comando": "pytest tests/registry/test_registry_partner_accounts.py::test_nuc06_c8_regra_saiu_plano -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c9",
+        "comando": "pytest tests/classification/test_classification_layers_base.py::test_nuc06_c9_prefixos_publicados -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c10",
+        "comando": "pytest tests/classification/test_classification_layers_base.py::test_nuc06_c10_contratos_publicados -q",
+        "resultado": "ok"
+      }
+    ]
+  }
+}

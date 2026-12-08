@@ -1,0 +1,131 @@
+{
+  "id": "CAD-10",
+  "titulo": "Cadastro do cliente na tela: sócios, contas bancárias, editar e inativar",
+  "modulo": "web",
+  "requisitos": [
+    "RF-CLA-02c",
+    "RF-EXP-04"
+  ],
+  "prioridade": "should",
+  "onda": 4,
+  "essencial": false,
+  "estado": "passing",
+  "responsavel": "jvsauma",
+  "depende_de": [
+    "NUC-07"
+  ],
+  "bloqueada_por": null,
+  "tipo_verificacao": "comando",
+  "criterios": [
+    {
+      "id": "c1",
+      "descricao": "Sócios",
+      "exemplo": {
+        "entrada": "Lista; adicionar → POST; vazio",
+        "saida": "mensagem da API"
+      }
+    },
+    {
+      "id": "c2",
+      "descricao": "Contas",
+      "exemplo": {
+        "entrada": "Banco por código com nome e apelido; meses; PATCH do apelido; troca de banco",
+        "saida": "BANK_CHANGE_MESSAGE"
+      }
+    },
+    {
+      "id": "c3",
+      "descricao": "Erros",
+      "exemplo": {
+        "entrada": "409 de apelido → texto; 403",
+        "saida": "texto"
+      }
+    },
+    {
+      "id": "c4",
+      "descricao": "Editar o nome",
+      "exemplo": {
+        "entrada": "{name: \"NOVO NOME\"} → 200; vazio",
+        "saida": "422"
+      }
+    },
+    {
+      "id": "c5",
+      "descricao": "Inativar",
+      "exemplo": {
+        "entrada": "Chefe → 204; some da carteira; link → 404; contador",
+        "saida": "403"
+      }
+    },
+    {
+      "id": "c6",
+      "descricao": "Máscara do CNPJ",
+      "exemplo": {
+        "entrada": "11222333000100",
+        "saida": "11.222.333/0001-00 no ClientHeader"
+      }
+    }
+  ],
+  "verificacao": [
+    {
+      "criterio": "c1",
+      "comando": "pytest tests/web/test_web_partners_bank_accounts.py::test_cad10_c1_socios -q"
+    },
+    {
+      "criterio": "c2",
+      "comando": "pytest tests/web/test_web_partners_bank_accounts.py::test_cad10_c2_contas -q"
+    },
+    {
+      "criterio": "c3",
+      "comando": "pytest tests/web/test_web_partners_bank_accounts.py::test_cad10_c3_erros -q"
+    },
+    {
+      "criterio": "c4",
+      "comando": "pytest tests/registry/test_registry_client_admin.py::test_cad10_c4_editar_nome -q"
+    },
+    {
+      "criterio": "c5",
+      "comando": "pytest tests/registry/test_registry_client_admin.py::test_cad10_c5_inativar -q"
+    },
+    {
+      "criterio": "c6",
+      "comando": "pytest tests/web/test_web_client_header.py::test_cad10_c6_mascara_cnpj -q"
+    }
+  ],
+  "evidencia": {
+    "verificado_em": "2026-12-06T15:20:52Z",
+    "commit": "832bf51332b5",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/web/test_web_partners_bank_accounts.py::test_cad10_c1_socios -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/web/test_web_partners_bank_accounts.py::test_cad10_c2_contas -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/web/test_web_partners_bank_accounts.py::test_cad10_c3_erros -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/registry/test_registry_client_admin.py::test_cad10_c4_editar_nome -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c5",
+        "comando": "pytest tests/registry/test_registry_client_admin.py::test_cad10_c5_inativar -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c6",
+        "comando": "pytest tests/web/test_web_client_header.py::test_cad10_c6_mascara_cnpj -q",
+        "resultado": "ok"
+      }
+    ]
+  }
+}

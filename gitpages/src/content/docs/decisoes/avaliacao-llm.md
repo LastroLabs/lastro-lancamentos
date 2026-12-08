@@ -78,14 +78,14 @@ O estudo avisa que não encontrou benchmarks de juízes para esses modelos. A es
 ### Plano em fases
 
 :::note[Planejado]
-O plano cita `hx verify --e2e`, `hx fixtures build` e `noturno.yml`. Nenhum existe hoje em `tools/harness.py` nem em `.github/workflows/`. O `fixtures build` será entregue pela ficha HAR-03 (em revisão); `--e2e` e o noturno ainda não têm ficha.
+O plano cita `hx verify --e2e`, `hx fixtures build` e `noturno.yml`. Em 02/12/2026, só o `hx fixtures build` existe (HAR-03, `passing`). O `--e2e` e o `noturno.yml` não existem e não têm ficha.
 :::
 
 | Fase | Entregável | Dependência |
 |---|---|---|
 | 0. Golden set | Rótulos da contadora (fora do repositório) convertidos em casos do `fixtures build` | Tempo da contadora; onde guardar os rótulos reais |
 | 1. Métricas determinísticas | Leitura, validação, classificação e exportação medidas no `verify --e2e` | Fase 0 |
-| 2. Juiz de perguntas | Prompt versionado em `src/lastro/ia/`, rubrica e feature "juiz validado" | Fase 0; modelo do juiz |
+| 2. Juiz de perguntas | Prompt versionado em `src/lastro/ai/`, rubrica e feature "juiz validado" | Fase 0; modelo do juiz |
 | 3. Noturno e sinal de produção | Métricas e juiz no `noturno.yml`; registro de aceitou/editou na revisão | Fases 1 e 2; piloto; orçamento |
 | 4. Depois do MVP | Segundo juiz, par a par entre versões, juiz fine-tuned | Rótulos acumulados do piloto |
 

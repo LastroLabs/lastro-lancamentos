@@ -1,0 +1,247 @@
+{
+  "id": "REV-02",
+  "titulo": "Perguntas nas telas: o cliente responde, o contador vê e cancela",
+  "modulo": "review",
+  "requisitos": [
+    "RF-REV-01",
+    "RF-PER-01",
+    "RF-PER-03",
+    "RF-PER-04",
+    "RF-PER-06",
+    "RF-AVI-02"
+  ],
+  "prioridade": "must",
+  "onda": 4,
+  "essencial": false,
+  "estado": "passing",
+  "responsavel": "RaissaOliveira19",
+  "depende_de": [
+    "NUC-06",
+    "NUC-07"
+  ],
+  "bloqueada_por": null,
+  "tipo_verificacao": "comando",
+  "criterios": [
+    {
+      "id": "c1",
+      "descricao": "Resposta com conta",
+      "exemplo": {
+        "entrada": "Linha 3101/cliente",
+        "saida": "client_confirmed, client_answer.kind 'receita'"
+      }
+    },
+    {
+      "id": "c2",
+      "descricao": "Resposta sem conta fica pendente",
+      "exemplo": {
+        "entrada": "Resposta despesa sem conta → pending, conta nula, client_answer.kind 'despesa'; \"Não sei\"",
+        "saida": "pending, client_answer.kind 'nao_sei'"
+      }
+    },
+    {
+      "id": "c3",
+      "descricao": "Sai do grupo depois da revisão",
+      "exemplo": {
+        "entrada": "Trocar a linha de c2 para 4102",
+        "saida": "ready, trocada"
+      }
+    },
+    {
+      "id": "c4",
+      "descricao": "Aceitar em lote",
+      "exemplo": {
+        "entrada": "Linhas do grupo com conta → aceitas; linha sem conta no lote",
+        "saida": "422 (regra da REV-01)"
+      }
+    },
+    {
+      "id": "c5",
+      "descricao": "Testes da REV-01",
+      "exemplo": {
+        "entrada": "Testes da REV-01",
+        "saida": "Verdes sem edição (sem respostas, os grupos não mudam)"
+      }
+    },
+    {
+      "id": "c6",
+      "descricao": "Tela da revisão",
+      "exemplo": {
+        "entrada": "Item com client_answer → \"O cliente disse: Venda ou recebimento de cliente\"; origem parecidas → selo \"Parecida\"; cliente",
+        "saida": "selo \"Cliente\""
+      }
+    },
+    {
+      "id": "c7",
+      "descricao": "Cliente vê o grupo e as opções",
+      "exemplo": {
+        "entrada": "API falsa com um grupo de 2 créditos e um débito",
+        "saida": "\"R$ 1.500,00\" e \"R$ 300,00\" no grupo, com a descrição de cada linha; 5 opções em cada pergunta"
+      }
+    },
+    {
+      "id": "c8",
+      "descricao": "Cliente responde",
+      "exemplo": {
+        "entrada": "Tocar \"Venda ou recebimento de cliente\"",
+        "saida": "POST …/answer com {kind: \"receita\"}; \"Respondido. Obrigado!\""
+      }
+    },
+    {
+      "id": "c9",
+      "descricao": "Consulta enquanto classifica",
+      "exemplo": {
+        "entrada": "'classificando' e depois 'pronto' com 1 pergunta",
+        "saida": "aparece sem recarregar (relógio falso)"
+      }
+    },
+    {
+      "id": "c10",
+      "descricao": "Erros e vazio na página do cliente",
+      "exemplo": {
+        "entrada": "409 → texto da API; lista vazia",
+        "saida": "\"Nenhuma pergunta por enquanto. Obrigado!\""
+      }
+    },
+    {
+      "id": "c11",
+      "descricao": "Cancelar pela API",
+      "exemplo": {
+        "entrada": "Pergunta aberta semeada no banco → POST …/questions/{id}/cancel → 204; situacao cancelada, cancelada_por e cancelada_em preenchidos; viva false nas linhas; questions.open_questions_for não devolve mais a linha; ReviewItem.open_question_id nulo; de novo → 409; contador_b → 404; chefe_1 não atribuído",
+        "saida": "403"
+      }
+    },
+    {
+      "id": "c12",
+      "descricao": "Cancelar pela tela",
+      "exemplo": {
+        "entrada": "Linha com open_question_id → \"Pergunta enviada ao cliente\" e \"Cancelar pergunta\"; clicar",
+        "saida": "POST …/cancel; o quadro recarrega"
+      }
+    }
+  ],
+  "verificacao": [
+    {
+      "criterio": "c1",
+      "comando": "pytest tests/review/test_review_client_answers.py::test_rev02_c1_resposta_conta -q"
+    },
+    {
+      "criterio": "c2",
+      "comando": "pytest tests/review/test_review_client_answers.py::test_rev02_c2_resposta_sem_conta_fica_pendente -q"
+    },
+    {
+      "criterio": "c3",
+      "comando": "pytest tests/review/test_review_client_answers.py::test_rev02_c3_sai_grupo_depois_revisao -q"
+    },
+    {
+      "criterio": "c4",
+      "comando": "pytest tests/review/test_review_client_answers.py::test_rev02_c4_aceitar_lote -q"
+    },
+    {
+      "criterio": "c5",
+      "comando": "pytest tests/review/test_review_client_answers.py::test_rev02_c5_testes_rev_01 -q"
+    },
+    {
+      "criterio": "c5",
+      "comando": "pytest tests/review -q"
+    },
+    {
+      "criterio": "c6",
+      "comando": "pytest tests/web/test_web_review_client_answer.py::test_rev02_c6_tela_revisao -q"
+    },
+    {
+      "criterio": "c7",
+      "comando": "pytest tests/web/test_web_client_questions.py::test_rev02_c7_cliente_ve_grupo_opcoes -q"
+    },
+    {
+      "criterio": "c8",
+      "comando": "pytest tests/web/test_web_client_questions.py::test_rev02_c8_cliente_responde -q"
+    },
+    {
+      "criterio": "c9",
+      "comando": "pytest tests/web/test_web_client_questions.py::test_rev02_c9_consulta_enquanto_classifica -q"
+    },
+    {
+      "criterio": "c10",
+      "comando": "pytest tests/web/test_web_client_questions.py::test_rev02_c10_erros_vazio_pagina_cliente -q"
+    },
+    {
+      "criterio": "c11",
+      "comando": "pytest tests/questions/test_questions_cancel.py::test_rev02_c11_cancelar_pela_api -q"
+    },
+    {
+      "criterio": "c12",
+      "comando": "pytest tests/web/test_web_review_client_answer.py::test_rev02_c12_cancelar_pela_tela -q"
+    }
+  ],
+  "evidencia": {
+    "verificado_em": "2026-12-07T00:07:09Z",
+    "commit": "9cc3900e55e4",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/review/test_review_client_answers.py::test_rev02_c1_resposta_conta -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/review/test_review_client_answers.py::test_rev02_c2_resposta_sem_conta_fica_pendente -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/review/test_review_client_answers.py::test_rev02_c3_sai_grupo_depois_revisao -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/review/test_review_client_answers.py::test_rev02_c4_aceitar_lote -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c5",
+        "comando": "pytest tests/review/test_review_client_answers.py::test_rev02_c5_testes_rev_01 -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c5",
+        "comando": "pytest tests/review -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c6",
+        "comando": "pytest tests/web/test_web_review_client_answer.py::test_rev02_c6_tela_revisao -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c7",
+        "comando": "pytest tests/web/test_web_client_questions.py::test_rev02_c7_cliente_ve_grupo_opcoes -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c8",
+        "comando": "pytest tests/web/test_web_client_questions.py::test_rev02_c8_cliente_responde -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c9",
+        "comando": "pytest tests/web/test_web_client_questions.py::test_rev02_c9_consulta_enquanto_classifica -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c10",
+        "comando": "pytest tests/web/test_web_client_questions.py::test_rev02_c10_erros_vazio_pagina_cliente -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c11",
+        "comando": "pytest tests/questions/test_questions_cancel.py::test_rev02_c11_cancelar_pela_api -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c12",
+        "comando": "pytest tests/web/test_web_review_client_answer.py::test_rev02_c12_cancelar_pela_tela -q",
+        "resultado": "ok"
+      }
+    ]
+  }
+}

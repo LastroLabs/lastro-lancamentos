@@ -1,0 +1,99 @@
+{
+  "id": "WEB-08",
+  "titulo": "Tela de exportação",
+  "modulo": "web",
+  "requisitos": [
+    "RF-EXP-01",
+    "RF-EXP-02",
+    "RF-EXP-03",
+    "RF-AVI-02"
+  ],
+  "prioridade": "must",
+  "onda": 4,
+  "essencial": false,
+  "estado": "passing",
+  "responsavel": "RaissaOliveira19",
+  "depende_de": [
+    "NUC-07"
+  ],
+  "bloqueada_por": null,
+  "tipo_verificacao": "comando",
+  "criterios": [
+    {
+      "id": "c1",
+      "descricao": "Faltas",
+      "exemplo": {
+        "entrada": "2 faltas",
+        "saida": "as mensagens; botão desabilitado"
+      }
+    },
+    {
+      "id": "c2",
+      "descricao": "Conta do banco",
+      "exemplo": {
+        "entrada": "Escolher \"1101\"",
+        "saida": "PUT …/ledger-account"
+      }
+    },
+    {
+      "id": "c3",
+      "descricao": "Gerar e baixar",
+      "exemplo": {
+        "entrada": "Pronto",
+        "saida": "\"30 lançamentos, 4 na transitória · Entradas R$ … · Saídas R$ …\" e \"Baixar\""
+      }
+    },
+    {
+      "id": "c4",
+      "descricao": "Erros",
+      "exemplo": {
+        "entrada": "409 → faltas; rede",
+        "saida": "mensagem padrão"
+      }
+    }
+  ],
+  "verificacao": [
+    {
+      "criterio": "c1",
+      "comando": "pytest tests/web/test_web_export.py::test_web08_c1_faltas -q"
+    },
+    {
+      "criterio": "c2",
+      "comando": "pytest tests/web/test_web_export.py::test_web08_c2_conta_banco -q"
+    },
+    {
+      "criterio": "c3",
+      "comando": "pytest tests/web/test_web_export.py::test_web08_c3_gerar_baixar -q"
+    },
+    {
+      "criterio": "c4",
+      "comando": "pytest tests/web/test_web_export.py::test_web08_c4_erros -q"
+    }
+  ],
+  "evidencia": {
+    "verificado_em": "2026-12-06T19:19:45Z",
+    "commit": "b076927b139a",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/web/test_web_export.py::test_web08_c1_faltas -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/web/test_web_export.py::test_web08_c2_conta_banco -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/web/test_web_export.py::test_web08_c3_gerar_baixar -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/web/test_web_export.py::test_web08_c4_erros -q",
+        "resultado": "ok"
+      }
+    ]
+  }
+}

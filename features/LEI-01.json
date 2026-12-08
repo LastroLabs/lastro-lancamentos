@@ -1,0 +1,229 @@
+{
+  "id": "LEI-01",
+  "titulo": "Ler o extrato OFX de qualquer banco e preservar as palavras contábeis na anonimização",
+  "modulo": "parsing",
+  "requisitos": [
+    "RF-LEI-01",
+    "RF-LEI-02",
+    "RF-LEI-04",
+    "RF-SEG-03",
+    "RF-CLA-05"
+  ],
+  "prioridade": "must",
+  "onda": 3,
+  "essencial": false,
+  "estado": "passing",
+  "responsavel": "arthurlleite",
+  "depende_de": [
+    "HAR-03",
+    "IA-01"
+  ],
+  "bloqueada_por": null,
+  "tipo_verificacao": "comando",
+  "criterios": [
+    {
+      "id": "c1",
+      "descricao": "Lê o OFX 1.x inteiro, com cada movimentação igual ao gabarito",
+      "exemplo": {
+        "entrada": "ofx/EMP-1-01.ofx de synthetic_fixtures_dir",
+        "saida": "bank_code '001', start_date 01/10/2026, end_date 31/10/2026, closing_balance_cents -1000033, 30 transações somando -2021425; a primeira é (01/10/2026, -48626, 'CONTA ENERGIA', 'F220920001'); data, valor, descrição e id de cada uma iguais a gabaritos/EMP-1-01.json, na mesma ordem"
+      }
+    },
+    {
+      "id": "c2",
+      "descricao": "O valor vira centavos por texto, sem float",
+      "exemplo": {
+        "entrada": "TRNAMT -611.63, -611,63, 1500, 0.1, +25.00, -0,05 e 12.345 em OFX montados em tmp_path",
+        "saida": "-61163, -61163, 150000, 10, 2500, -5; 12.345 é recusado com 'O arquivo tem um valor que não conseguimos ler (linha N). Exporte o extrato de novo.', com N a linha do TRNAMT"
+      }
+    },
+    {
+      "id": "c3",
+      "descricao": "A data usa só os 8 primeiros dígitos, com ou sem hora e fuso",
+      "exemplo": {
+        "entrada": "DTPOSTED 20261027, 20261027120000[-3:BRT] e 20261332",
+        "saida": "27/10/2026 nos dois primeiros; o terceiro é recusado com 'O arquivo tem uma data que não conseguimos ler (linha N). Exporte o extrato de novo.'"
+      }
+    },
+    {
+      "id": "c4",
+      "descricao": "A codificação do cabeçalho preserva o acento",
+      "exemplo": {
+        "entrada": "OFX com CHARSET:1252 e MEMO 'PAGTO ALUGUEL ESCRITÓRIO' gravado em cp1252; o mesmo com ENCODING:UTF-8 e CHARSET:NONE gravado em UTF-8; o mesmo em UTF-8 sem CHARSET nem ENCODING",
+        "saida": "nos três a descrição é 'PAGTO ALUGUEL ESCRITÓRIO'"
+      }
+    },
+    {
+      "id": "c5",
+      "descricao": "Arquivo que não é extrato OFX legível é recusado com mensagem simples",
+      "exemplo": {
+        "entrada": "bytes começando com %PDF; texto qualquer; arquivo vazio; OFX sem STMTTRN; OFX com dois STMTRS",
+        "saida": "'Ainda não lemos PDF. Envie o extrato em OFX, que o banco oferece no internet banking.'; 'Este arquivo não é um extrato OFX. Exporte o extrato do internet banking no formato OFX e envie de novo.' para o texto e para o vazio; 'O arquivo não tem movimentações. Confira se exportou o período certo.'; 'O arquivo tem mais de uma conta. Exporte o extrato de uma conta por vez.'"
+      }
+    },
+    {
+      "id": "c6",
+      "descricao": "A descrição junta NAME e MEMO, e o identificador vem do FITID",
+      "exemplo": {
+        "entrada": "transação só com NAME 'ENERGIA  SA'; com NAME 'LOJA' e MEMO 'COMPRA 12'; com NAME e MEMO iguais 'TARIFA'; com FITID F220920030; sem FITID",
+        "saida": "'ENERGIA SA'; 'LOJA COMPRA 12'; 'TARIFA'; external_id 'F220920030'; external_id None"
+      }
+    },
+    {
+      "id": "c7",
+      "descricao": "O banco é normalizado para 3 dígitos e o saldo final ausente não é erro",
+      "exemplo": {
+        "entrada": "BANKID 1, 0001, 077 e ausente; OFX sem LEDGERBAL",
+        "saida": "'001', '001', '077' e None; closing_balance_cents None, sem erro"
+      }
+    },
+    {
+      "id": "c8",
+      "descricao": "A lista de preservação tem as palavras contábeis novas, com fonte e revisor, sem repetição",
+      "exemplo": {
+        "entrada": "src/lastro/ai/preservation_lists.yaml",
+        "saida": "IMPOSTOS, FOLHA, FORNECEDOR, VENDA, LOTE, CLIENTE, LABORE, PRO, CONTRAPARTE, CPF e CNPJ em operacao; ALUGUEL e ENERGIA em operacao e fora de atividade; SOCIO fora de todas as listas; cada palavra nova com fonte https e '(acesso em DD/MM/AAAA)'"
+      }
+    },
+    {
+      "id": "c9",
+      "descricao": "No nível estrito, as descrições contábeis da demo chegam legíveis à IA",
+      "exemplo": {
+        "entrada": "anonymize no nível estrito de CONTA ENERGIA, PAGTO ALUGUEL, PAGTO DARF IMPOSTOS, FOLHA PAGAMENTO, VENDA CARTAO LOTE 46, BOLETO PAGO FORNECEDOR 22, PIX RECEBIDO CLIENTE 50 e PIX RECEBIDO CONTRAPARTE 90",
+        "saida": "as oito saem iguais à entrada"
+      }
+    },
+    {
+      "id": "c10",
+      "descricao": "Nomes e documentos continuam protegidos depois da ampliação",
+      "exemplo": {
+        "entrada": "nível estrito, sócios 'SOCIO TESTE 01' e 'SOCIO TESTE 02': PIX RECEBIDO MARIA DAS DORES TESTE; PAGTO ALUGUEL ALFA COMERCIO LTDA; PRO LABORE SOCIO TESTE 01; a TED do EMP-1-01 (TED ENVIADA CPF ... CNPJ ... AG ... CC ...)",
+        "saida": "'PIX RECEBIDO PESSOA_nnn'; 'PAGTO ALUGUEL EMPRESA_nnn'; 'PRO LABORE PESSOA_nnn 01'; 'TED ENVIADA CPF [CPF] CNPJ [CNPJ] [AGENCIA] [CONTA]'"
+      }
+    },
+    {
+      "id": "c11",
+      "descricao": "Os testes da IA-01 e da IA-02 continuam verdes sem edição",
+      "exemplo": {
+        "entrada": "tests/ai/test_anonimizar.py e tests/ai/test_gateway_vazamento.py, sem nenhuma linha mudada",
+        "saida": "todos os testes dos dois arquivos passam"
+      }
+    }
+  ],
+  "verificacao": [
+    {
+      "criterio": "c1",
+      "comando": "pytest tests/parsing/test_parsing_ofx.py::test_lei01_le_ofx_inteiro_igual_ao_gabarito -q"
+    },
+    {
+      "criterio": "c2",
+      "comando": "pytest tests/parsing/test_parsing_ofx.py::test_lei01_valor_em_centavos_por_texto -q"
+    },
+    {
+      "criterio": "c3",
+      "comando": "pytest tests/parsing/test_parsing_ofx.py::test_lei01_data_com_e_sem_hora_e_fuso -q"
+    },
+    {
+      "criterio": "c4",
+      "comando": "pytest tests/parsing/test_parsing_ofx.py::test_lei01_codificacao_do_cabecalho_preserva_acento -q"
+    },
+    {
+      "criterio": "c5",
+      "comando": "pytest tests/parsing/test_parsing_ofx.py::test_lei01_recusa_o_que_nao_e_ofx_legivel -q"
+    },
+    {
+      "criterio": "c6",
+      "comando": "pytest tests/parsing/test_parsing_ofx.py::test_lei01_descricao_e_identificador -q"
+    },
+    {
+      "criterio": "c7",
+      "comando": "pytest tests/parsing/test_parsing_ofx.py::test_lei01_banco_normalizado_e_saldo_ausente -q"
+    },
+    {
+      "criterio": "c8",
+      "comando": "pytest tests/ai/test_ai_preservation_demo.py::test_ia06_lista_tem_palavras_contabeis_com_fonte -q"
+    },
+    {
+      "criterio": "c9",
+      "comando": "pytest tests/ai/test_ai_preservation_demo.py::test_ia06_descricoes_contabeis_legiveis_no_estrito -q"
+    },
+    {
+      "criterio": "c10",
+      "comando": "pytest tests/ai/test_ai_preservation_demo.py::test_ia06_nomes_e_documentos_continuam_protegidos -q"
+    },
+    {
+      "criterio": "c11",
+      "comando": "pytest tests/ai/test_anonimizar.py -q"
+    },
+    {
+      "criterio": "c11",
+      "comando": "pytest tests/ai/test_gateway_vazamento.py -q"
+    }
+  ],
+  "evidencia": {
+    "verificado_em": "2026-12-02T17:56:56Z",
+    "commit": "2b95a5daa35d",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/parsing/test_parsing_ofx.py::test_lei01_le_ofx_inteiro_igual_ao_gabarito -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/parsing/test_parsing_ofx.py::test_lei01_valor_em_centavos_por_texto -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/parsing/test_parsing_ofx.py::test_lei01_data_com_e_sem_hora_e_fuso -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/parsing/test_parsing_ofx.py::test_lei01_codificacao_do_cabecalho_preserva_acento -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c5",
+        "comando": "pytest tests/parsing/test_parsing_ofx.py::test_lei01_recusa_o_que_nao_e_ofx_legivel -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c6",
+        "comando": "pytest tests/parsing/test_parsing_ofx.py::test_lei01_descricao_e_identificador -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c7",
+        "comando": "pytest tests/parsing/test_parsing_ofx.py::test_lei01_banco_normalizado_e_saldo_ausente -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c8",
+        "comando": "pytest tests/ai/test_ai_preservation_demo.py::test_ia06_lista_tem_palavras_contabeis_com_fonte -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c9",
+        "comando": "pytest tests/ai/test_ai_preservation_demo.py::test_ia06_descricoes_contabeis_legiveis_no_estrito -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c10",
+        "comando": "pytest tests/ai/test_ai_preservation_demo.py::test_ia06_nomes_e_documentos_continuam_protegidos -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c11",
+        "comando": "pytest tests/ai/test_anonimizar.py -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c11",
+        "comando": "pytest tests/ai/test_gateway_vazamento.py -q",
+        "resultado": "ok"
+      }
+    ]
+  }
+}

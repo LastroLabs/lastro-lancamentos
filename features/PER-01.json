@@ -1,0 +1,274 @@
+{
+  "id": "PER-01",
+  "titulo": "Perguntas ao cliente (back)",
+  "modulo": "questions",
+  "requisitos": [
+    "RF-PER-01",
+    "RF-PER-02",
+    "RF-PER-03",
+    "RF-PER-04",
+    "RF-PER-05",
+    "RF-PER-06",
+    "RF-AVI-02",
+    "RF-SEG-01"
+  ],
+  "prioridade": "must",
+  "onda": 4,
+  "essencial": false,
+  "estado": "passing",
+  "responsavel": "caio-nascime",
+  "depende_de": [
+    "NUC-06",
+    "NUC-07"
+  ],
+  "bloqueada_por": null,
+  "tipo_verificacao": "comando",
+  "criterios": [
+    {
+      "id": "c1",
+      "descricao": "O que sobrou vira pergunta agrupada",
+      "exemplo": {
+        "entrada": "EMP-1-01, IA falsa \"não sei\", sem contas de receita, maquininha e sócio configuradas",
+        "saida": "N perguntas abertas, N = número de pares (padrão, sinal) distintos entre as linhas nenhuma, sem contar as de tarifa, imposto, IOF ou aplicação sem conta configurada (calculado no teste a partir das sugestões gravadas); PIX RECEBIDO CONTRAPARTE 90 e … 59 no mesmo grupo"
+      }
+    },
+    {
+      "id": "c2",
+      "descricao": "Reclassificar não duplica",
+      "exemplo": {
+        "entrada": "POST …/classify",
+        "saida": "continuam N"
+      }
+    },
+    {
+      "id": "c3",
+      "descricao": "O cliente vê só as abertas, com as opções do sinal",
+      "exemplo": {
+        "entrada": "GET /publico/{code}/questions",
+        "saida": "status 'pronto', N itens; crédito com \"Venda ou recebimento de cliente\", débito com \"Pagamento de fornecedor…\"; \"Não sei\" nos dois; sem código de conta no corpo; uma pergunta cancelada pelo contador, semeada direto no banco, não aparece"
+      }
+    },
+    {
+      "id": "c4",
+      "descricao": "Enquanto classifica",
+      "exemplo": {
+        "entrada": "Extrato aguardando",
+        "saida": "'classificando'"
+      }
+    },
+    {
+      "id": "c5",
+      "descricao": "Resposta com conta",
+      "exemplo": {
+        "entrada": "Regra receita → 3101; responder receita num grupo de 3 créditos",
+        "saida": "200 {updated: 3}; as 3 com sugestão 3101/cliente/média"
+      }
+    },
+    {
+      "id": "c6",
+      "descricao": "Resposta sem conta",
+      "exemplo": {
+        "entrada": "Sem regra despesa; responder despesa",
+        "saida": "{updated: 0}; answers_for devolve a resposta das linhas; as linhas continuam nenhuma (Pendentes, REV-02)"
+      }
+    },
+    {
+      "id": "c7",
+      "descricao": "Sócio pela direção",
+      "exemplo": {
+        "entrada": "Conta de saída do sócio 4104; socio num grupo de débito",
+        "saida": "4104"
+      }
+    },
+    {
+      "id": "c8",
+      "descricao": "Recusas",
+      "exemplo": {
+        "entrada": "Opção de saída num crédito → 422; pergunta de outro cliente ou de outra competência → 404 igual ao de inexistente; já respondida → 409; link vencido",
+        "saida": "404 do link"
+      }
+    },
+    {
+      "id": "c9",
+      "descricao": "Linha revisada fica de fora",
+      "exemplo": {
+        "entrada": "Grupo de 2 linhas, uma já aceita pelo contador",
+        "saida": "{updated: 1}"
+      }
+    },
+    {
+      "id": "c10",
+      "descricao": "Reclassificar preserva a resposta",
+      "exemplo": {
+        "entrada": "Depois de c5, POST …/classify com IA falsa que sugere 4101",
+        "saida": "as 3 continuam 3101/cliente; a linha de c6 (respondida, sem conta) não vai à IA"
+      }
+    },
+    {
+      "id": "c11",
+      "descricao": "Linha resolvida sai da pergunta",
+      "exemplo": {
+        "entrada": "Pergunta aberta de 2 linhas; POST …/classify com IA falsa que agora sugere 3101",
+        "saida": "as 2 linhas ia; a pergunta fica resolvida e some de GET /publico/{code}/questions"
+      }
+    },
+    {
+      "id": "c12",
+      "descricao": "Padrão sem nome",
+      "exemplo": {
+        "entrada": "Duas linhas TED ENVIADA CPF … CNPJ … AG … CC … de contrapartes diferentes",
+        "saida": "duas perguntas"
+      }
+    },
+    {
+      "id": "c13",
+      "descricao": "Descrição por linha",
+      "exemplo": {
+        "entrada": "Descrição por linha",
+        "saida": "GET …/questions traz a descrição de cada linha do grupo"
+      }
+    },
+    {
+      "id": "c14",
+      "descricao": "Teto",
+      "exemplo": {
+        "entrada": "35 grupos possíveis",
+        "saida": "30 perguntas, os de maior soma absoluta; as 5 de fora continuam nenhuma e sem pergunta; linha de tarifa, imposto, IOF ou aplicação sem conta configurada não gera pergunta (maquininha, receita e sócio geram)"
+      }
+    }
+  ],
+  "verificacao": [
+    {
+      "criterio": "c1",
+      "comando": "pytest tests/questions/test_questions_flow.py::test_per01_c1_sobrou_vira_pergunta_agrupada -q"
+    },
+    {
+      "criterio": "c2",
+      "comando": "pytest tests/questions/test_questions_flow.py::test_per01_c2_reclassificar_nao_duplica -q"
+    },
+    {
+      "criterio": "c3",
+      "comando": "pytest tests/questions/test_questions_flow.py::test_per01_c3_cliente_ve_so_abertas_opcoes_sinal -q"
+    },
+    {
+      "criterio": "c4",
+      "comando": "pytest tests/questions/test_questions_flow.py::test_per01_c4_enquanto_classifica -q"
+    },
+    {
+      "criterio": "c5",
+      "comando": "pytest tests/questions/test_questions_flow.py::test_per01_c5_resposta_conta -q"
+    },
+    {
+      "criterio": "c6",
+      "comando": "pytest tests/questions/test_questions_flow.py::test_per01_c6_resposta_sem_conta -q"
+    },
+    {
+      "criterio": "c7",
+      "comando": "pytest tests/questions/test_questions_flow.py::test_per01_c7_socio_pela_direcao -q"
+    },
+    {
+      "criterio": "c8",
+      "comando": "pytest tests/questions/test_questions_flow.py::test_per01_c8_recusas -q"
+    },
+    {
+      "criterio": "c9",
+      "comando": "pytest tests/questions/test_questions_flow.py::test_per01_c9_linha_revisada_fica_fora -q"
+    },
+    {
+      "criterio": "c10",
+      "comando": "pytest tests/questions/test_questions_flow.py::test_per01_c10_reclassificar_preserva_resposta -q"
+    },
+    {
+      "criterio": "c11",
+      "comando": "pytest tests/questions/test_questions_flow.py::test_per01_c11_linha_resolvida_sai_pergunta -q"
+    },
+    {
+      "criterio": "c12",
+      "comando": "pytest tests/questions/test_questions_flow.py::test_per01_c12_padrao_sem_nome -q"
+    },
+    {
+      "criterio": "c13",
+      "comando": "pytest tests/questions/test_questions_flow.py::test_per01_c13_descricao_linha -q"
+    },
+    {
+      "criterio": "c14",
+      "comando": "pytest tests/questions/test_questions_flow.py::test_per01_c14_teto -q"
+    }
+  ],
+  "evidencia": {
+    "verificado_em": "2026-12-06T21:13:18Z",
+    "commit": "46a294056473",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/questions/test_questions_flow.py::test_per01_c1_sobrou_vira_pergunta_agrupada -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/questions/test_questions_flow.py::test_per01_c2_reclassificar_nao_duplica -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/questions/test_questions_flow.py::test_per01_c3_cliente_ve_so_abertas_opcoes_sinal -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/questions/test_questions_flow.py::test_per01_c4_enquanto_classifica -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c5",
+        "comando": "pytest tests/questions/test_questions_flow.py::test_per01_c5_resposta_conta -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c6",
+        "comando": "pytest tests/questions/test_questions_flow.py::test_per01_c6_resposta_sem_conta -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c7",
+        "comando": "pytest tests/questions/test_questions_flow.py::test_per01_c7_socio_pela_direcao -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c8",
+        "comando": "pytest tests/questions/test_questions_flow.py::test_per01_c8_recusas -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c9",
+        "comando": "pytest tests/questions/test_questions_flow.py::test_per01_c9_linha_revisada_fica_fora -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c10",
+        "comando": "pytest tests/questions/test_questions_flow.py::test_per01_c10_reclassificar_preserva_resposta -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c11",
+        "comando": "pytest tests/questions/test_questions_flow.py::test_per01_c11_linha_resolvida_sai_pergunta -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c12",
+        "comando": "pytest tests/questions/test_questions_flow.py::test_per01_c12_padrao_sem_nome -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c13",
+        "comando": "pytest tests/questions/test_questions_flow.py::test_per01_c13_descricao_linha -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c14",
+        "comando": "pytest tests/questions/test_questions_flow.py::test_per01_c14_teto -q",
+        "resultado": "ok"
+      }
+    ]
+  }
+}
