@@ -155,6 +155,18 @@ mantém `window.location.origin`. A variável fica documentada vazia em `web/.en
 - As seções avisam a página por `client/feedback.ts`; `ClientDetails` guarda as mensagens e recarrega os dados.
 - **Fora do escopo:** remover sócio ou conta, reativar cliente, editar CNPJ, conta contábil do banco (EXP-01).
 
+## Coluna de situação mensal na carteira (ENV-06)
+
+Tanto a carteira do contador (`/contador`, `PortfolioPage.tsx`) quanto a lista do chefe (`/chefe`,
+`OfficeClients.tsx`) exibem a coluna `"Situação de MM/AAAA"` para o mês anterior ao atual em
+Brasília (`previousPeriod(now)`, com `now?: Date` opcional repassado por `router.tsx`). A carga de
+`GET /api/v1/portfolio/situation?period={period}` é auxiliar e captura falhas silenciosamente (no
+padrão de `useSessionIdentity`), mantendo a lista de clientes visível com fallback `"—"` e sem
+adicionar `role="status"` extra durante a carga dos clientes. `SituationColumn.tsx` renderiza
+`.state-chip` (ponto 8 px + `situation.text`), mapeando `data-state` aos tokens `--ok`
+(`exportado`, `pronto_para_exportar`), `--cl` (`classificando`), `--pe` (`aguardando_extrato`,
+`sem_link`), `--rv` (`em_revisao`) e `--er` (`falhou` quando `classification_failed` é verdadeiro).
+
 ## Textos de tela
 
 - Todo texto vem de `web/src/copy/*.json`; nada de texto literal em JSX (nem em `aria-label`,

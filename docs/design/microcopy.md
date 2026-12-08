@@ -170,6 +170,9 @@ em português simples).
 | `colDescription` | Descrição |
 | `colValue` | Valor (R$) |
 | `colAccount` | Conta |
+| `columnClient` | Cliente |
+| `columnSituation` | Situação de {period} |
+| `situationUnavailable` | — |
 
 ### Plano de contas
 

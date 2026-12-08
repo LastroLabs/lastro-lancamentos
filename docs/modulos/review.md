@@ -67,3 +67,12 @@ O contador pode cancelar uma pergunta aberta por `POST /clients/{client_id}/ques
 204 sem corpo; 404 para pergunta fora do cliente; 409 para pergunta encerrada. A rota aplica
 `AuthorizedClient` antes do serviço e usa erros RFC 9457. O cancelamento não revisa a linha nem
 aprende regra: ela continua no quadro, sem `open_question_id`.
+
+## Progresso mensal na carteira (ENV-06)
+
+`ReviewProgress(reviewed, total)` (`contracts.py`) e
+`review_progress(db, firm_id, client_id, month) -> ReviewProgress` (`service.py`) contam quantas
+movimentações do mês já têm alguma linha em `revisao` (inclusive `pendente`), reutilizando
+`uploads.list_transactions` e `reviewed_transaction_ids` sem repetir consulta a `revisao`. Ids
+malformados retornam `ReviewProgress(0, 0)`. Só lê e não faz `commit`. Consumido por
+`api/situation_routes.py`.

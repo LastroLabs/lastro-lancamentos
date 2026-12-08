@@ -13,6 +13,8 @@ from lastro.api.client_access import ClientAccess, authorized_client
 from lastro.api.routes import get_clock, require_signed_in_member
 from lastro.core.config import Settings
 from lastro.core.contracts import Role
+from lastro.core.db import get_session
+from lastro.registry import service as registry
 
 ROOT = Path(__file__).resolve().parents[2]
 SETTINGS = Settings(
@@ -41,9 +43,8 @@ PRIVATE_CASES = [
     ("PATCH", f"/clients/{CLIENT}", {"name": "CLIENTE_TESTE"}),
     ("POST", f"/clients/{CLIENT}/deactivate", None),
 ]
-# CAD-10 and EXP-01 implement these routes: they keep the 401 and OpenAPI checks,
+# CAD-10, EXP-01 and ENV-06 implement these routes: they keep the 401 and OpenAPI checks,
 # but no longer answer 501.
-# Implemented routes keep the 401 and OpenAPI checks, but no longer answer 501.
 IMPLEMENTED = {
     ("POST", f"/clients/{CLIENT}/questions/{ACCOUNT}/cancel"),
     # CAD-09 (R16): the three account routes now answer for real.
@@ -57,6 +58,7 @@ IMPLEMENTED = {
     ("POST", f"/clients/{CLIENT}/exports"),
     ("GET", f"/clients/{CLIENT}/exports?period={MONTH}"),
     ("GET", f"/clients/{CLIENT}/exports/{ACCOUNT}/file"),
+    ("GET", f"/portfolio/situation?period={MONTH}"),
 }
 
 
@@ -177,7 +179,14 @@ def test_nuc07_c2_rotas_publicas_novas_passam_pelo_limitador(monkeypatch):
         assert "Este link não vale mais" in expired.json()["detail"]
 
 
-def test_nuc07_c3_portfolio_situation_alcancavel():
+def test_nuc07_c3_portfolio_situation_alcancavel(monkeypatch):
+    async def no_clients(*_args, **_kwargs):
+        return []
+
+    async def fake_session():
+        yield object()
+
+    monkeypatch.setattr(registry, "list_clients", no_clients)
     member = SignedInMember(
         user_id="u1",
         member_id="m1",
@@ -189,7 +198,12 @@ def test_nuc07_c3_portfolio_situation_alcancavel():
     )
     app = create_app(SETTINGS)
     app.dependency_overrides[require_signed_in_member] = lambda: member
+    app.dependency_overrides[get_session] = fake_session
+    app.dependency_overrides[get_clock] = lambda: datetime(2026, 12, 7, 13, 15, tzinfo=UTC)
     with TestClient(app) as client:
-        response = client.get(f"/api/v1/portfolio/situation?period={MONTH}")
-    _assert_problem(response, 501)
-    assert response.json()["detail"] == "Ainda não disponível."
+        with_period = client.get(f"/api/v1/portfolio/situation?period={MONTH}")
+        default_period = client.get("/api/v1/portfolio/situation")
+    assert with_period.status_code == 200, with_period.text
+    assert with_period.json() == []
+    assert default_period.status_code == 200, default_period.text
+    assert default_period.json() == []

@@ -356,3 +356,16 @@ há atribuição aberta ou quando o responsável está com `membro.ativo` ou `us
 **Limite de tentativas (D11, c11):** `api/public_limit.py` conta apenas recusas de link por IP em uma janela de 15 minutos desde a primeira recusa. O padrão é 20 (`LASTRO_LINK_TENTATIVAS`). No limite, a API retorna 429 com `Retry-After` antes da consulta ao link. Na execução local, a contagem fica em memória por processo, com varredura no máximo uma vez por minuto e teto de 10.000 IPs (D12). Quando o contador local está cheio, IPs novos passam a ser contados após a próxima varredura que liberar espaço.
 
 Na homologação da #198, a contagem fica no PostgreSQL e é compartilhada pelas instâncias. As recusas são registradas em transação independente da consulta ao link. A API mantém a chave HMAC do endereço até a limpeza da janela vencida. Se o contador ficar indisponível, as rotas públicas dependentes respondem 503. A API só usa `Fly-Client-IP` encaminhado por pares explicitamente autorizados e usa o endereço da conexão nos demais casos. Veja o [procedimento de publicação](../decisoes/hosting-api-runbook.md).
+
+## Links ativos por competência (ENV-06)
+
+`months_with_link(db, firm_id, client_ids, month) -> set[str]` (`service.py`), com
+`find_clients_with_link` no `repository.py`, retorna em uma consulta os ids dos clientes de
+`firm_id` que têm ao menos um `link_cliente` não revogado (`revogado_em IS NULL`) para a
+competência `Period.mes == month`. Ids malformados ou de outro escritório são ignorados sem erro;
+nada é gravado nem confirmado (`commit`). Consumido por `api/situation_routes.py` para distinguir
+`aguardando_extrato` de `sem_link`.
+
+`parse_period(period: str) -> date` (`service.py`) valida e converte `"MM/AAAA"` no primeiro dia do
+mês (levantando `InvalidAccessDataError` com `INVALID_PERIOD_MESSAGE` se inválido), reutilizada por
+`issue_client_link` e por `api/situation_routes.py`.

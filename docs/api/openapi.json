@@ -941,6 +941,10 @@
             "title": "Bank Accounts",
             "type": "integer"
           },
+          "classification_failed": {
+            "title": "Classification Failed",
+            "type": "boolean"
+          },
           "client_id": {
             "title": "Client Id",
             "type": "string"
@@ -981,6 +985,10 @@
             "title": "Statements Received",
             "type": "integer"
           },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
           "total": {
             "title": "Total",
             "type": "integer"
@@ -996,7 +1004,9 @@
           "open_questions",
           "reviewed",
           "total",
-          "exported_at"
+          "exported_at",
+          "text",
+          "classification_failed"
         ],
         "title": "MonthSituationResponse",
         "type": "object"
@@ -3540,6 +3550,12 @@
                   "format": "binary",
                   "type": "string"
                 }
+              },
+              "text/csv": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
               }
             },
             "description": "Successful Response"
@@ -4882,16 +4898,23 @@
     },
     "/api/v1/portfolio/situation": {
       "get": {
-        "description": "Reserve the session-scoped portfolio status for ENV-06.",
+        "description": "Return the monthly situation of every client visible to the signed-in member.",
         "operationId": "get_portfolio_situation_api_v1_portfolio_situation_get",
         "parameters": [
           {
             "in": "query",
             "name": "period",
-            "required": true,
+            "required": false,
             "schema": {
-              "title": "Period",
-              "type": "string"
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Period"
             }
           }
         ],
@@ -4910,17 +4933,7 @@
             },
             "description": "Successful Response"
           },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          },
-          "501": {
+          "401": {
             "content": {
               "application/json": {
                 "schema": {
@@ -4928,7 +4941,17 @@
                 }
               }
             },
-            "description": "Not Implemented"
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
           }
         },
         "summary": "Get Portfolio Situation"
