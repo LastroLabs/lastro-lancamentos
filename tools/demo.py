@@ -1086,12 +1086,14 @@ def placar(quadro: Mapping, gabarito: Mapping) -> str:
     total_transitoria = sum(
         1 for linha in linhas if linha["conta_correta"] == TRANSITORIA
     )
-    origens = _ORIGENS
-    if gabarito.get("competencia") != "11/2026" and not any(
-        totais[chave] for chave in ("parecidas", "cliente")
-    ):
-        # Keep the HAR-06 October display stable; its answer key predates these layers.
-        origens = tuple(item for item in _ORIGENS if item[0] not in ("parecidas", "cliente"))
+    # Parecidas and Cliente show up only when the answer key expects them or the board
+    # used them: the HAR-06 October key predates these layers and keeps its display.
+    esperadas = {linha.get("origem_esperada") for linha in linhas}
+    origens = tuple(
+        (chave, rotulo)
+        for chave, rotulo in _ORIGENS
+        if chave not in ("parecidas", "cliente") or chave in esperadas or totais[chave]
+    )
     partes = [
         f"{rotulo} {acertos[chave]}/{totais[chave]}" for chave, rotulo in origens
     ]
