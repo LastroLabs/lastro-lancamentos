@@ -38,6 +38,9 @@ _PERIOD_PATTERN = re.compile(r"(\d{2})/(\d{4})")
 _XLSX_MEDIA_TYPE = (
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 )
+# Must match `encoding` in layouts/dominio.yaml; without an explicit charset Starlette
+# would append "charset=utf-8" to a cp1252 file.
+_CSV_MEDIA_TYPE = "text/csv; charset=windows-1252"
 EXPORT_NOT_READY_TITLE = "Exportação não disponível"
 
 
@@ -270,7 +273,8 @@ async def list_exports(
             "content": {
                 _XLSX_MEDIA_TYPE: {
                     "schema": {"type": "string", "format": "binary"}
-                }
+                },
+                "text/csv": {"schema": {"type": "string", "format": "binary"}},
             }
         },
         **_CLIENT_RESPONSES,
@@ -289,7 +293,9 @@ async def download_export(
         raise ExportNotFoundError
     return Response(
         content=exported.content,
-        media_type=_XLSX_MEDIA_TYPE,
+        media_type=(
+            _CSV_MEDIA_TYPE if exported.filename.endswith(".csv") else _XLSX_MEDIA_TYPE
+        ),
         headers={
             "Content-Disposition": f'attachment; filename="{exported.filename}"'
         },

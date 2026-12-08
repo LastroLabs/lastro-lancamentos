@@ -7,17 +7,13 @@ No file is written outside `tmp_path` so the suite remains safe under `pytest-xd
 
 import asyncio
 import hashlib
-import io
 import json
 import uuid
-import xml.etree.ElementTree as ET
-import zipfile
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from uuid import UUID
 
-import openpyxl
 import psycopg
 import yaml
 
@@ -49,19 +45,11 @@ NO_ACCESS = "Você não tem acesso a este cliente."
 NOT_ASSIGNED = "Atribua este cliente a você para fazer isso."
 SIGN_IN_REQUIRED = "Entre para continuar."
 
-EXPECTED_HEADERS = [
-    "Data",
-    "Cód. Conta Débito",
-    "Cód. Conta Crédito",
-    "Valor",
-    "Cód. Histórico",
-    "Complemento Histórico",
-    "Inicia Lote",
-]
+# EXP-02 (R16): the Domínio file is now the CSV of layout 214, with no header row.
+EXPECTED_COLUMNS = 6
+CSV_ENCODING = "cp1252"
 PENDING_PREFIX = "PENDENTE - "
-EXPECTED_FILENAME = "lancamentos_2026-10.xlsx"
-SHEET_XML_PATH = "xl/worksheets/sheet1.xml"
-SHEET_NS = {"main": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
+EXPECTED_FILENAME = "lancamentos_2026-10.csv"
 
 
 class _UnknownAI:
@@ -309,13 +297,19 @@ def _create_and_download(world):
     return summary, file_res.content
 
 
-def _load_sheet_rows(xlsx_bytes):
-    """Load the active worksheet with openpyxl; returns (header_values, data_cell_rows)."""
-    workbook = openpyxl.load_workbook(io.BytesIO(xlsx_bytes), data_only=False)
-    sheet = workbook.active
-    rows = list(sheet.iter_rows())
-    headers = [cell.value for cell in rows[0]]
-    return headers, rows[1:]
+def _load_rows(content):
+    """Parse the exported CSV (cp1252, ';', CRLF, no header); every row has 6 text fields."""
+    text = content.decode(CSV_ENCODING)
+    assert text.endswith("\r\n")
+    rows = [line.split(";") for line in text.split("\r\n")[:-1]]
+    assert all(len(row) == EXPECTED_COLUMNS for row in rows)
+    return rows
+
+
+def _money(text):
+    """'44,17' -> Decimal('44.17'); rejects a thousands separator or a dot decimal."""
+    assert "." not in text
+    return Decimal(text.replace(",", "."))
 
 
 def _format_br_date(iso_date):
@@ -382,109 +376,92 @@ def test_exp01_c1_mes_pronto_gera_planilha(demo_world, synthetic_fixtures_dir):
         assert file_res.status_code == 200, file_res.text
 
     assert DEFAULT_LAYOUT_PATH.is_file(), "layouts/dominio.yaml must exist (I-11)"
-    headers, data_rows = _load_sheet_rows(file_res.content)
-    assert headers == EXPECTED_HEADERS
+    data_rows = _load_rows(file_res.content)
+    # No header row: the Domínio importer rejects the file if the first line is a title.
     assert len(data_rows) == 30
 
     # Rows follow the original statement order of EMP-1-01.ofx.
     for row_cells, expected in zip(data_rows, key, strict=True):
-        assert row_cells[0].value == _format_br_date(expected["data"])
-        complement = row_cells[5].value
-        assert isinstance(complement, str)
-        assert len(complement) <= 200
-        assert row_cells[4].value in (None, "")
-        assert row_cells[6].value in (1, "1")
+        assert row_cells[0] == _format_br_date(expected["data"])
+        complement = row_cells[5]
+        assert complement == complement.upper()
+        assert row_cells[4] == ""
 
     # Bank fee line (01/10/2026, -4417): debit = reduced(4101), credit = reduced(1101), 44.17.
     fee_row = data_rows[2]
-    assert fee_row[0].value == "01/10/2026"
-    assert fee_row[1].value == reduced["4101"]
-    assert fee_row[2].value == reduced["1101"]
-    assert Decimal(str(fee_row[3].value)) == Decimal("44.17")
-    assert fee_row[3].number_format == "0.00"
-    assert fee_row[5].value == "TARIFA PACOTE SERVICOS"
+    assert fee_row[0] == "01/10/2026"
+    assert fee_row[1] == reduced["4101"]
+    assert fee_row[2] == reduced["1101"]
+    assert fee_row[3] == "44,17"
+    assert fee_row[5] == "TARIFA PACOTE SERVICOS"
 
     # The 4 pending lines go to the transitory account (reduced of 9999) with "PENDENTE - ".
     pending_rows = [
         (row_cells, expected)
         for row_cells, expected in zip(data_rows, key, strict=True)
-        if row_cells[5].value.startswith(PENDING_PREFIX)
+        if row_cells[5].startswith(PENDING_PREFIX)
     ]
     assert len(pending_rows) == 4
     for row_cells, expected in pending_rows:
         assert expected["conta_correta"] == "9.9.99"
-        assert row_cells[5].value == f"{PENDING_PREFIX}{expected['descricao']}"[:200]
+        assert row_cells[5] == f"{PENDING_PREFIX}{expected['descricao']}".upper()
         if expected["valor_centavos"] < 0:
-            assert row_cells[1].value == reduced["9999"]
-            assert row_cells[2].value == reduced["1101"]
+            assert row_cells[1] == reduced["9999"]
+            assert row_cells[2] == reduced["1101"]
         else:
-            assert row_cells[1].value == reduced["1101"]
-            assert row_cells[2].value == reduced["9999"]
+            assert row_cells[1] == reduced["1101"]
+            assert row_cells[2] == reduced["9999"]
 
     # Non-pending lines do not carry the prefix nor the transitory account.
-    non_pending = [row for row in data_rows if not row[5].value.startswith(PENDING_PREFIX)]
+    non_pending = [row for row in data_rows if not row[5].startswith(PENDING_PREFIX)]
     assert len(non_pending) == 26
     for row_cells in non_pending:
-        assert reduced["9999"] not in (row_cells[1].value, row_cells[2].value)
+        assert reduced["9999"] not in (row_cells[1], row_cells[2])
 
 
 def test_exp01_c2_entrada_inverte(demo_world, synthetic_fixtures_dir):
     """c2: inflow swaps debit/credit: debit = bank (1101), credit = transaction account (1103)."""
     _prepare_ready_emp1(demo_world, synthetic_fixtures_dir)
     reduced = _reduced_codes(synthetic_fixtures_dir)
-    _, xlsx_bytes = _create_and_download(demo_world)
-    _, data_rows = _load_sheet_rows(xlsx_bytes)
+    _, content = _create_and_download(demo_world)
+    data_rows = _load_rows(content)
 
     # EMP-1-01 line 26: PIX RECEBIDO CLIENTE 50 (+491218, 25/10/2026) changed to 1103.
-    inflow_rows = [row for row in data_rows if row[5].value == "PIX RECEBIDO CLIENTE 50"]
+    inflow_rows = [row for row in data_rows if row[5] == "PIX RECEBIDO CLIENTE 50"]
     assert len(inflow_rows) == 1
     inflow = inflow_rows[0]
-    assert inflow[0].value == "25/10/2026"
-    assert inflow[1].value == reduced["1101"]
-    assert inflow[2].value == reduced["1103"]
-    assert Decimal(str(inflow[3].value)) == Decimal("4912.18")
+    assert inflow[0] == "25/10/2026"
+    assert inflow[1] == reduced["1101"]
+    assert inflow[2] == reduced["1103"]
+    assert _money(inflow[3]) == Decimal("4912.18")
 
     # Contrast with an outflow on the same sheet: CONTA ENERGIA (-48626, 4103).
     outflow = data_rows[0]
-    assert outflow[5].value == "CONTA ENERGIA"
-    assert outflow[1].value == reduced["4103"]
-    assert outflow[2].value == reduced["1101"]
+    assert outflow[5] == "CONTA ENERGIA"
+    assert outflow[1] == reduced["4103"]
+    assert outflow[2] == reduced["1101"]
 
 
 def test_exp01_c3_codigo_reduzido(demo_world, synthetic_fixtures_dir):
-    """c3: reduced code with leading zeros ('0000045') is written as text; missing falls back."""
+    """c3: the reduced code goes as stored ('0000045'), leading zeros included.
+
+    EXP-02 (R16): the file is now CSV, so there is no cell type to check; the account
+    without a reduced code is no longer exported with its classification (D23 revised),
+    it becomes a readiness gap (`test_exp02_c3_conta_sem_reduzido_bloqueia_exportacao`).
+    """
     _prepare_ready_emp1(demo_world, synthetic_fixtures_dir)
     with psycopg.connect(**demo_world.database.conninfo(SUPERUSER), autocommit=True) as conn:
         conn.execute(
             "UPDATE conta_contabil SET codigo_reduzido = %s WHERE id = %s",
             ("0000045", demo_world.ledger_account_id(CLIENT, "4101")),
         )
-        conn.execute(
-            "UPDATE conta_contabil SET codigo_reduzido = NULL WHERE id = %s",
-            (demo_world.ledger_account_id(CLIENT, "4102"),),
-        )
 
-    _, xlsx_bytes = _create_and_download(demo_world)
-    _, data_rows = _load_sheet_rows(xlsx_bytes)
-
-    fee_rows = [row for row in data_rows if row[5].value == "TARIFA PACOTE SERVICOS"]
+    _, content = _create_and_download(demo_world)
+    data_rows = _load_rows(content)
+    fee_rows = [row for row in data_rows if row[5] == "TARIFA PACOTE SERVICOS"]
     assert len(fee_rows) > 0
     for row in fee_rows:
-        debit_cell = row[1]
-        credit_cell = row[2]
-        assert isinstance(debit_cell.value, str)
-        assert debit_cell.value == "0000045"
-        assert debit_cell.data_type == "s"
-        assert debit_cell.number_format == "@"
-        assert isinstance(credit_cell.value, str)
-        assert credit_cell.number_format == "@"
-
-    # Without reduced code, the classification code is used as text (D23).
-    rent_rows = [row for row in data_rows if row[5].value == "PAGTO ALUGUEL"]
-    assert len(rent_rows) == 1
-    assert isinstance(rent_rows[0][1].value, str)
-    assert rent_rows[0][1].value == "4102"
-    assert rent_rows[0][1].number_format == "@"
+        assert row[1] == "0000045"
 
 
 def test_exp01_c4_faltas(demo_world, synthetic_fixtures_dir):
@@ -671,37 +648,19 @@ def test_exp01_c5_totais_hash(demo_world, synthetic_fixtures_dir):
 
 
 def test_exp01_c6_valor_sem_float(demo_world, synthetic_fixtures_dir):
-    """c6: sheet1.xml contains exact <v>486.26</v> for -48626 (read directly from XML)."""
+    """c6 (EXP-02): the CSV carries '486,26' for -48626, exact for every line (no float)."""
     _prepare_ready_emp1(demo_world, synthetic_fixtures_dir)
     key = _answer_key(synthetic_fixtures_dir)
-    _, xlsx_bytes = _create_and_download(demo_world)
+    _, content = _create_and_download(demo_world)
+    data_rows = _load_rows(content)
 
-    with zipfile.ZipFile(io.BytesIO(xlsx_bytes)) as archive:
-        sheet_xml = archive.read(SHEET_XML_PATH).decode("utf-8")
-
-    assert "<v>486.26</v>" in sheet_xml
-
-    root = ET.fromstring(sheet_xml)
-    value_cells = {}
-    for row in root.findall(".//main:sheetData/main:row", SHEET_NS):
-        row_num = int(row.attrib["r"])
-        if row_num < 2:
-            continue
-        for cell in row.findall("main:c", SHEET_NS):
-            ref = cell.attrib.get("r", "")
-            if ref.startswith("D"):
-                v_node = cell.find("main:v", SHEET_NS)
-                assert v_node is not None and v_node.text is not None
-                value_cells[row_num] = v_node.text
-
-    assert value_cells[2] == "486.26"
-    assert len(value_cells) == len(key)
-    for row_index, expected in enumerate(key, start=2):
-        raw_text = value_cells[row_index]
-        if "." in raw_text:
-            assert len(raw_text.split(".", 1)[1]) <= 2, f"float noise in XML: {raw_text}"
+    assert data_rows[0][3] == "486,26"
+    assert len(data_rows) == len(key)
+    for row, expected in zip(data_rows, key, strict=True):
+        integer, cents = row[3].split(",")
+        assert integer.isdigit() and len(cents) == 2, f"bad amount: {row[3]}"
         expected_decimal = Decimal(abs(expected["valor_centavos"])) / Decimal(100)
-        assert Decimal(raw_text) == expected_decimal
+        assert _money(row[3]) == expected_decimal
 
 
 def test_exp01_c7_layout_fora_codigo(demo_world, synthetic_fixtures_dir, tmp_path):
@@ -735,25 +694,18 @@ def test_exp01_c7_layout_fora_codigo(demo_world, synthetic_fixtures_dir, tmp_pat
         file_res = member.get(_file_url(demo_world, summary.export_id))
         assert file_res.status_code == 200, file_res.text
 
-    headers, data_rows = _load_sheet_rows(file_res.content)
-    expected_swapped_headers = list(EXPECTED_HEADERS)
-    expected_swapped_headers[0], expected_swapped_headers[3] = (
-        expected_swapped_headers[3],
-        expected_swapped_headers[0],
-    )
-    assert headers == expected_swapped_headers
+    data_rows = _load_rows(file_res.content)
 
     # Row 1 (CONTA ENERGIA, 01/10/2026, -48626, 4103): Valor moved to col 0 and Data to col 3.
     first_row = data_rows[0]
-    assert Decimal(str(first_row[0].value)) == Decimal("486.26")
-    assert first_row[0].number_format == "0.00"
-    assert first_row[1].value == reduced["4103"]
-    assert first_row[2].value == reduced["1101"]
-    assert first_row[3].value == "01/10/2026"
+    assert first_row[0] == "486,26"
+    assert first_row[1] == reduced["4103"]
+    assert first_row[2] == reduced["1101"]
+    assert first_row[3] == "01/10/2026"
 
 
 def test_exp01_c8_baixar(demo_world, synthetic_fixtures_dir):
-    """c8: GET .../file delivers lancamentos_2026-10.xlsx with identical immutable content."""
+    """c8: GET .../file delivers lancamentos_2026-10.csv with identical immutable content."""
     _prepare_ready_emp1(demo_world, synthetic_fixtures_dir)
 
     with demo_world.client_as("contador_a", _app_at(demo_world)) as member:
@@ -766,6 +718,7 @@ def test_exp01_c8_baixar(demo_world, synthetic_fixtures_dir):
 
         assert first.status_code == 200, first.text
         assert second.status_code == 200, second.text
+        assert first.headers["content-type"] == "text/csv; charset=windows-1252"
         disposition = first.headers.get("content-disposition", "")
         assert "attachment" in disposition
         assert f'filename="{EXPECTED_FILENAME}"' in disposition

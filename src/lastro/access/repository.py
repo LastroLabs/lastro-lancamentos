@@ -727,3 +727,28 @@ async def find_member_names(
         .where(Member.escritorio_id == firm_id, Member.id.in_(member_ids))
     )
     return {member_id: name for member_id, name in rows}
+
+
+async def find_clients_with_link(
+    db: AsyncSession, firm_id: UUID, client_ids: set[UUID], month: date
+) -> set[UUID]:
+    """Client ids in `firm_id` with at least one unrevoked link for `month` (ENV-06)."""
+    if not client_ids:
+        return set()
+    rows = await db.scalars(
+        select(ClientLink.cliente_id)
+        .distinct()
+        .join(
+            Period,
+            (Period.escritorio_id == ClientLink.escritorio_id)
+            & (Period.cliente_id == ClientLink.cliente_id)
+            & (Period.id == ClientLink.competencia_id),
+        )
+        .where(
+            ClientLink.escritorio_id == firm_id,
+            ClientLink.cliente_id.in_(client_ids),
+            Period.mes == month,
+            ClientLink.revogado_em.is_(None),
+        )
+    )
+    return set(rows)

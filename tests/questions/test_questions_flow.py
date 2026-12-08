@@ -608,7 +608,7 @@ def test_per01_c9_linha_revisada_fica_fora(demo_world):
 
 def test_per01_c10_reclassificar_preserva_resposta(demo_world):
     world = demo_world
-    unanswered = ("PIX RECEBIDO OUTRA FONTE", 7000)
+    unanswered = ("DOC RECEBIDO OUTRA FONTE", 7000)
     setup = _december(world, CREDITS + DEBITS + [unanswered])
     _set_rule(world, RuleKind.INCOME, "3101")
     credits = [setup.ids[description] for description, _ in CREDITS]

@@ -80,7 +80,11 @@ class _PreparedMonth:
 
 
 async def _evaluate_month(
-    db: AsyncSession, firm_id: str, client_id: str, month: date
+    db: AsyncSession,
+    firm_id: str,
+    client_id: str,
+    month: date,
+    layout_path: Path | None = None,
 ) -> _PreparedMonth:
     """Evaluate readiness of `month` by combining review state, uploads and registry."""
     ctx = await registry.classification_context(db, firm_id, client_id)
@@ -124,6 +128,10 @@ async def _evaluate_month(
         for item in (*board.ready, *board.client_confirmed, *board.pending)
     }
     missing: list[str] = []
+    require_reduced = (
+        spreadsheet.load_layout(layout_path).account_code_rule == "reduced_only"
+    )
+    no_reduced: set[str] = set()
 
     to_review = sum(
         1
@@ -162,7 +170,19 @@ async def _evaluate_month(
                     f"({format_brl(tx.amount_cents)})."
                 )
                 continue
+        if (
+            require_reduced
+            and effective_code in analytic_by_code
+            and not analytic_by_code[effective_code].reduced_code
+        ):
+            no_reduced.add(effective_code)
         bank_code = bank_codes.get(tx.bank_account_id)
+        if (
+            require_reduced
+            and bank_code in analytic_by_code
+            and not analytic_by_code[bank_code].reduced_code
+        ):
+            no_reduced.add(bank_code)
         if (
             bank_code is not None
             and effective_code is not None
@@ -173,6 +193,11 @@ async def _evaluate_month(
                 "está na conta do próprio banco. Troque a conta."
             )
 
+    missing.extend(
+        f"A conta {code} não tem código reduzido. O Domínio importa só pelo reduzido. "
+        "Carregue de novo o plano de contas com o código reduzido dessa conta."
+        for code in sorted(no_reduced)
+    )
     readiness = ExportReadiness(
         ready=not missing,
         to_review=to_review,
@@ -190,10 +215,19 @@ async def _evaluate_month(
 
 
 async def check_readiness(
-    db: AsyncSession, firm_id: str, client_id: str, month: date
+    db: AsyncSession,
+    firm_id: str,
+    client_id: str,
+    month: date,
+    *,
+    layout_path: Path | None = None,
 ) -> ExportReadiness:
-    """Evaluate whether `month` is ready for export, returning blocking issues and bank accounts."""
-    prepared = await _evaluate_month(db, firm_id, client_id, month)
+    """Evaluate whether `month` is ready for export, returning blocking issues and bank accounts.
+
+    `layout_path` must be the one `generate_export` will use, so both read the same
+    account-code rule (default: `layouts/dominio.yaml`).
+    """
+    prepared = await _evaluate_month(db, firm_id, client_id, month, layout_path)
     return prepared.readiness
 
 
@@ -207,11 +241,11 @@ async def generate_export(
     *,
     layout_path: Path | None = None,
 ) -> ExportSummary:
-    """Lock the client, re-check readiness, build the Domínio `.xlsx` and store it immutably."""
+    """Lock the client, re-check readiness, build the Domínio file and store it immutably."""
     firm, client, author = UUID(firm_id), UUID(client_id), UUID(member_id)
     try:
         await registry.lock_client(db, firm_id, client_id)
-        prepared = await _evaluate_month(db, firm_id, client_id, month)
+        prepared = await _evaluate_month(db, firm_id, client_id, month, layout_path)
         if not prepared.readiness.ready:
             raise ExportNotReadyError(prepared.readiness.missing)
 
@@ -266,9 +300,9 @@ async def generate_export(
                 )
             )
 
-        content = spreadsheet.render_spreadsheet(journal_lines, layout)
+        content = spreadsheet.render(journal_lines, layout)
         digest = hashlib.sha256(content).hexdigest()
-        filename = f"lancamentos_{month.year:04d}-{month.month:02d}.xlsx"
+        filename = f"lancamentos_{month.year:04d}-{month.month:02d}.{layout.extension}"
 
         record = await repository.insert_export(
             db,
