@@ -155,8 +155,8 @@
     }
   ],
   "evidencia": {
-    "verificado_em": "2026-12-08T01:12:10Z",
-    "commit": "319b49dd38fb",
+    "verificado_em": "2026-12-08T01:47:40Z",
+    "commit": "730791495610",
     "resultados": [
       {
         "criterio": "c1",
@@ -204,8 +204,18 @@
         "resultado": "ok"
       },
       {
+        "criterio": "c9",
+        "comando": "pytest tests/questions/test_questions_reapply.py::test_cad09_c9_revisada_pendente_fica_fora -q",
+        "resultado": "ok"
+      },
+      {
         "criterio": "c10",
         "comando": "pytest tests/review/test_review_rule_notices.py::test_cad09_c10_aviso_conta_faltando -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c10",
+        "comando": "pytest tests/review/test_review_rule_notices.py::test_cad09_c10_avisos_antigos_nao_mudam -q",
         "resultado": "ok"
       }
     ]

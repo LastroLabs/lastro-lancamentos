@@ -31,6 +31,7 @@ O contador indica, na página do cliente, a conta de cada um dos 9 tipos de regr
 - 07/12 · S2 · Acabamento visual: bloco CAD-09 no fim de `web/src/styles/base.css` e `className` no `RuleAccountsSection.tsx`; `planos/CAD-09/plano_visual.md` com status "aplicado" e seção "Desvios".
 
 ## Rodei
+- 08/12 · S4 · `hx feature verify CAD-09` com os 12 comandos da ficha (c9 e c10 com 2 cada) → todos OK; ficha regravada pelo script.
 - 08/12 · S3 · `ruff check .` → OK. Os 3 arquivos de teste tocados → 11 passed.
 - 08/12 · S3 · `hx feature verify CAD-09` no commit dos ajustes → c1 a c10 OK; ficha regravada pelo script.
 - 08/12 · S3 · `pytest -q` completo no contêiner → 989 passed, 0 failed. `pnpm run lint`, `pnpm run test` (234 passed) e `pnpm run build` no contêiner → OK.
@@ -51,6 +52,8 @@ O contador indica, na página do cliente, a conta de cada um dos 9 tipos de regr
 - 07/12 · S2 · `hx verify` completo não foi repetido depois dos commits; fica para a CI do PR (decisão do dev).
 
 ## Decisões
+- 08/12 · S4 · A `verificacao` da ficha ganhou `test_cad09_c9_revisada_pendente_fica_fora` (c9) e `test_cad09_c10_avisos_antigos_nao_mudam` (c10), para o `hx feature verify` provar "deixada pendente" e "os avisos antigos não mudam". Só `verificacao` mudou, com autorização de caio-nascime; o `estado` não foi tocado.
+- 08/12 · S4 · CNPJ de zeros dos testes web: o dígito verificador de `00000000000000` dá `00`, que é válido; o `check-clean` o aceita porque ignora números com todos os dígitos iguais (`tools/harness.py`). O corpo do PR foi corrigido.
 - 08/12 · S3 · Revisão de camposs04: o merge `03f2480` tinha perdido a seção "Conta contábil das contas bancárias (EXP-01)" de `docs/modulos/registry.md`; restaurada como está na `developer`, logo depois da seção da CAD-09 (fim do arquivo).
 - 08/12 · S3 · Direção de sócio inválida passa a dizer "Escolha entrada ou saída." (antes usava o texto do tipo de regra). Formato ERRO / MOTIVO / CORREÇÃO não aplicado às recusas 422: o `CODING_STANDARDS.md` o define para mensagens do `hx`.
 - 08/12 · S3 · `tests/` mudou depois de `9a411c9` (pedido da revisão, com autorização do dev): testes novos `test_cad09_c9_revisada_pendente_fica_fora` e `test_cad09_c10_avisos_antigos_nao_mudam`, e uma asserção a mais em `test_cad09_c4_so_analitica` (texto da direção inválida). Nenhum teste existente foi enfraquecido.
