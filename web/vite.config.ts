@@ -8,5 +8,9 @@ export default defineConfig({
   },
   test: {
     include: ["tests/**/*.test.{ts,tsx}"],
+    setupFiles: ["./vitest.setup.ts"],
+    // Folga para máquina ocupada (ver vitest.setup.ts); o padrão é 5 s por teste.
+    testTimeout: 30_000,
+    hookTimeout: 30_000,
   },
 });

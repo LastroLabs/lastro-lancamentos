@@ -7,6 +7,7 @@ Vitest file it needs runs. The web tests share one xdist group, so one process a
 
 import json
 import subprocess
+import warnings
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -33,6 +34,27 @@ class VitestRun:
         """Exit code 1 with no failed test or file means an error outside the tests."""
         explained = any(f["status"] != "passed" for f in self.files)
         assert self.returncode == 0 or explained, f"Vitest failed:\n{self.output}"
+
+
+def _describe_failures(files, stdout, stderr):
+    """Short text of what made Vitest exit with an error, for the pytest warnings summary.
+
+    `hx verify` shows only the last 40 lines of pytest, and the assertion that carries the
+    Vitest output is above them; the warnings summary stays inside that window.
+    """
+    lines = []
+    for file in files:
+        name = file["name"].rsplit("/", 1)[-1]
+        if file.get("status") == "failed" and file.get("message"):
+            lines.append(f"{name}: {file['message'].strip().splitlines()[0][:300]}")
+        for item in file.get("assertionResults", []):
+            if item.get("status") == "failed":
+                first = (item.get("failureMessages") or [""])[0].strip().splitlines()
+                lines.append(f"{name} > {item['fullName']}: {first[0][:300] if first else ''}")
+    if not lines:
+        tail = [row for row in f"{stdout}\n{stderr}".splitlines() if row.strip()][-6:]
+        lines = ["nenhum teste marcado como falho; fim da saída do Vitest:", *tail]
+    return "\n".join(lines)
 
 
 def _command(command, timeout):
@@ -81,6 +103,12 @@ def vitest_run(request, web_install, tmp_path_factory):
             output = f"{result.stdout[-1500:]}\n{result.stderr[-1500:]}"
             assert report.is_file(), f"Vitest wrote no report:\n{output}"
             files = json.loads(report.read_text(encoding="utf-8"))["testResults"]
+            if result.returncode != 0:
+                warnings.warn(
+                    f"Vitest saiu com código {result.returncode}:\n"
+                    f"{_describe_failures(files, result.stdout, result.stderr)}",
+                    stacklevel=1,
+                )
             cache[key] = VitestRun(result.returncode, output, files)
         return cache[key]
 
