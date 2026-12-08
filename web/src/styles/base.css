@@ -2777,3 +2777,58 @@ html[data-theme="dark"] .pilot {
   flex-direction: column;
   gap: 20px;
 }
+
+/* CAD-09: contas das regras e dos sócios. Cartão da coluna; recolhido, só o cabeçalho. */
+.rule-accounts > .card-head:last-child {
+  margin-bottom: 0;
+}
+.rule-body {
+  display: grid;
+  gap: 16px;
+}
+.rule-body > * {
+  margin: 0;
+}
+.rule-table th:first-child {
+  width: 26%;
+}
+/* Situação da conta: ponto de 8 px + texto por extenso; cinza quando não indicada, âmbar quando saiu do plano. */
+.rule-state {
+  align-items: flex-start;
+  font-size: 15px;
+}
+.rule-state::before {
+  flex: none;
+  margin-top: 7px;
+}
+.rule-state[data-state="indicada"] {
+  font-weight: 400;
+}
+.rule-state[data-state="indicada"]::before {
+  background: var(--ok);
+}
+.rule-state[data-state="saiu"]::before {
+  background: var(--pe);
+}
+.rule-pick .picker {
+  min-width: 160px;
+}
+.picker:disabled {
+  background: var(--surf2);
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+@media (max-width: 760px) {
+  .rule-table .rule-pick {
+    display: grid;
+    gap: 4px;
+  }
+  .rule-pick .picker {
+    min-width: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rule-table .button {
+    transition: none;
+  }
+}

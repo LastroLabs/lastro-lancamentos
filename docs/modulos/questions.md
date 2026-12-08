@@ -35,7 +35,7 @@ algo? Issue `contrato:` antes, avisando PER-01, REV-02, CAD-09, ENV-06 e EXP-01.
 | `create_questions(db, firm_id, client_id, statement_id, now, reviewed_ids) -> int` | real | PER-01 |
 | `list_public_questions(db, scope, reviewed_ids) -> QuestionsView` | real | PER-01 |
 | `answer_question(db, scope, question_id, kind, now, reviewed_ids) -> int` | real | PER-01 |
-| `reapply_answers(db, firm_id, client_id, statement_id, now, reviewed_ids) -> int` | em `reapply.py`, devolve `0` | CAD-09 |
+| `reapply_answers(db, firm_id, client_id, statement_id, now, reviewed_ids) -> int` | real, em `reapply.py` | CAD-09 |
 | `cancel_question(db, firm_id, client_id, question_id, member_id, now)` | real em `cancel.py`; 404 para id fora do cliente, 409 para pergunta encerrada | REV-02 |
 | `open_questions_for(db, firm_id, client_id, transaction_ids) -> dict[str, str]` | real | NUC-06 |
 | `answers_for(db, firm_id, client_id, transaction_ids) -> dict[str, ClientAnswer]` | real | NUC-06 |
@@ -150,6 +150,24 @@ classificação a linha com sugestão `cliente` nem a de pergunta respondida, me
   `classification.set_client_suggestion`. Senão, ou com "Não sei", ficam pendentes e
   `answers_for` mostra a resposta. Resposta e sugestões entram no mesmo `commit`; devolve
   quantas linhas viraram `cliente`. A resposta não ensina o histórico (D-N).
+
+## Resposta reaplicada (`reapply_answers`, CAD-09)
+
+Roda depois de `create_questions`, no `_questions_step` da classificação (`statement_flow`). Quando o
+cliente respondeu antes de a conta existir (a linha ficou pendente com a resposta como nota) e o
+contador indica a conta depois, "Classificar de novo" transforma a resposta em sugestão `cliente`/`media`.
+
+- **Alvo:** linha do extrato, de pergunta `respondida`, com sugestão atual `nenhuma`, resposta
+  diferente de `nao_sei`, conta analítica do plano atual para o tipo (e, no `socio`, para o sinal)
+  e **não revisada** pelo contador. Linha já `cliente` ou resolvida por outra camada não entra.
+- **Conta da resposta:** a mesma regra de `answer_question` (`registry.get_rule_accounts`; no
+  `socio`, `get_partner_accounts` pelo sinal). A função é repetida em `reapply.py` porque o
+  `service.py` importa este arquivo (sem ciclo).
+- **Ordem:** sem resposta ou sem conta, devolve `0` sem trava. Com candidata, `registry.lock_client`,
+  sugestões atuais, `reviewed_ids` (só se sobrar candidata), `classification.set_client_suggestion`
+  (uma chamada por conta) e um `commit`. Erro: `rollback` e repassa o erro. Devolve quantas linhas viraram `cliente`.
+- **Não faz:** não ensina o histórico (D-N), não toca em "Não sei" nem em linha revisada, e o log só
+  traz contagens.
 
 ## Dependências
 

@@ -145,6 +145,13 @@ mantém `window.location.origin`. A variável fica documentada vazia em `web/.en
 - **Decisão de UX (06/12/2026):** formulário de cadastro não fica aberto o tempo todo na página; abre sob
   demanda, perto da lista. Motivo: telas com campos vazios expostos poluem e dificultam o entendimento, e
   "fácil de entender" é um princípio do produto. Vale para os próximos formulários de "adicionar" em lista.
+- **Contas das regras e dos sócios** (`RuleAccountsSection.tsx`, CAD-09): seção recolhida; "Mostrar contas" busca
+  `GET …/rule-accounts` e `GET …/chart-of-accounts` (nada é chamado antes) e "Ocultar contas" descarta a leitura.
+  Mostra 11 linhas (9 tipos de regra e "Entrada de dinheiro do sócio" e "Retirada do sócio"), cada uma com a conta
+  atual ("Não indicada" ou "Não indicada (a conta X saiu do plano)"), um `<select>` próprio (`id` por tipo, só contas
+  analíticas) e um botão "Salvar" por linha, que envia `PUT …/rule-accounts/{kind}` ou `PUT …/partner-accounts/{direction}`.
+  Sem plano de contas: aviso e seletores desabilitados. A recusa da API aparece como veio; o sucesso lembra de usar
+  "Classificar de novo" para aplicar às respostas já dadas.
 - As seções avisam a página por `client/feedback.ts`; `ClientDetails` guarda as mensagens e recarrega os dados.
 - **Fora do escopo:** remover sócio ou conta, reativar cliente, editar CNPJ, conta contábil do banco (EXP-01).
 

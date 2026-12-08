@@ -3758,7 +3758,7 @@
     },
     "/api/v1/clients/{client_id}/partner-accounts/{direction}": {
       "put": {
-        "description": "Reserve the partner-account write route for CAD-09.",
+        "description": "Choose the account for money a partner put in (`entrada`) or took out (`saida`).",
         "operationId": "put_partner_account_api_v1_clients__client_id__partner_accounts__direction__put",
         "parameters": [
           {
@@ -3801,17 +3801,7 @@
             },
             "description": "Successful Response"
           },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          },
-          "501": {
+          "401": {
             "content": {
               "application/json": {
                 "schema": {
@@ -3819,7 +3809,37 @@
                 }
               }
             },
-            "description": "Not Implemented"
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
           }
         },
         "summary": "Put Partner Account"
@@ -4227,7 +4247,7 @@
     },
     "/api/v1/clients/{client_id}/rule-accounts": {
       "get": {
-        "description": "Reserve the read route for CAD-09.",
+        "description": "Read the nine rule accounts and the two partner accounts of the client (D4).\n\nA saved rule code that is no longer an analytic account of the current chart comes back\nas `missing_code`, with no account, so the screen can say that it left the chart.",
         "operationId": "get_rule_accounts_api_v1_clients__client_id__rule_accounts_get",
         "parameters": [
           {
@@ -4251,17 +4271,7 @@
             },
             "description": "Successful Response"
           },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          },
-          "501": {
+          "401": {
             "content": {
               "application/json": {
                 "schema": {
@@ -4269,7 +4279,37 @@
                 }
               }
             },
-            "description": "Not Implemented"
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
           }
         },
         "summary": "Get Rule Accounts"
@@ -4277,7 +4317,7 @@
     },
     "/api/v1/clients/{client_id}/rule-accounts/{kind}": {
       "put": {
-        "description": "Reserve the rule-account write route for CAD-09.",
+        "description": "Choose the account of one kind of rule; the kind and the code are checked after access.",
         "operationId": "put_rule_account_api_v1_clients__client_id__rule_accounts__kind__put",
         "parameters": [
           {
@@ -4320,17 +4360,7 @@
             },
             "description": "Successful Response"
           },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          },
-          "501": {
+          "401": {
             "content": {
               "application/json": {
                 "schema": {
@@ -4338,7 +4368,37 @@
                 }
               }
             },
-            "description": "Not Implemented"
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
           }
         },
         "summary": "Put Rule Account"

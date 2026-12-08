@@ -360,6 +360,26 @@ Pelo terminal: `python -m lastro.registry.rule_accounts --escritorio-id <id> --c
 do `argparse`); `--conta` é sempre obrigatório. É o caminho do `hx demo setup` e o plano B se
 a CAD-09 não entrar.
 
+## Rotas das contas das regras e dos sócios (CAD-09)
+
+`api/rule_account_routes.py`, com `AuthorizedClient`: 401, 404 e 403 vêm antes do corpo e antes de
+checar o tipo ou a direção do caminho (P-09). Não há serviço nem migração novos.
+
+| Rota | Sucesso | Recusas |
+|---|---|---|
+| `GET /clients/{client_id}/rule-accounts` | 200, `{rules, partner_accounts}`: 9 itens `{kind, account_code, account_name, missing_code}` na ordem de `RuleKind`, e `{inflow, outflow}` | 401, 403, 404 |
+| `PUT /clients/{client_id}/rule-accounts/{kind}` (`{account_code}`) | 200, `{account_code, account_name}` (`set_rule_account`) | 401, 403, 404; 422 |
+| `PUT /clients/{client_id}/partner-accounts/{direction}` (`{account_code}`) | 200, `{account_code, account_name}` (`set_partner_account`) | 401, 403, 404; 422 |
+
+- **Leitura:** o código vem de `get_configured_rule_codes` (sem filtro) e o nome, das contas analíticas de
+  `list_ledger_accounts`. Código que não é mais analítica do plano atual vira `account_code` e `account_name`
+  nulos com `missing_code` (a tela diz "a conta X saiu do plano"). Os códigos dos sócios vêm de
+  `get_partner_accounts` (a carga os remapeia, nunca "saem do plano").
+- **422** (título "Dados inválidos", em português): `kind` fora de `RuleKind` → "Escolha um dos tipos da lista.";
+  `direction` fora de `entrada` e `saida` → "Escolha entrada ou saída."; `account_code` vazio → "Escolha uma conta do plano.";
+  `InvalidRuleAccountError` → a mensagem do serviço (grupo, código fora do plano, cliente sem plano). Nada é gravado.
+- A gravação usa `access.member_id` e o relógio `routes.get_clock`; o serviço faz o `commit`.
+
 ## Conta contábil das contas bancárias (EXP-01, versão 0)
 
 Cada conta bancária do cliente pode apontar para uma conta analítica do plano atual (`conta_bancaria.conta_contabil_id`, remapeada ou anulada pela carga da CAD-05). A configuração pertence ao cliente e sobrevive à reatribuição (RF-EXP-04).

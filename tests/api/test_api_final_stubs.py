@@ -47,6 +47,10 @@ PRIVATE_CASES = [
 # but no longer answer 501.
 IMPLEMENTED = {
     ("POST", f"/clients/{CLIENT}/questions/{ACCOUNT}/cancel"),
+    # CAD-09 (R16): the three account routes now answer for real.
+    ("GET", f"/clients/{CLIENT}/rule-accounts"),
+    ("PUT", f"/clients/{CLIENT}/rule-accounts/income"),
+    ("PUT", f"/clients/{CLIENT}/partner-accounts/entrada"),
     ("PATCH", f"/clients/{CLIENT}"),
     ("POST", f"/clients/{CLIENT}/deactivate"),
     ("PUT", f"/clients/{CLIENT}/bank-accounts/{ACCOUNT}/ledger-account"),
