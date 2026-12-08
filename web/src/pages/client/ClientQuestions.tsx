@@ -3,11 +3,22 @@ import type { ApiClient } from "../../api/client";
 import { problemMessage } from "../../api/problem";
 import type { components } from "../../api/schema";
 import { Banner } from "../../components/Banner";
+import { Icon, type IconName } from "../../components/Icon";
 import { copy } from "../../copy";
 import { formatDay } from "../../format/formatDate";
 import { formatMoney } from "../../format/formatMoney";
 
 type QuestionsView = components["schemas"]["QuestionsViewResponse"];
+
+/** One icon per kind of answer, so the client can recognise an option without reading it all. */
+const OPTION_ICONS: Record<string, IconName> = {
+  receita: "coin",
+  despesa: "cart",
+  socio: "user",
+  transferencia: "swap",
+  emprestimo: "bank",
+  nao_sei: "help",
+};
 
 export interface ClientQuestionsProps {
   apiClient?: ApiClient;
@@ -125,6 +136,7 @@ export function ClientQuestions({ apiClient, code, refreshKey }: ClientQuestions
                   disabled={busyId !== null}
                   onClick={() => void answer(question.question_id, option.kind)}
                 >
+                  {OPTION_ICONS[option.kind] && <Icon name={OPTION_ICONS[option.kind]} size={22} />}
                   {option.label}
                 </button>
               ))}

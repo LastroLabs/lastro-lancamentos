@@ -81,7 +81,7 @@ export function PartnersSection({ apiClient, clientId, partners, feedback, onCha
                   {copy.accountant.savePartner}
                 </button>{" "}
                 <button
-                  className="button button-ghost"
+                  className="button button-danger"
                   type="button"
                   disabled={busy}
                   onClick={() => {

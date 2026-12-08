@@ -69,7 +69,7 @@ function AccountForm({ idPrefix, values, submitLabel, busy, onChange, onSubmit, 
         {onCancel && (
           <>
             {" "}
-            <button className="button button-ghost" type="button" disabled={busy} onClick={onCancel}>
+            <button className="button button-danger" type="button" disabled={busy} onClick={onCancel}>
               {copy.accountant.cancel}
             </button>
           </>

@@ -30,7 +30,7 @@ function SummaryCard({ item, busy, download }: { item: Summary; busy: boolean; d
   return (
     <div className="card stack">
       <p>{`${item.lines} ${copy.export.lines}, ${item.transitory_lines} ${copy.export.transitoryLines} · ${copy.export.inflow} ${formatMoney(item.inflow_cents)} · ${copy.export.outflow} ${formatMoney(item.outflow_cents)}`}</p>
-      <div className="inline-actions">
+      <div className="inline-actions summary-actions">
         <span className="muted">{item.filename}</span>
         <button className="button button-primary" type="button" disabled={busy} onClick={() => download(item)}>
           {copy.export.download}

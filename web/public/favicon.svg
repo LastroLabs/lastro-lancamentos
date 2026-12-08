@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <title>Lastro</title>
+  <style>
+    .l { fill: #0f2038; }
+    .b { fill: #1f4c9a; }
+    @media (prefers-color-scheme: dark) { .l { fill: #ffffff; } .b { fill: #9db9ec; } }
+  </style>
+  <path class="l" d="M4 10L10 4H26V22H44V38L38 44H4Z"/>
+  <path class="b" d="M30 7L33 4H44V15L41 18H30Z"/>
+</svg>

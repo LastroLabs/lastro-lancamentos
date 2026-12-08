@@ -369,6 +369,10 @@ html[data-theme="dark"] .sun-core {
   align-items: center;
   gap: 10px;
 }
+/* Resumo da planilha: nome do arquivo à esquerda, botão colado na borda direita da caixa. */
+.summary-actions {
+  justify-content: space-between;
+}
 .portfolio-list,
 .account-list {
   list-style: none;
@@ -492,6 +496,20 @@ html[data-theme="dark"] .sun-core {
 .state-chip[data-state="pendente"]::before {
   background: var(--pe);
 }
+/* Linha já revisada (aceita ou com a conta trocada): fundo levemente verde e barra à esquerda. */
+.review-row[data-state="aceita"],
+.review-row[data-state="trocada"] {
+  margin-inline: -8px;
+  padding-inline: 8px;
+  border-radius: 4px;
+  background: var(--okb);
+  box-shadow: inset 3px 0 0 var(--ok);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .review-row {
+    transition: background 300ms;
+  }
+}
 /* Abas: texto 15 px; a atual em --ink com sublinhado de 2 px, sem fundo (DESIGN.md, "Abas"). */
 .tabs {
   display: flex;
@@ -569,6 +587,26 @@ html[data-theme="dark"] .sun-core {
 }
 .data-table .cell-wrap {
   overflow-wrap: anywhere;
+}
+/* Linha inteira clicável: o link do nome se estende sobre a linha (o link continua o único alvo
+   de foco e de leitor de tela). */
+.row-link {
+  position: relative;
+  cursor: pointer;
+}
+.data-table tbody .row-link:hover td {
+  background: var(--surf2);
+}
+/* Nome do cliente nas listas: texto escuro em negrito, sem azul nem sublinhado. */
+.client-name-link {
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+.row-link-target::after {
+  content: "";
+  position: absolute;
+  inset: 0;
 }
 .data-table .cell-nowrap {
   white-space: nowrap;
@@ -1284,7 +1322,7 @@ html[data-theme="dark"] .sun-core {
   position: relative;
   overflow: hidden;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr);
   gap: 48px;
   align-items: center;
   padding: 48px max(48px, calc(50% - 552px)) 112px;
@@ -1377,7 +1415,7 @@ html[data-theme="dark"] .sun-core {
 }
 .sheet-row {
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) 84px 168px;
+  grid-template-columns: 40px minmax(0, 1fr) 84px 236px;
   gap: 10px;
   align-items: center;
   margin: 0 -6px;
@@ -2360,6 +2398,15 @@ html[data-theme="dark"] .pilot {
   .link-line {
     flex-direction: column;
   }
+  /* Em coluna, o "align-items: center" do link do mês deixaria o campo da largura do endereço
+     inteiro e a página estouraria: o campo estica até a borda e corta o endereço com "…". */
+  .link-line .link-address {
+    align-self: stretch;
+  }
+  /* "Copiar" embaixo do endereço, à esquerda e no tamanho do conteúdo, como o "Invalidar". */
+  .link-line .button {
+    align-self: flex-start;
+  }
   .ph {
     align-items: flex-start;
   }
@@ -2468,8 +2515,12 @@ html[data-theme="dark"] .pilot {
   display: grid;
   gap: 8px;
 }
+.question-options .icon {
+  flex: none;
+  color: var(--ink2);
+}
 .question-options .button {
-  min-height: 44px;
+  min-height: 52px;
   justify-content: flex-start;
   text-align: left;
   white-space: normal;
@@ -2778,6 +2829,106 @@ html[data-theme="dark"] .pilot {
   gap: 20px;
 }
 
+/* Página do cliente (modelo do protótipo): cabeçalho com a inicial, passos, boas-vindas e barra de ação embaixo. */
+.client-who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.client-who b,
+.client-who span:not(.client-avatar) {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.client-who span:not(.client-avatar) {
+  color: var(--ink2);
+  font-size: 14px;
+}
+.client-avatar {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--navy);
+  color: #fff;
+  font-weight: 700;
+}
+.steps-label {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink2);
+}
+.steps-bars {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.steps-bars i {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--bd);
+}
+.steps-bars i[data-state="current"] {
+  background: var(--ink);
+}
+.steps-bars i[data-state="done"] {
+  background: var(--act);
+}
+.welcome-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  font-size: 18px;
+}
+.welcome-steps li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.welcome-steps .icon {
+  color: var(--ok);
+  flex: none;
+}
+.privacy {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--ink2);
+}
+.file-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.checking-icon {
+  color: var(--ink);
+}
+.client-bottom {
+  margin-top: auto;
+  padding-top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.upload-form {
+  flex: 1;
+}
+.upload-form h1,
+.result h1 {
+  margin: 0;
+}
 /* CAD-09: contas das regras e dos sócios. Cartão da coluna; recolhido, só o cabeçalho. */
 .rule-accounts > .card-head:last-child {
   margin-bottom: 0;

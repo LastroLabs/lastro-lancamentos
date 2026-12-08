@@ -138,6 +138,7 @@ export function OfficeClients({
                     <tr key={client.id}>
                       <td className="cell-wrap" data-l={copy.manager.columnClient}>
                         <Link
+                          className="client-name-link"
                           to="/contador/clientes/$clientId"
                           params={{ clientId: client.id }}
                           state={{ voltar: "/chefe" }}

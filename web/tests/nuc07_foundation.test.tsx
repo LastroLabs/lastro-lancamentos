@@ -38,8 +38,8 @@ test("c5 export page opens with its title", async () => {
   expect(await screen.findByRole("heading", { name: "Exportação" })).toBeTruthy();
 });
 
-test("c5 client page opens the questions placeholder", async () => {
+test("c5 client page opens by the link and shows the questions section", async () => {
   open(`/enviar/${CODE}`);
-  expect(await screen.findByRole("heading", { name: "Envio do extrato" })).toBeTruthy();
+  expect(await screen.findByText(/Ainda não há conta bancária cadastrada/)).toBeTruthy();
   expect(await screen.findByRole("heading", { name: "Perguntas" })).toBeTruthy();
 });
