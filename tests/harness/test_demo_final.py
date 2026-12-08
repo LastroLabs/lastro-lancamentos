@@ -3,6 +3,7 @@
 import asyncio
 import hashlib
 import json
+import re
 import secrets
 import sys
 from datetime import UTC, date, datetime
@@ -268,7 +269,10 @@ def test_har07_c4_cada_camada_presente_aparece(
         assert expected <= actual
         score = demo.placar(board, key)
         for source in expected:
-            assert dict(demo._ORIGENS)[source] in score
+            label = re.escape(dict(demo._ORIGENS)[source])
+            found = re.search(rf"(?:^|· ){label} (\d+)/(\d+)", score)
+            assert found, score
+            assert int(found.group(2)) >= 1, score
 
 
 def test_har07_c5_recusa_continua(tmp_path):
