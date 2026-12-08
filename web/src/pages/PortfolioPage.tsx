@@ -184,9 +184,10 @@ export function PortfolioPage({ apiClient, audience, now }: PortfolioPageProps) 
                   </thead>
                   <tbody>
                     {found?.map((client) => (
-                      <tr key={client.id}>
+                      <tr className="row-link" key={client.id}>
                         <td className="cell-wrap" data-l={copy.accountant.columnClient}>
                           <Link
+                            className="row-link-target client-name-link"
                             to="/contador/clientes/$clientId"
                             params={{ clientId: client.id }}
                             state={{ voltar: area }}

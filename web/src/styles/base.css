@@ -588,6 +588,26 @@ html[data-theme="dark"] .sun-core {
 .data-table .cell-wrap {
   overflow-wrap: anywhere;
 }
+/* Linha inteira clicável: o link do nome se estende sobre a linha (o link continua o único alvo
+   de foco e de leitor de tela). */
+.row-link {
+  position: relative;
+  cursor: pointer;
+}
+.data-table tbody .row-link:hover td {
+  background: var(--surf2);
+}
+/* Nome do cliente nas listas: texto escuro em negrito, sem azul nem sublinhado. */
+.client-name-link {
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+.row-link-target::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
 .data-table .cell-nowrap {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -2377,6 +2397,15 @@ html[data-theme="dark"] .pilot {
   }
   .link-line {
     flex-direction: column;
+  }
+  /* Em coluna, o "align-items: center" do link do mês deixaria o campo da largura do endereço
+     inteiro e a página estouraria: o campo estica até a borda e corta o endereço com "…". */
+  .link-line .link-address {
+    align-self: stretch;
+  }
+  /* "Copiar" embaixo do endereço, à esquerda e no tamanho do conteúdo, como o "Invalidar". */
+  .link-line .button {
+    align-self: flex-start;
   }
   .ph {
     align-items: flex-start;
