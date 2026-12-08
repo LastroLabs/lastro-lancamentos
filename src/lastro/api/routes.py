@@ -54,7 +54,7 @@ from lastro.access.contracts import (
     UsernameTakenError,
 )
 from lastro.api.problems import Problem, problem
-from lastro.api.public_limit import PublicLinkLimiter
+from lastro.api.public_limit import resolve_limited_link
 from lastro.core.contracts import Membership
 from lastro.core.db import Database, get_database, get_session, is_database_reachable
 from lastro.registry import service as registry
@@ -130,12 +130,6 @@ PASSWORD_CREATED_MESSAGE = "Senha criada. Agora é só entrar."
 # Plan ACE-05, D4: one body for an unknown, invalidated or expired client link (c3).
 DEAD_LINK_TITLE = "Link inválido"
 DEAD_LINK_DETAIL = "Este link não vale mais. Peça um novo ao seu contador."
-# Plan ACE-05, D11: the public route pauses an IP after too many refused links (c11).
-TOO_MANY_TITLE = "Muitas tentativas"
-TOO_MANY_DETAIL = (
-    "Acesso pausado por 15 minutos depois de muitas tentativas. "
-    "Espere e tente de novo, ou peça um novo link ao seu contador."
-)
 INVITATION_PATH_PREFIX = "/convite/"
 
 router = APIRouter()
@@ -1381,6 +1375,7 @@ async def revoke_client_link(
     responses={
         status.HTTP_404_NOT_FOUND: {"model": Problem},
         status.HTTP_429_TOO_MANY_REQUESTS: {"model": Problem},
+        status.HTTP_503_SERVICE_UNAVAILABLE: {"model": Problem},
     },
 )
 async def open_client_link(
@@ -1392,21 +1387,12 @@ async def open_client_link(
     """Open a client link without a session: only its client and period (ACE-05, c2, c3,
     c7, c8). Query string and body are ignored.
 
-    An IP with too many refused links is paused with 429 before the database is read (c11);
+    An IP with too many refused links is paused with 429 before the link lookup (c11);
     a valid link never counts as a refusal.
     """
-    limiter: PublicLinkLimiter = request.app.state.link_limiter
-    caller = request.client.host if request.client else ""
-    wait = limiter.seconds_paused(caller, now)
-    if wait is not None:
-        paused = _problem(
-            status.HTTP_429_TOO_MANY_REQUESTS, TOO_MANY_TITLE, TOO_MANY_DETAIL
-        )
-        paused.headers["Retry-After"] = str(wait)
-        return paused
-    try:
-        opened = await access.open_client_link(db, code, now, registry.client_name)
-    except InvalidClientLinkError:
-        limiter.register_refusal(caller, now)
-        raise
+    opened = await resolve_limited_link(
+        request, db, now, lambda: access.open_client_link(db, code, now, registry.client_name)
+    )
+    if isinstance(opened, JSONResponse):
+        return opened
     return _opened_link_response(opened)

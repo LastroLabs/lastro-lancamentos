@@ -124,6 +124,8 @@ em português simples).
 | `chooseLedgerAccount` | Escolha uma conta analítica |
 | `sourceRule` | Regra |
 | `sourceHistory` | Histórico |
+| `sourceSimilar` | Parecida |
+| `sourceClient` | Cliente |
 | `sourceAi` | IA |
 | `sourceNone` | Sem sugestão |
 | `confidenceHigh` | alta |
@@ -133,6 +135,9 @@ em português simples).
 | `stateAccepted` | Aceita |
 | `stateChanged` | Trocada |
 | `statePending` | Pendente |
+| `clientSaid` | O cliente disse: |
+| `questionSentToClient` | Pergunta enviada ao cliente |
+| `cancelQuestion` | Cancelar pergunta |
 | `reviewMonth` | Revisar o mês |
 | `backToClient` | Voltar ao cliente |
 | `loadingReview` | Abrindo a revisão do mês… |
@@ -165,6 +170,9 @@ em português simples).
 | `colDescription` | Descrição |
 | `colValue` | Valor (R$) |
 | `colAccount` | Conta |
+| `columnClient` | Cliente |
+| `columnSituation` | Situação de {period} |
+| `situationUnavailable` | — |
 
 ### Plano de contas
 
@@ -238,6 +246,36 @@ Cabeçalho, sócios e contas da página do cliente (`copy/accountant.json`).
 | `saveAccount` | Salvar conta |
 | `accountAdded` | Conta adicionada. |
 | `accountSaved` | Conta salva. |
+
+### Contas das regras e dos sócios (CAD-09)
+
+Seção da página do cliente, recolhida, com uma linha por tipo de regra e por direção do sócio (`copy/accountant.json`). `{code}` e `{tipo}` são trocados na tela.
+
+| Chave | Texto |
+|---|---|
+| `ruleAccountsTitle` | Contas das regras e dos sócios |
+| `ruleAccountsShow` | Mostrar contas |
+| `ruleAccountsHide` | Ocultar contas |
+| `ruleAccountsColType` | Tipo |
+| `ruleAccountsColCurrent` | Conta indicada |
+| `ruleAccountsColChoose` | Nova conta |
+| `ruleAccountsNotSet` | Não indicada |
+| `ruleAccountsLeftChart` | Não indicada (a conta {code} saiu do plano) |
+| `ruleAccountsSelectLabel` | Conta para {tipo} |
+| `ruleAccountsSave` | Salvar |
+| `ruleAccountsSaved` | Conta salva. Vale para as próximas classificações. Para aplicar às respostas que o cliente já deu, use Classificar de novo na revisão. |
+| `ruleAccountsNoChart` | Este cliente ainda não tem plano de contas. Carregue o plano para indicar as contas das regras. |
+| `ruleKindBankFee` | Tarifas bancárias |
+| `ruleKindTax` | Impostos (DARF, DAS, GPS, FGTS) |
+| `ruleKindIof` | IOF |
+| `ruleKindInvestment` | Aplicações e resgates |
+| `ruleKindCardMachine` | Vendas na maquininha de cartão |
+| `ruleKindOwnTransfer` | Transferências entre contas da empresa |
+| `ruleKindIncome` | Vendas e recebimentos de clientes |
+| `ruleKindExpense` | Despesas gerais (resposta do cliente) |
+| `ruleKindLoan` | Empréstimos e financiamentos |
+| `ruleKindPartnerInflow` | Entrada de dinheiro do sócio |
+| `ruleKindPartnerOutflow` | Retirada do sócio |
 
 ## Cliente
 
@@ -380,6 +418,10 @@ Cabeçalho, sócios e contas da página do cliente (`copy/accountant.json`).
 | Chave | Texto |
 |---|---|
 | `title` | Perguntas |
+| `loading` | Buscando perguntas… |
+| `classifying` | Classificando seu extrato. As perguntas aparecerão aqui em instantes. |
+| `answered` | Respondido. Obrigado! |
+| `empty` | Nenhuma pergunta por enquanto. Obrigado! |
 
 ## Exportação
 

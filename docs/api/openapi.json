@@ -462,6 +462,31 @@
         "title": "ClassifyResponse",
         "type": "object"
       },
+      "ClientAnswerResponse": {
+        "description": "The answer associated with the transaction, even after the accountant reviews it.",
+        "properties": {
+          "answered_at": {
+            "format": "date-time",
+            "title": "Answered At",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "label",
+          "answered_at"
+        ],
+        "title": "ClientAnswerResponse",
+        "type": "object"
+      },
       "ClientDetailResponse": {
         "description": "Client sheet including its active partners (plan CAD-07, D5).",
         "properties": {
@@ -916,6 +941,10 @@
             "title": "Bank Accounts",
             "type": "integer"
           },
+          "classification_failed": {
+            "title": "Classification Failed",
+            "type": "boolean"
+          },
           "client_id": {
             "title": "Client Id",
             "type": "string"
@@ -956,6 +985,10 @@
             "title": "Statements Received",
             "type": "integer"
           },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
           "total": {
             "title": "Total",
             "type": "integer"
@@ -971,7 +1004,9 @@
           "open_questions",
           "reviewed",
           "total",
-          "exported_at"
+          "exported_at",
+          "text",
+          "classification_failed"
         ],
         "title": "MonthSituationResponse",
         "type": "object"
@@ -1445,6 +1480,16 @@
             "title": "Bank Account Nickname",
             "type": "string"
           },
+          "client_answer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClientAnswerResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "confidence": {
             "title": "Confidence",
             "type": "string"
@@ -1452,6 +1497,17 @@
           "description": {
             "title": "Description",
             "type": "string"
+          },
+          "open_question_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open Question Id"
           },
           "posted_on": {
             "format": "date",
@@ -2889,7 +2945,7 @@
     },
     "/api/v1/clients/{client_id}/bank-accounts/{account_id}/ledger-account": {
       "put": {
-        "description": "Reserve bank ledger-account selection for EXP-01.",
+        "description": "Set the analytic ledger account of one bank account (EXP-01, c10).",
         "operationId": "put_bank_ledger_account_api_v1_clients__client_id__bank_accounts__account_id__ledger_account_put",
         "parameters": [
           {
@@ -2932,17 +2988,7 @@
             },
             "description": "Successful Response"
           },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          },
-          "501": {
+          "401": {
             "content": {
               "application/json": {
                 "schema": {
@@ -2950,7 +2996,37 @@
                 }
               }
             },
-            "description": "Not Implemented"
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
           }
         },
         "summary": "Put Bank Ledger Account"
@@ -3180,7 +3256,7 @@
     },
     "/api/v1/clients/{client_id}/exports": {
       "get": {
-        "description": "Reserve export history for EXP-01.",
+        "description": "List previously generated exports of the client's month (EXP-01).",
         "operationId": "list_exports_api_v1_clients__client_id__exports_get",
         "parameters": [
           {
@@ -3195,10 +3271,17 @@
           {
             "in": "query",
             "name": "period",
-            "required": true,
+            "required": false,
             "schema": {
-              "title": "Period",
-              "type": "string"
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Period"
             }
           }
         ],
@@ -3217,17 +3300,7 @@
             },
             "description": "Successful Response"
           },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          },
-          "501": {
+          "401": {
             "content": {
               "application/json": {
                 "schema": {
@@ -3235,13 +3308,43 @@
                 }
               }
             },
-            "description": "Not Implemented"
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
           }
         },
         "summary": "List Exports"
       },
       "post": {
-        "description": "Reserve export generation for EXP-01.",
+        "description": "Generate and persist the immutable Domínio spreadsheet for the month (EXP-01).",
         "operationId": "create_export_api_v1_clients__client_id__exports_post",
         "parameters": [
           {
@@ -3275,17 +3378,7 @@
             },
             "description": "Successful Response"
           },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          },
-          "501": {
+          "401": {
             "content": {
               "application/json": {
                 "schema": {
@@ -3293,7 +3386,47 @@
                 }
               }
             },
-            "description": "Not Implemented"
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
           }
         },
         "summary": "Create Export"
@@ -3301,7 +3434,7 @@
     },
     "/api/v1/clients/{client_id}/exports/readiness": {
       "get": {
-        "description": "Reserve the readiness check for EXP-01.",
+        "description": "Check whether the month is ready to export and list bank ledger accounts (EXP-01).",
         "operationId": "get_export_readiness_api_v1_clients__client_id__exports_readiness_get",
         "parameters": [
           {
@@ -3316,10 +3449,17 @@
           {
             "in": "query",
             "name": "period",
-            "required": true,
+            "required": false,
             "schema": {
-              "title": "Period",
-              "type": "string"
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Period"
             }
           }
         ],
@@ -3334,17 +3474,7 @@
             },
             "description": "Successful Response"
           },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          },
-          "501": {
+          "401": {
             "content": {
               "application/json": {
                 "schema": {
@@ -3352,7 +3482,37 @@
                 }
               }
             },
-            "description": "Not Implemented"
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
           }
         },
         "summary": "Get Export Readiness"
@@ -3360,7 +3520,7 @@
     },
     "/api/v1/clients/{client_id}/exports/{export_id}/file": {
       "get": {
-        "description": "Reserve the immutable export download for EXP-01.",
+        "description": "Download the immutable exported spreadsheet through the API (EXP-01, I-8, I-10).",
         "operationId": "download_export_api_v1_clients__client_id__exports__export_id__file_get",
         "parameters": [
           {
@@ -3385,7 +3545,13 @@
         "responses": {
           "200": {
             "content": {
-              "application/octet-stream": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "text/csv": {
                 "schema": {
                   "format": "binary",
                   "type": "string"
@@ -3393,6 +3559,36 @@
               }
             },
             "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
           },
           "422": {
             "content": {
@@ -3403,16 +3599,6 @@
               }
             },
             "description": "Validation Error"
-          },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Not Implemented"
           }
         },
         "summary": "Download Export"
@@ -3572,7 +3758,7 @@
     },
     "/api/v1/clients/{client_id}/partner-accounts/{direction}": {
       "put": {
-        "description": "Reserve the partner-account write route for CAD-09.",
+        "description": "Choose the account for money a partner put in (`entrada`) or took out (`saida`).",
         "operationId": "put_partner_account_api_v1_clients__client_id__partner_accounts__direction__put",
         "parameters": [
           {
@@ -3615,17 +3801,7 @@
             },
             "description": "Successful Response"
           },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          },
-          "501": {
+          "401": {
             "content": {
               "application/json": {
                 "schema": {
@@ -3633,7 +3809,37 @@
                 }
               }
             },
-            "description": "Not Implemented"
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
           }
         },
         "summary": "Put Partner Account"
@@ -3793,7 +3999,7 @@
     },
     "/api/v1/clients/{client_id}/questions/{question_id}/cancel": {
       "post": {
-        "description": "Reserve the cancellation route after authorizing the responsible member.",
+        "description": "Cancel one open question of a client authorized through P-09.",
         "operationId": "cancel_question_api_v1_clients__client_id__questions__question_id__cancel_post",
         "parameters": [
           {
@@ -3819,6 +4025,46 @@
           "204": {
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -3828,16 +4074,6 @@
               }
             },
             "description": "Validation Error"
-          },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Not Implemented"
           }
         },
         "summary": "Cancel Question"
@@ -4011,7 +4247,7 @@
     },
     "/api/v1/clients/{client_id}/rule-accounts": {
       "get": {
-        "description": "Reserve the read route for CAD-09.",
+        "description": "Read the nine rule accounts and the two partner accounts of the client (D4).\n\nA saved rule code that is no longer an analytic account of the current chart comes back\nas `missing_code`, with no account, so the screen can say that it left the chart.",
         "operationId": "get_rule_accounts_api_v1_clients__client_id__rule_accounts_get",
         "parameters": [
           {
@@ -4035,17 +4271,7 @@
             },
             "description": "Successful Response"
           },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          },
-          "501": {
+          "401": {
             "content": {
               "application/json": {
                 "schema": {
@@ -4053,7 +4279,37 @@
                 }
               }
             },
-            "description": "Not Implemented"
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
           }
         },
         "summary": "Get Rule Accounts"
@@ -4061,7 +4317,7 @@
     },
     "/api/v1/clients/{client_id}/rule-accounts/{kind}": {
       "put": {
-        "description": "Reserve the rule-account write route for CAD-09.",
+        "description": "Choose the account of one kind of rule; the kind and the code are checked after access.",
         "operationId": "put_rule_account_api_v1_clients__client_id__rule_accounts__kind__put",
         "parameters": [
           {
@@ -4104,17 +4360,7 @@
             },
             "description": "Successful Response"
           },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          },
-          "501": {
+          "401": {
             "content": {
               "application/json": {
                 "schema": {
@@ -4122,7 +4368,37 @@
                 }
               }
             },
-            "description": "Not Implemented"
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
           }
         },
         "summary": "Put Rule Account"
@@ -4622,16 +4898,23 @@
     },
     "/api/v1/portfolio/situation": {
       "get": {
-        "description": "Reserve the session-scoped portfolio status for ENV-06.",
+        "description": "Return the monthly situation of every client visible to the signed-in member.",
         "operationId": "get_portfolio_situation_api_v1_portfolio_situation_get",
         "parameters": [
           {
             "in": "query",
             "name": "period",
-            "required": true,
+            "required": false,
             "schema": {
-              "title": "Period",
-              "type": "string"
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Period"
             }
           }
         ],
@@ -4650,17 +4933,7 @@
             },
             "description": "Successful Response"
           },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          },
-          "501": {
+          "401": {
             "content": {
               "application/json": {
                 "schema": {
@@ -4668,7 +4941,17 @@
                 }
               }
             },
-            "description": "Not Implemented"
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
           }
         },
         "summary": "Get Portfolio Situation"
@@ -4676,7 +4959,7 @@
     },
     "/api/v1/publico/{code}": {
       "get": {
-        "description": "Open a client link without a session: only its client and period (ACE-05, c2, c3,\nc7, c8). Query string and body are ignored.\n\nAn IP with too many refused links is paused with 429 before the database is read (c11);\na valid link never counts as a refusal.",
+        "description": "Open a client link without a session: only its client and period (ACE-05, c2, c3,\nc7, c8). Query string and body are ignored.\n\nAn IP with too many refused links is paused with 429 before the link lookup (c11);\na valid link never counts as a refusal.",
         "operationId": "open_client_link_api_v1_publico__code__get",
         "parameters": [
           {
@@ -4729,6 +5012,16 @@
               }
             },
             "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         },
         "summary": "Open Client Link"
@@ -4792,6 +5085,16 @@
               }
             },
             "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         },
         "summary": "List Bank Accounts"
@@ -4852,6 +5155,16 @@
               }
             },
             "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         },
         "summary": "List Questions"
@@ -4958,6 +5271,16 @@
               }
             },
             "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         },
         "summary": "Answer Question"
@@ -5061,6 +5384,16 @@
               }
             },
             "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         },
         "summary": "Receive Statement"

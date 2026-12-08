@@ -11,7 +11,7 @@
   "prioridade": "must",
   "onda": 4,
   "essencial": false,
-  "estado": "not_started",
+  "estado": "passing",
   "responsavel": "marrathomaz",
   "depende_de": [
     "NUC-05",
@@ -42,7 +42,7 @@
       "descricao": "Código reduzido",
       "exemplo": {
         "entrada": "Reduzido 0000045 para 4101",
-        "saida": "a célula tem 0000045 (texto)"
+        "saida": "o campo de débito tem 0000045, com os zeros (desde a EXP-02, CSV; conta sem reduzido é falta na prontidão, DECISIONS §19 E6)"
       }
     },
     {
@@ -66,7 +66,7 @@
       "descricao": "Valor sem float",
       "exemplo": {
         "entrada": "Valor sem float",
-        "saida": "O XML da planilha tem <v>486.26</v> para −48626 (o teste lê o XML, não o openpyxl)"
+        "saida": "o CSV tem 486,26 para −48626, com duas casas em toda linha (desde a EXP-02; antes, <v>486.26</v> no XML da planilha)"
       }
     },
     {
@@ -82,7 +82,7 @@
       "descricao": "Baixar",
       "exemplo": {
         "entrada": "GET …/file",
-        "saida": "lancamentos_2026-10.xlsx, mesmo conteúdo"
+        "saida": "lancamentos_2026-10.csv (text/csv; charset=windows-1252, desde a EXP-02), mesmo conteúdo"
       }
     },
     {
@@ -144,5 +144,60 @@
       "comando": "pytest tests/export/test_export_spreadsheet.py::test_exp01_c10_conta_banco -q"
     }
   ],
-  "evidencia": null
+  "evidencia": {
+    "verificado_em": "2026-12-07T01:45:15Z",
+    "commit": "7aa78fdc6442",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/export/test_export_spreadsheet.py::test_exp01_c1_mes_pronto_gera_planilha -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/export/test_export_spreadsheet.py::test_exp01_c2_entrada_inverte -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/export/test_export_spreadsheet.py::test_exp01_c3_codigo_reduzido -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/export/test_export_spreadsheet.py::test_exp01_c4_faltas -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c5",
+        "comando": "pytest tests/export/test_export_spreadsheet.py::test_exp01_c5_totais_hash -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c6",
+        "comando": "pytest tests/export/test_export_spreadsheet.py::test_exp01_c6_valor_sem_float -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c7",
+        "comando": "pytest tests/export/test_export_spreadsheet.py::test_exp01_c7_layout_fora_codigo -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c8",
+        "comando": "pytest tests/export/test_export_spreadsheet.py::test_exp01_c8_baixar -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c9",
+        "comando": "pytest tests/export/test_export_spreadsheet.py::test_exp01_c9_p_09_isolamento -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c10",
+        "comando": "pytest tests/export/test_export_spreadsheet.py::test_exp01_c10_conta_banco -q",
+        "resultado": "ok"
+      }
+    ]
+  }
 }

@@ -47,6 +47,7 @@ layouts/dominio.yaml        layout da planilha do Domínio (PROVISÓRIO, D-05)
 features/ planos/ progress/ processo: fichas, planos e diário (ver AGENTS.md)
 tools/                      harness: harness.py, hx, hx.ps1
 tools/fixtures_sinteticas.py gerador do `hx fixtures build` (só biblioteca padrão, HAR-03)
+tools/hosting-api-proof.py prova sintética de autorização da API no PostgreSQL hospedado
 tools/medir_ia.py           medição do provedor de IA com gabarito sintético, à mão (IA-05)
 docs/                       decisões, requisitos, segurança, templates, docs/modulos/
 gitpages/                   site de documentação (Astro/Starlight, pnpm)
@@ -121,7 +122,7 @@ Regras que a estrutura precisa garantir. As de negócio e de dados (centavos, sa
 | registry → api (`CAD-06`) | `TransitoryAccountSummary`, `InvalidTransitoryAccountError` (`lastro.registry.contracts`); `get_transitory_account`, `set_transitory_account` (`lastro.registry.service`), com `responsible_member_ids` por parâmetro. A escolha é por classificação de conta analítica do plano atual. Detalhes em `docs/modulos/registry.md` |
 | parsing → uploads, classification (`LEI-01`) | `ParsedStatement`, `ParsedTransaction`, `UnreadableStatementError` (`lastro.parsing.contracts`); `read_ofx(bytes) -> ParsedStatement` (`lastro.parsing.service`), função pura. A frase da recusa está em `UnreadableStatementError.message`. Detalhes em `docs/modulos/parsing.md` |
 | registry → uploads, api (`ENV-01`) | `find_client_bank_account` e `list_client_bank_accounts` (`registry.service`) conferem a conta do cliente e o mês de uso. A rota pública reduz `BankAccountSummary` a quatro campos. Detalhes em `docs/modulos/registry.md` |
-| uploads → api, review, classification (`ENV-01`) | `UploadScope`, `ReceivedStatement`, `StoredTransaction`, `UploadSummary`, `StatementRefusedError` (`uploads.contracts`); `receive_statement`, `list_transactions`, `list_uploads`, `set_classification_state` (`uploads.service`). INT-01 e REV-01 consomem os contratos; a API mapeia recusas para HTTP. Detalhes em `docs/modulos/uploads.md` |
+| uploads → api, review, classification (`ENV-01`, `ENV-06`) | `UploadScope`, `ReceivedStatement`, `StoredTransaction`, `UploadSummary` (com `start_date`/`end_date` opcionais desde `ENV-06`), `StatementRefusedError` (`uploads.contracts`); `receive_statement`, `list_transactions`, `list_uploads`, `set_classification_state` (`uploads.service`). INT-01, REV-01 e ENV-06 consomem os contratos; a API mapeia recusas para HTTP. Detalhes em `docs/modulos/uploads.md` |
 | parsing → validation | `ExtratoLido` |
 | parsing → classification | `MovimentacaoLida` |
 | validation → review, export | `ResultadoConferencia` |
@@ -131,7 +132,7 @@ Regras que a estrutura precisa garantir. As de negócio e de dados (centavos, sa
 | review → export | `ItemRevisado` |
 | access → api e módulos com rota protegida | `SignedInMember` (`access/contracts.py`, ACE-01): quem está conectado, com `member_id`, `firm_id` e `role` |
 | access → api (`ACE-02`) | `TeamMember`, `IssuedInvitation`, `Responsible`, `PersonStatus` e os erros de convite e atribuição (`lastro.access.contracts`); `register_accountant`, `list_team`, `issue_invitation`, `cancel_invitation`, `accept_invitation`, `assign_client`, `get_responsible` (`lastro.access.service`); `responsibles_of` (ACE-03), que a `api/` usa para pôr o responsável em cada item de `GET /clients`. A atribuição recebe `registry.service.client_exists` por parâmetro (o `access` não lê `cliente`). Detalhes em `docs/modulos/access.md` |
-| access → api (`ACE-05`) | `IssuedClientLink`, `OpenedClientLink`, `InvalidClientLinkError` (`lastro.access.contracts`); `issue_client_link`, `revoke_client_link`, `open_client_link` (`lastro.access.service`). Gerar e invalidar recebem `registry.service.client_exists`, e abrir recebe `registry.service.client_name`, por parâmetro (o `access` não lê `cliente`). Datas pelo relógio `api.routes.get_clock`. O limite de tentativas da rota pública fica em `api/public_limit.py`. Detalhes em `docs/modulos/access.md` |
+| access → api (`ACE-05`) | `IssuedClientLink`, `OpenedClientLink`, `InvalidClientLinkError` (`lastro.access.contracts`); `issue_client_link`, `revoke_client_link`, `open_client_link` (`lastro.access.service`). Gerar e invalidar recebem `registry.service.client_exists`, e abrir recebe `registry.service.client_name`, por parâmetro (o `access` não lê `cliente`). Datas pelo relógio `api.routes.get_clock`. O limite de tentativas das rotas públicas fica em `api/public_limit.py`. A configuração de homologação usa `fly.toml` e o [procedimento de publicação](docs/decisoes/hosting-api-runbook.md). Detalhes em `docs/modulos/access.md` |
 | access → api (`ENV-01`) | `ClientLinkScope` e `resolve_client_link(db, code, now, registry.client_name)` validam o link e entregam o escopo do cliente e competência às rotas públicas. Detalhes em `docs/modulos/access.md` |
 | core → qualquer módulo e `api/` (`DB-05`) | `format_brl(cents: int) -> str` (`lastro.core.money`): centavos inteiros em `R$ 10.213,92`; recusa `float` e `bool` com `TypeError`. Issue `contrato:` #127 |
 | api (`DB-05`) | `problem(status_code, title, detail) -> JSONResponse` e `Problem` (`lastro.api.problems`): o corpo de erro RFC 9457 que `routes.py` já usava, agora num arquivo próprio. Issue `contrato:` #127 |
@@ -143,16 +144,18 @@ Regras que a estrutura precisa garantir. As de negócio e de dados (centavos, sa
 | parsing → uploads (onda final) | leitura de PDF |
 | registry → api, classification (`NUC-06`) | `RuleKind` ampliado, `PartnerAccounts`, `ClassificationContext` (`lastro.registry.contracts`); `classification_context`, `get_partner_accounts`, `set_partner_account`, `get_configured_rule_codes` (`lastro.registry.service`). As rotas das contas das regras e dos sócios são da CAD-09. Detalhes em `docs/modulos/registry.md` |
 | review → questions (onda final) | somente leitura |
-| questions → classification (PER-01) | pelo `service`: `current_suggestions`, `normalize_pattern`, `TRANSFER_PREFIXES`, `set_client_suggestion` |
-| questions → registry (PER-01) | pelo `service`: `lock_client`, `get_rule_accounts`, `get_partner_accounts` |
-| questions, export → uploads (`NUC-06`) | `statement_period` e `month_period` (`lastro.uploads.service`): o `competencia_id` de um extrato ou de um mês. `count_open` já usa; `create_questions` (PER-01) e `generate_export` (EXP-01) vão usar |
-| export → uploads (onda final) | pelo `service` |
+| questions → classification (onda final) | pelo `service` |
+| questions → registry (onda final) | pelo `service` |
+| questions, export → uploads (`NUC-06`, `EXP-01`) | `statement_period`, `month_period` e `list_transactions` (`lastro.uploads.service`): o `competencia_id` e as movimentações na ordem do extrato para `create_questions` (PER-01), `check_readiness` e `generate_export` (EXP-01) |
 | api → questions (`NUC-06`; rotas na PER-01 e REV-02) | contratos e leituras de `lastro.questions` (`answers_for`, `count_open`, `open_questions_for`); `statement_flow` chama `create_questions` e `reapply_answers` depois de classificar, com `reviewed_ids` por parâmetro. Detalhes em `docs/modulos/questions.md` |
 | api → classification (onda final) | classificação do extrato |
-| api → export (onda final) | rotas de exportação |
-| export → review (onda final) | via `get_board` |
-| export → registry (onda final) | plano de contas e contas do cliente |
-| export → access (`NUC-06`) | `member_names(db, firm_id, member_ids)` (`lastro.access.service`), para o `generated_by_name` de `export.service.last_export`. Detalhes em `docs/modulos/export.md` |
+| export → api (`EXP-01`) | `ExportSummary`, `ExportReadiness`, `BankAccountLedger`, `ExportFile`, `ExportNotReadyError`, `ExportNotFoundError` (`lastro.export.contracts`); `check_readiness`, `generate_export`, `list_exports`, `last_export`, `export_file` (`lastro.export.service`). Rotas em `api/export_routes.py`. Detalhes em `docs/modulos/export.md` |
+| review → export (`EXP-01`) | `get_board` (`lastro.review.service`) para conta efetiva e estado de revisão (`ReviewState`) na prontidão e geração da planilha |
+| registry → export, api (`EXP-01`) | `set_bank_ledger_account`, `bank_account_ledger_codes`, `classification_context` e `lock_client` (`lastro.registry.service`). Detalhes em `docs/modulos/registry.md` |
+| export → access (`NUC-06`, `EXP-01`) | `member_names(db, firm_id, member_ids)` (`lastro.access.service`), para o `generated_by_name` em `export.service`. Detalhes em `docs/modulos/export.md` |
+| access → api (`ENV-06`) | `months_with_link(db, firm_id, client_ids, month) -> set[str]` (`lastro.access.service`): clientes com ao menos um `link_cliente` não revogado para `month`. Detalhes em `docs/modulos/access.md` |
+| review → api (`ENV-06`) | `ReviewProgress(reviewed, total)` (`lastro.review.contracts`) e `review_progress(db, firm_id, client_id, month)` (`lastro.review.service`): contagem de movimentações revisadas e totais no mês. Detalhes em `docs/modulos/review.md` |
+| api → web (`ENV-06`) | `MonthSituationResponse` (`lastro.api.situation_routes`) em `GET /api/v1/portfolio/situation`: etapa, contadores, `coverage_partial`, `classification_failed` e `text` pronto para a coluna `"Situação de MM/AAAA"`. Detalhes em `docs/modulos/web.md` |
 
 **Onda final (05/12/2026, `DECISIONS.md`, seção 17):** as setas marcadas "(onda final)" são planejadas; os contratos estão no plano v1.4, seção 6 (`lastro_onda_final/plano/`), e entram com as fichas. `questions` **nunca** importa `review` (R17).
 

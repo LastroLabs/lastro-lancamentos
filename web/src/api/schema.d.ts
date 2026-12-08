@@ -186,7 +186,7 @@ export interface paths {
         get?: never;
         /**
          * Put Bank Ledger Account
-         * @description Reserve bank ledger-account selection for EXP-01.
+         * @description Set the analytic ledger account of one bank account (EXP-01, c10).
          */
         put: operations["put_bank_ledger_account_api_v1_clients__client_id__bank_accounts__account_id__ledger_account_put"];
         post?: never;
@@ -249,13 +249,13 @@ export interface paths {
         };
         /**
          * List Exports
-         * @description Reserve export history for EXP-01.
+         * @description List previously generated exports of the client's month (EXP-01).
          */
         get: operations["list_exports_api_v1_clients__client_id__exports_get"];
         put?: never;
         /**
          * Create Export
-         * @description Reserve export generation for EXP-01.
+         * @description Generate and persist the immutable Domínio spreadsheet for the month (EXP-01).
          */
         post: operations["create_export_api_v1_clients__client_id__exports_post"];
         delete?: never;
@@ -273,7 +273,7 @@ export interface paths {
         };
         /**
          * Get Export Readiness
-         * @description Reserve the readiness check for EXP-01.
+         * @description Check whether the month is ready to export and list bank ledger accounts (EXP-01).
          */
         get: operations["get_export_readiness_api_v1_clients__client_id__exports_readiness_get"];
         put?: never;
@@ -293,7 +293,7 @@ export interface paths {
         };
         /**
          * Download Export
-         * @description Reserve the immutable export download for EXP-01.
+         * @description Download the immutable exported spreadsheet through the API (EXP-01, I-8, I-10).
          */
         get: operations["download_export_api_v1_clients__client_id__exports__export_id__file_get"];
         put?: never;
@@ -356,7 +356,7 @@ export interface paths {
         get?: never;
         /**
          * Put Partner Account
-         * @description Reserve the partner-account write route for CAD-09.
+         * @description Choose the account for money a partner put in (`entrada`) or took out (`saida`).
          */
         put: operations["put_partner_account_api_v1_clients__client_id__partner_accounts__direction__put"];
         post?: never;
@@ -402,7 +402,7 @@ export interface paths {
         put?: never;
         /**
          * Cancel Question
-         * @description Reserve the cancellation route after authorizing the responsible member.
+         * @description Cancel one open question of a client authorized through P-09.
          */
         post: operations["cancel_question_api_v1_clients__client_id__questions__question_id__cancel_post"];
         delete?: never;
@@ -461,7 +461,10 @@ export interface paths {
         };
         /**
          * Get Rule Accounts
-         * @description Reserve the read route for CAD-09.
+         * @description Read the nine rule accounts and the two partner accounts of the client (D4).
+         *
+         *     A saved rule code that is no longer an analytic account of the current chart comes back
+         *     as `missing_code`, with no account, so the screen can say that it left the chart.
          */
         get: operations["get_rule_accounts_api_v1_clients__client_id__rule_accounts_get"];
         put?: never;
@@ -482,7 +485,7 @@ export interface paths {
         get?: never;
         /**
          * Put Rule Account
-         * @description Reserve the rule-account write route for CAD-09.
+         * @description Choose the account of one kind of rule; the kind and the code are checked after access.
          */
         put: operations["put_rule_account_api_v1_clients__client_id__rule_accounts__kind__put"];
         post?: never;
@@ -620,7 +623,7 @@ export interface paths {
         };
         /**
          * Get Portfolio Situation
-         * @description Reserve the session-scoped portfolio status for ENV-06.
+         * @description Return the monthly situation of every client visible to the signed-in member.
          */
         get: operations["get_portfolio_situation_api_v1_portfolio_situation_get"];
         put?: never;
@@ -643,7 +646,7 @@ export interface paths {
          * @description Open a client link without a session: only its client and period (ACE-05, c2, c3,
          *     c7, c8). Query string and body are ignored.
          *
-         *     An IP with too many refused links is paused with 429 before the database is read (c11);
+         *     An IP with too many refused links is paused with 429 before the link lookup (c11);
          *     a valid link never counts as a refusal.
          */
         get: operations["open_client_link_api_v1_publico__code__get"];
@@ -951,6 +954,21 @@ export interface components {
             regra: number;
         };
         /**
+         * ClientAnswerResponse
+         * @description The answer associated with the transaction, even after the accountant reviews it.
+         */
+        ClientAnswerResponse: {
+            /**
+             * Answered At
+             * Format: date-time
+             */
+            answered_at: string;
+            /** Kind */
+            kind: string;
+            /** Label */
+            label: string;
+        };
+        /**
          * ClientDetailResponse
          * @description Client sheet including its active partners (plan CAD-07, D5).
          */
@@ -1178,6 +1196,8 @@ export interface components {
         MonthSituationResponse: {
             /** Bank Accounts */
             bank_accounts: number;
+            /** Classification Failed */
+            classification_failed: boolean;
             /** Client Id */
             client_id: string;
             /** Coverage Partial */
@@ -1194,6 +1214,8 @@ export interface components {
             stage: string;
             /** Statements Received */
             statements_received: number;
+            /** Text */
+            text: string;
             /** Total */
             total: number;
         };
@@ -1407,10 +1429,13 @@ export interface components {
             amount_cents: number;
             /** Bank Account Nickname */
             bank_account_nickname: string;
+            client_answer?: components["schemas"]["ClientAnswerResponse"] | null;
             /** Confidence */
             confidence: string;
             /** Description */
             description: string;
+            /** Open Question Id */
+            open_question_id?: string | null;
             /**
              * Posted On
              * Format: date
@@ -2431,17 +2456,35 @@ export interface operations {
                     "application/json": components["schemas"]["AccountSelectionResponse"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Unauthorized */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Not Implemented */
-            501: {
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2632,8 +2675,8 @@ export interface operations {
     };
     list_exports_api_v1_clients__client_id__exports_get: {
         parameters: {
-            query: {
-                period: string;
+            query?: {
+                period?: string | null;
             };
             header?: never;
             path: {
@@ -2652,17 +2695,35 @@ export interface operations {
                     "application/json": components["schemas"]["ExportSummaryResponse"][];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Unauthorized */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Not Implemented */
-            501: {
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2696,17 +2757,44 @@ export interface operations {
                     "application/json": components["schemas"]["ExportSummaryResponse"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Unauthorized */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Not Implemented */
-            501: {
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2718,8 +2806,8 @@ export interface operations {
     };
     get_export_readiness_api_v1_clients__client_id__exports_readiness_get: {
         parameters: {
-            query: {
-                period: string;
+            query?: {
+                period?: string | null;
             };
             header?: never;
             path: {
@@ -2738,17 +2826,35 @@ export interface operations {
                     "application/json": components["schemas"]["ExportReadinessResponse"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Unauthorized */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Not Implemented */
-            501: {
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2776,7 +2882,35 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/octet-stream": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    "text/csv": string;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             /** @description Validation Error */
@@ -2786,15 +2920,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Not Implemented */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -2943,17 +3068,35 @@ export interface operations {
                     "application/json": components["schemas"]["AccountSelectionResponse"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Unauthorized */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Not Implemented */
-            501: {
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3102,6 +3245,42 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -3109,15 +3288,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Not Implemented */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -3264,17 +3434,35 @@ export interface operations {
                     "application/json": components["schemas"]["RuleAccountsResponse"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Unauthorized */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Not Implemented */
-            501: {
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3309,17 +3497,35 @@ export interface operations {
                     "application/json": components["schemas"]["AccountSelectionResponse"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Unauthorized */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Not Implemented */
-            501: {
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3713,8 +3919,8 @@ export interface operations {
     };
     get_portfolio_situation_api_v1_portfolio_situation_get: {
         parameters: {
-            query: {
-                period: string;
+            query?: {
+                period?: string | null;
             };
             header?: never;
             path?: never;
@@ -3731,17 +3937,17 @@ export interface operations {
                     "application/json": components["schemas"]["MonthSituationResponse"][];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Unauthorized */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Not Implemented */
-            501: {
+            /** @description Unprocessable Content */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3798,6 +4004,15 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     list_bank_accounts_api_v1_publico__code__bank_accounts_get: {
@@ -3847,6 +4062,15 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     list_questions_api_v1_publico__code__questions_get: {
@@ -3889,6 +4113,15 @@ export interface operations {
             };
             /** @description Too Many Requests */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3955,6 +4188,15 @@ export interface operations {
             };
             /** @description Too Many Requests */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4030,6 +4272,15 @@ export interface operations {
             };
             /** @description Too Many Requests */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

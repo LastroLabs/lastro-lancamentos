@@ -11,7 +11,7 @@
   "prioridade": "should",
   "onda": 4,
   "essencial": false,
-  "estado": "not_started",
+  "estado": "passing",
   "responsavel": "camposs04",
   "depende_de": [
     "NUC-06"
@@ -138,5 +138,65 @@
       "comando": "pytest tests/api -q"
     }
   ],
-  "evidencia": null
+  "evidencia": {
+    "verificado_em": "2026-12-07T20:48:35Z",
+    "commit": "e2c772a04622",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/classification/test_classification_partner_transfer_machine.py::test_cla04_c1_maquininha -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/classification/test_classification_partner_transfer_machine.py::test_cla04_c2_socio_truncamento_fim -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/classification/test_classification_partner_transfer_machine.py::test_cla04_c3_nome_parecido_nao_socio -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/classification/test_classification_partner_transfer_machine.py::test_cla04_c4_transferencia_propria -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c5",
+        "comando": "pytest tests/classification/test_classification_partner_transfer_machine.py::test_cla04_c5_pix_terceiro -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c6",
+        "comando": "pytest tests/classification/test_classification_partner_transfer_machine.py::test_cla04_c6_historico_ganha -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c7",
+        "comando": "pytest tests/classification/test_classification_partner_transfer_machine.py::test_cla04_c7_sem_conta_segue -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c8",
+        "comando": "pytest tests/classification/test_classification_partner_transfer_machine.py::test_cla04_c8_ordem -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c9",
+        "comando": "pytest tests/classification -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c9",
+        "comando": "pytest tests/review -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c9",
+        "comando": "pytest tests/api -q",
+        "resultado": "ok"
+      }
+    ]
+  }
 }

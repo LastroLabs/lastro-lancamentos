@@ -193,7 +193,7 @@ describe("c1 lista do chefe com CNPJ, responsável e ação", () => {
       within(table)
         .getAllByRole("columnheader")
         .map((th) => th.textContent),
-    ).toEqual(["Cliente", "CNPJ", "Responsável", "Ação"]);
+    ).toEqual(["Cliente", "CNPJ", "Responsável", expect.stringMatching(/^Situação de \d{2}\/\d{4}$/), "Ação"]);
 
     const first = rowOf(C1.name);
     expect(screen.getByRole("link", { name: C1.name }).getAttribute("href")).toBe("/contador/clientes/client-1");

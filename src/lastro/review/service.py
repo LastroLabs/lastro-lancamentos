@@ -14,6 +14,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from lastro.classification.contracts import Confidence, Suggestion, SuggestionSource
 from lastro.classification.service import current_suggestions, learn
 from lastro.core.money import format_brl
+from lastro.questions.contracts import ClientAnswer
+from lastro.questions.service import answers_for, open_questions_for
 from lastro.registry.contracts import LedgerAccountSummary, RuleKind
 from lastro.registry.service import (
     find_client_bank_account,
@@ -26,6 +28,7 @@ from lastro.review.contracts import (
     ReviewBoard,
     ReviewGroup,
     ReviewItem,
+    ReviewProgress,
     ReviewRefusedError,
     ReviewState,
     TransactionNotFoundError,
@@ -83,6 +86,25 @@ async def reviewed_transaction_ids(
     return {str(transaction_id) for transaction_id in found}
 
 
+async def review_progress(
+    db: AsyncSession, firm_id: str, client_id: str, month: date
+) -> ReviewProgress:
+    """Count reviewed and total transactions for a client's month (ENV-06).
+
+    Reuses `uploads.list_transactions` and `reviewed_transaction_ids` (including `pendente`).
+    Malformed ids read `ReviewProgress(0, 0)`. Nothing is written.
+    """
+    if _as_uuid(firm_id) is None or _as_uuid(client_id) is None:
+        return ReviewProgress(reviewed=0, total=0)
+    lines = await list_transactions(db, firm_id, client_id, month=month)
+    if not lines:
+        return ReviewProgress(reviewed=0, total=0)
+    reviewed = await reviewed_transaction_ids(
+        db, firm_id, client_id, [line.transaction_id for line in lines]
+    )
+    return ReviewProgress(reviewed=len(reviewed), total=len(lines))
+
+
 # REV-01 · the board of the month and the actions on it. Texts from the plan (§5, D7) and
 # from the feature card; no description of a transaction ever goes to a log (R9).
 NO_ACCOUNT_MESSAGE = (
@@ -100,6 +122,13 @@ _RULE_LABELS = {
     RuleKind.BANK_FEE: "tarifa bancária",
     RuleKind.IOF: "IOF",
     RuleKind.INVESTMENT: "aplicação",
+    # CAD-09 (plan D7): the five kinds of the final wave come after, so the order and the
+    # text of the four notices above do not change.
+    RuleKind.CARD_MACHINE: "vendas na maquininha de cartão",
+    RuleKind.OWN_TRANSFER: "transferência entre contas da empresa",
+    RuleKind.INCOME: "vendas e recebimentos de clientes",
+    RuleKind.EXPENSE: "despesas gerais",
+    RuleKind.LOAN: "empréstimos e financiamentos",
 }
 _CHOICES = (ReviewAction.ACCEPT.value, ReviewAction.CHANGE.value)
 _STATE_OF_ACTION = {
@@ -139,6 +168,8 @@ async def get_board(
     wanted = [UUID(transaction_id) for transaction_id in ids]
     last = await repository.latest_reviews(db, firm, client, wanted)
     chosen = await repository.latest_reviews(db, firm, client, wanted, _CHOICES)
+    answers = await answers_for(db, firm_id, client_id, ids)
+    open_questions = await open_questions_for(db, firm_id, client_id, ids)
 
     groups: dict[ReviewGroup, list[ReviewItem]] = {group: [] for group in ReviewGroup}
     for line in lines:
@@ -150,6 +181,8 @@ async def get_board(
             _effective_account(chosen.get(key), suggestions.get(line.transaction_id)),
             _state(last.get(key)),
             names,
+            answers.get(line.transaction_id),
+            open_questions.get(line.transaction_id),
         )
         groups[_group(item)].append(item)
 
@@ -231,6 +264,12 @@ async def review_transaction(
             account_to if account_to is not None else effective,
             _STATE_OF_ACTION[chosen_action.value],
             {account.classification: account.name for account in chart},
+            (await answers_for(db, firm_id, client_id, [line.transaction_id])).get(
+                line.transaction_id
+            ),
+            (await open_questions_for(db, firm_id, client_id, [line.transaction_id])).get(
+                line.transaction_id
+            ),
         )
         await db.commit()
     except BaseException:
@@ -411,6 +450,8 @@ def _item(
     account_code: str | None,
     state: ReviewState,
     names: dict[str, str],
+    client_answer: ClientAnswer | None = None,
+    open_question_id: str | None = None,
 ) -> ReviewItem:
     """One line of the board; source and confidence come from the suggestion (plan D6)."""
     return ReviewItem(
@@ -424,6 +465,8 @@ def _item(
         source=(suggestion.source if suggestion else SuggestionSource.NONE).value,
         confidence=(suggestion.confidence if suggestion else Confidence.LOW).value,
         state=state,
+        client_answer=client_answer,
+        open_question_id=open_question_id,
     )
 
 
@@ -433,9 +476,11 @@ def _state(last: Review | None) -> ReviewState:
 
 
 def _group(item: ReviewItem) -> ReviewGroup:
-    """Pending when left pending or without any account; ready otherwise."""
+    """The last review wins; an unreviewed answer with an account is client confirmed."""
     if item.state is ReviewState.PENDING or item.account_code is None:
         return ReviewGroup.PENDING
+    if item.state is ReviewState.TO_REVIEW and item.client_answer is not None:
+        return ReviewGroup.CLIENT_CONFIRMED
     return ReviewGroup.READY
 
 

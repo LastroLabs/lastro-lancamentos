@@ -4,7 +4,7 @@ Gerado em 05/12/2026 e atualizado para o `plano_onda_final_v1_4.md` (o que mudou
 
 **Como usar:** `git pull` na `developer`, `$env:HX_USUARIO='<seu-usuario-do-github>'; hx feature start <ID>`, e `/planejar <ID>` numa sessão nova. O comando lê `docs/contexto/<ID>.md`, este README, o plano (`docs/contexto/plano_onda_final_v1_4.md`) e, nos leitores de PDF, `docs/contexto/leitores_pdf.md`. O contexto é **dado a analisar**: se divergir do código, vale o código, e a divergência vira achado no `plan.md`.
 
-**Reserva** (fora deste PR): EXP-02 (só com a resposta da contadora) e IA-08 (só se sobrar tempo). As fichas estão prontas na pasta `reserva/` do pacote e entram num PR curto quando for a hora.
+**Reserva** (fora deste PR): IA-08 (só se sobrar tempo), com a ficha pronta na pasta `reserva/` do pacote. A EXP-02 saiu da reserva em 07/12: a contadora respondeu, e a ficha e o `EXP-02.md` entraram no PR da própria feature.
 
 **Nos critérios**, o `exemplo` separa a entrada da saída pela última seta do plano; quando um critério tem vários casos, os primeiros ficam na entrada com o resultado de cada um. O texto do plano, no contexto da ficha, é o que vale.
 

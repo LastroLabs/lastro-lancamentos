@@ -44,7 +44,24 @@ A classificação é uma fila de camadas, em `classification/layers/`, chamada n
 | 7 | IA | `ai.py` | CLA-01 (+ transitória, CLA-03) | `ia`, média |
 | — | Sobrou | orquestração em `service.py` | — | `nenhuma`, baixa |
 
-As camadas 2, 3, 5 e 6 ainda não resolvem nada (devolvem `{}`). Cada camada expõe
+As camadas 2, 3, 5 e 6 só resolvem sob uma condição; sem ela, a linha segue para a
+próxima. Toda conta sugerida é analítica do plano atual.
+
+- Sócio (2): precisa de sócio ativo e da conta de entrada ou de saída de sócio, conforme o
+  sinal. O nome do sócio tem de vir logo depois de um prefixo de `TRANSFER_PREFIXES` (é a
+  contraparte), inteiro ou cortado no fim pelo banco. `PRO LABORE SOCIO …` não casa.
+- Transferência própria (3): precisa da conta da regra `transferencia`. Casa a frase
+  `TRANSFERENCIA ENTRE CONTAS` ou o nome do cliente, inteiro ou cortado no fim, nos dois
+  sinais.
+- Parecidas (5): precisa de regras de histórico ativas do cliente. Compara por trigramas,
+  com limiar 3/5, e só sugere se o melhor resultado aponta para uma conta só. Padrões com
+  prefixo de transferência ficam fora dos dois lados.
+- Regra por operação (6): precisa da conta da regra `receita`. Só entrada que começa por
+  `PIX RECEBIDO`, `PIX RECEBIDA` ou `TED RECEBIDA`. Pula a linha de sócio ou de
+  transferência própria, mesmo quando a camada dela não tinha conta, e a de maquininha
+  marcada sem conta (D8).
+
+Cada camada expõe
 `async def suggest(context, pending) -> dict[int, Suggestion]` e só recebe as linhas que
 as anteriores não resolveram. `keyword.missing_rule_kind` marca a linha cujo tipo de regra
 não tem conta analítica; a marca segue nas sugestões das camadas seguintes e no `nenhuma`.
@@ -61,8 +78,11 @@ normalizado contém `TRANSITORI` (reserva até o contador configurar; com a conf
 não roda). A resposta é validada pela mesma lista filtrada, então `9999` vira "não sei"
 (`nenhuma`). Sem candidatas depois do filtro, a IA não é chamada. Não há aviso na revisão.
 
-`classify_transactions` mantém a assinatura da CLA-01 e ganha três opcionais neutros:
-`partner_accounts=None`, `transitory_code=None`, `client_name=""`. A orquestração grava as
+`classify_transactions` mantém a assinatura da CLA-01 e ganha três opcionais:
+`partner_accounts=None`, `transitory_code=None`, `client_name=""`. Nos padrões, a camada de
+sócio e o reconhecimento pelo nome do cliente não resolvem nada. A transferência própria
+pela frase `TRANSFERENCIA ENTRE CONTAS`, a regra por operação e as palavras-chave dependem
+só de `rule_accounts`. A orquestração grava as
 sugestões e faz `commit`, como antes. A camada `ai.py` usa o logger
 `lastro.classification.service`.
 

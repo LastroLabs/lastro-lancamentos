@@ -87,3 +87,5 @@ class UploadSummary:
     transaction_count: int
     classification: str
     ai_enabled: bool | None
+    start_date: date | None = None
+    end_date: date | None = None

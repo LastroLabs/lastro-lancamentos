@@ -479,6 +479,7 @@ html[data-theme="dark"] .sun-core {
 }
 .state-chip::before {
   content: "";
+  flex: none;
   width: 8px;
   height: 8px;
   border-radius: 50%;
@@ -822,6 +823,24 @@ html[data-theme="dark"] .sun-core {
 }
 .state-chip[data-state="sem_convite"]::before {
   background: var(--ink2);
+}
+/* Carteira: situação do mês (ENV-06) */
+.state-chip[data-state="exportado"]::before,
+.state-chip[data-state="pronto_para_exportar"]::before {
+  background: var(--ok);
+}
+.state-chip[data-state="classificando"]::before {
+  background: var(--cl);
+}
+.state-chip[data-state="aguardando_extrato"]::before,
+.state-chip[data-state="sem_link"]::before {
+  background: var(--pe);
+}
+.state-chip[data-state="em_revisao"]::before {
+  background: var(--rv);
+}
+.state-chip[data-state="falhou"]::before {
+  background: var(--er);
 }
 .row-actions {
   display: flex;
@@ -2427,6 +2446,57 @@ html[data-theme="dark"] .pilot {
   margin: 0 0 12px;
   font-size: 18px;
 }
+.question-card {
+  padding: 16px;
+  margin-top: 16px;
+  border: 1px solid var(--bd);
+  border-radius: 8px;
+  background: var(--surf);
+  overflow-wrap: anywhere;
+}
+.question-card h3 {
+  margin: 0 0 8px;
+  font-size: 17px;
+}
+.question-total {
+  margin: 0 0 14px;
+  font-weight: 700;
+}
+.question-lines {
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.question-lines li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 8px 0;
+  border-top: 1px solid var(--bd);
+  font-size: 14px;
+}
+.question-lines li span:nth-child(2) {
+  overflow-wrap: anywhere;
+}
+.question-options {
+  display: grid;
+  gap: 8px;
+}
+.question-options .button {
+  min-height: 44px;
+  justify-content: flex-start;
+  text-align: left;
+  white-space: normal;
+}
+@media (max-width: 420px) {
+  .question-lines li {
+    grid-template-columns: 1fr auto;
+  }
+  .question-lines li span:nth-child(2) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
 .client-footer {
   width: 100%;
   max-width: 600px;
@@ -2820,4 +2890,58 @@ html[data-theme="dark"] .pilot {
 .upload-form h1,
 .result h1 {
   margin: 0;
+}
+/* CAD-09: contas das regras e dos sócios. Cartão da coluna; recolhido, só o cabeçalho. */
+.rule-accounts > .card-head:last-child {
+  margin-bottom: 0;
+}
+.rule-body {
+  display: grid;
+  gap: 16px;
+}
+.rule-body > * {
+  margin: 0;
+}
+.rule-table th:first-child {
+  width: 26%;
+}
+/* Situação da conta: ponto de 8 px + texto por extenso; cinza quando não indicada, âmbar quando saiu do plano. */
+.rule-state {
+  align-items: flex-start;
+  font-size: 15px;
+}
+.rule-state::before {
+  flex: none;
+  margin-top: 7px;
+}
+.rule-state[data-state="indicada"] {
+  font-weight: 400;
+}
+.rule-state[data-state="indicada"]::before {
+  background: var(--ok);
+}
+.rule-state[data-state="saiu"]::before {
+  background: var(--pe);
+}
+.rule-pick .picker {
+  min-width: 160px;
+}
+.picker:disabled {
+  background: var(--surf2);
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+@media (max-width: 760px) {
+  .rule-table .rule-pick {
+    display: grid;
+    gap: 4px;
+  }
+  .rule-pick .picker {
+    min-width: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rule-table .button {
+    transition: none;
+  }
 }

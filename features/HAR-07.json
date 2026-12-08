@@ -8,7 +8,7 @@
   "prioridade": "must",
   "onda": 4,
   "essencial": false,
-  "estado": "not_started",
+  "estado": "passing",
   "responsavel": "marrathomaz",
   "depende_de": [
     "NUC-05"
@@ -83,5 +83,40 @@
       "comando": "pytest tests/harness/test_demo_tools.py -q"
     }
   ],
-  "evidencia": null
+  "evidencia": {
+    "verificado_em": "2026-12-08T02:11:59Z",
+    "commit": "fff97705d1cf",
+    "resultados": [
+      {
+        "criterio": "c1",
+        "comando": "pytest tests/harness/test_demo_final.py::test_har07_c1_ambiente_completo -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c2",
+        "comando": "pytest tests/harness/test_demo_final.py::test_har07_c2_fixtures_intactas -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c3",
+        "comando": "pytest tests/harness/test_demo_final.py::test_har07_c3_pdfs_deterministicos_limpos -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c4",
+        "comando": "pytest tests/harness/test_demo_final.py::test_har07_c4_cada_camada_presente_aparece -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c5",
+        "comando": "pytest tests/harness/test_demo_final.py::test_har07_c5_recusa_continua -q",
+        "resultado": "ok"
+      },
+      {
+        "criterio": "c5",
+        "comando": "pytest tests/harness/test_demo_tools.py -q",
+        "resultado": "ok"
+      }
+    ]
+  }
 }

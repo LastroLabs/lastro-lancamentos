@@ -1,0 +1,32 @@
+# Layout de importação de lançamentos do Domínio (D-05, I-11, EXP-02).
+# Fonte: leiaute 214 "Excel (3.1)" enviado pela contadora (07/12/2026) e as respostas dela:
+# texto separado por ";", decimal com vírgula, sem linha de título (o Domínio dá erro),
+# conta pelo código reduzido, Cód. Histórico vazio, descrição em maiúsculo.
+# E7 (zeros do reduzido) e E8 (cp1252) são palpites: confirmar na importação de teste.
+status: LEIAUTE_214_A_CONFIRMAR_NA_IMPORTACAO
+format: planilha_dominio
+file_type: csv
+delimiter: ";"
+decimal_separator: ","
+encoding: cp1252          # palpite (Excel em português grava ANSI); confirmar no teste de importação
+header: false
+uppercase: true
+sheet_name: Lancamentos   # usado só se file_type voltar a xlsx
+account_code_rule: reduced_only
+pending_prefix: "PENDENTE - "
+
+columns:
+  - header: "Data"
+    field: date
+    date_format: "%d/%m/%Y"
+  - header: "Cód. Conta Débito"
+    field: debit_account
+  - header: "Cód. Conta Crédito"
+    field: credit_account
+  - header: "Valor"
+    field: amount
+  - header: "Cód. Histórico"
+    field: history_code
+    default: ""
+  - header: "Complemento Histórico"
+    field: history_complement

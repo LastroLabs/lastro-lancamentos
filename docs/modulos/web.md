@@ -85,6 +85,16 @@ de celular) e mantém `ClientQuestions` montada abaixo do conteúdo quando o lin
    com `bank_account_id` e `file`).
 4. Mostra a confirmação do servidor seguida dos `warnings` devolvidos (na ordem) e oferece enviar outro extrato.
 
+Na seção de perguntas (REV-02), `ClientQuestions` consulta `GET /publico/{code}/questions` após
+o link abrir. `classificando` repete a consulta após 3 segundos, sem recarregar a página; o
+temporizador é cancelado quando o componente desmonta. Em `pronto`, mostra cada linha com data,
+descrição e valor e as cinco opções do sinal. O toque chama `POST …/answer` com `{kind}` uma vez;
+depois do sucesso, consulta as perguntas restantes e mostra “Respondido. Obrigado!”. 409 mostra
+o `detail` da API; lista vazia mostra “Nenhuma pergunta por enquanto. Obrigado!”.
+
+Na revisão do contador, o item exibe a resposta do cliente e os selos “Parecida” e “Cliente”.
+Linha com `open_question_id` oferece “Cancelar pergunta”; o 204 recarrega o quadro.
+
 Um 404 em qualquer passo mostra a mensagem de link inválido do servidor e esconde o formulário.
 Outras recusas no envio mostram a mensagem como veio e mantêm a conta escolhida.
 
@@ -135,8 +145,27 @@ mantém `window.location.origin`. A variável fica documentada vazia em `web/.en
 - **Decisão de UX (06/12/2026):** formulário de cadastro não fica aberto o tempo todo na página; abre sob
   demanda, perto da lista. Motivo: telas com campos vazios expostos poluem e dificultam o entendimento, e
   "fácil de entender" é um princípio do produto. Vale para os próximos formulários de "adicionar" em lista.
+- **Contas das regras e dos sócios** (`RuleAccountsSection.tsx`, CAD-09): seção recolhida; "Mostrar contas" busca
+  `GET …/rule-accounts` e `GET …/chart-of-accounts` (nada é chamado antes) e "Ocultar contas" descarta a leitura.
+  Mostra 11 linhas (9 tipos de regra e "Entrada de dinheiro do sócio" e "Retirada do sócio"), cada uma com a conta
+  atual ("Não indicada" ou "Não indicada (a conta X saiu do plano)"), um `<select>` próprio (`id` por tipo, só contas
+  analíticas) e um botão "Salvar" por linha, que envia `PUT …/rule-accounts/{kind}` ou `PUT …/partner-accounts/{direction}`.
+  Sem plano de contas: aviso e seletores desabilitados. A recusa da API aparece como veio; o sucesso lembra de usar
+  "Classificar de novo" para aplicar às respostas já dadas.
 - As seções avisam a página por `client/feedback.ts`; `ClientDetails` guarda as mensagens e recarrega os dados.
 - **Fora do escopo:** remover sócio ou conta, reativar cliente, editar CNPJ, conta contábil do banco (EXP-01).
+
+## Coluna de situação mensal na carteira (ENV-06)
+
+Tanto a carteira do contador (`/contador`, `PortfolioPage.tsx`) quanto a lista do chefe (`/chefe`,
+`OfficeClients.tsx`) exibem a coluna `"Situação de MM/AAAA"` para o mês anterior ao atual em
+Brasília (`previousPeriod(now)`, com `now?: Date` opcional repassado por `router.tsx`). A carga de
+`GET /api/v1/portfolio/situation?period={period}` é auxiliar e captura falhas silenciosamente (no
+padrão de `useSessionIdentity`), mantendo a lista de clientes visível com fallback `"—"` e sem
+adicionar `role="status"` extra durante a carga dos clientes. `SituationColumn.tsx` renderiza
+`.state-chip` (ponto 8 px + `situation.text`), mapeando `data-state` aos tokens `--ok`
+(`exportado`, `pronto_para_exportar`), `--cl` (`classificando`), `--pe` (`aguardando_extrato`,
+`sem_link`), `--rv` (`em_revisao`) e `--er` (`falhou` quando `classification_failed` é verdadeiro).
 
 ## Textos de tela
 
