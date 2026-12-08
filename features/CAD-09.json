@@ -142,8 +142,16 @@
       "comando": "pytest tests/questions/test_questions_reapply.py::test_cad09_c9_revisada_fica_fora -q"
     },
     {
+      "criterio": "c9",
+      "comando": "pytest tests/questions/test_questions_reapply.py::test_cad09_c9_revisada_pendente_fica_fora -q"
+    },
+    {
       "criterio": "c10",
       "comando": "pytest tests/review/test_review_rule_notices.py::test_cad09_c10_aviso_conta_faltando -q"
+    },
+    {
+      "criterio": "c10",
+      "comando": "pytest tests/review/test_review_rule_notices.py::test_cad09_c10_avisos_antigos_nao_mudam -q"
     }
   ],
   "evidencia": {
