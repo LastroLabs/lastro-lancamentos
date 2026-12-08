@@ -30,6 +30,7 @@ _RESPONSES = {
 }
 PARTNER_DIRECTIONS = ("entrada", "saida")
 UNKNOWN_KIND_DETAIL = "Escolha um dos tipos da lista."
+UNKNOWN_DIRECTION_DETAIL = "Escolha entrada ou saída."
 BLANK_CODE_DETAIL = "Escolha uma conta do plano."
 
 
@@ -163,7 +164,7 @@ async def put_partner_account(
 ) -> AccountSelectionResponse | JSONResponse:
     """Choose the account for money a partner put in (`entrada`) or took out (`saida`)."""
     if direction not in PARTNER_DIRECTIONS:
-        return _refused(UNKNOWN_KIND_DETAIL)
+        return _refused(UNKNOWN_DIRECTION_DETAIL)
     code = body.account_code.strip()
     if not code:
         return _refused(BLANK_CODE_DETAIL)
