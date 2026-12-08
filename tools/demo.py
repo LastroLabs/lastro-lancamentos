@@ -101,6 +101,11 @@ class DemoErro(Exception):
         self.codigo = codigo
 
 
+def _tres_linhas(erro: str, motivo: str, correcao: str) -> str:
+    """Error text in the `hx` format: ERRO / MOTIVO / CORREÇÃO."""
+    return f"ERRO: {erro}\nMOTIVO: {motivo}\nCORREÇÃO: {correcao}"
+
+
 class ApiIndisponivel(Exception):
     """The API did not answer at `base` (down, wrong port, Docker off)."""
 
@@ -588,14 +593,30 @@ def _ensinar_historico(
         if extratos and all(item["classification"] == "concluida" for item in extratos):
             break
         if time.monotonic() >= limite:
-            raise DemoErro("A classificação do mês anterior não terminou. Tente de novo.")
+            raise DemoErro(
+                _tres_linhas(
+                    f"a classificação do extrato sintético de {COMPETENCIA_DA_DEMO} não terminou",
+                    f"o quadro da revisão não mostrou a classificação concluída em "
+                    f"{ESPERA_DA_CLASSIFICACAO:.0f} segundos",
+                    "confira se a API está no ar e rode hx demo setup de novo",
+                )
+            )
         time.sleep(1)
 
     candidatos = [
         item for item in _itens(quadro) if item["description"] == "CONTA ENERGIA"
     ]
     if not candidatos:
-        raise DemoErro("O extrato sintético anterior não tem a linha de energia esperada.")
+        raise DemoErro(
+            _tres_linhas(
+                f"o extrato de {COMPETENCIA_DA_DEMO} do {CLIENTE_DA_DEMO} não tem a linha "
+                "CONTA ENERGIA",
+                "o histórico sintético é ensinado nessa linha, e o extrato no ambiente não é "
+                "o sintético esperado",
+                "rode hx fixtures build, zere o banco (docker compose down -v e docker "
+                "compose up -d --wait) e rode hx demo setup de novo",
+            )
+        )
     escolhido = candidatos[0]
     if escolhido["state"] != "a_revisar":
         return False
@@ -617,7 +638,15 @@ def _completar_final(
 ) -> list[str]:
     """Complete the final demo with account 033, rule and partner accounts, and history."""
     if gravar_conta_da_regra is None or gravar_conta_do_socio is None:
-        raise DemoErro("Faltam os comandos de configuração das contas da demo.", SAIDA_USO)
+        raise DemoErro(
+            _tres_linhas(
+                "faltam os comandos que gravam as contas das regras e dos sócios",
+                "o modo final do setup precisa de gravar_conta_da_regra e "
+                "gravar_conta_do_socio, e quem chamou não passou os dois",
+                "rode hx demo setup, que passa os dois comandos",
+            ),
+            SAIDA_USO,
+        )
     escritorio, cliente = next(
         (e, c)
         for e in cadastro["escritorios"]
@@ -731,7 +760,15 @@ def setup(
                 gravar_conta_do_socio, pasta_fixtures,
             )
     elif modo_final:
-        raise DemoErro("Gere as fixtures sintéticas antes de completar a demo.", SAIDA_USO)
+        raise DemoErro(
+            _tres_linhas(
+                "faltou a pasta das fixtures sintéticas",
+                f"o modo final do setup envia o extrato sintético de {COMPETENCIA_DA_DEMO} "
+                "que fica em fixtures/ofx/",
+                "rode hx fixtures build e depois hx demo setup",
+            ),
+            SAIDA_USO,
+        )
     if not linhas:
         return [MSG_PRONTO]
     linhas.append("Pronto. Cada pessoa entra com o próprio usuário e a senha da demo.")
