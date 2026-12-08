@@ -52,6 +52,15 @@ const STATE_NAMES: Record<string, string> = {
   pendente: copy.accountant.statePending,
 };
 
+/**
+ * Lines not reviewed yet come first and the reviewed ones (accepted, changed, pending) go below,
+ * each block in date order. The sort is stable, so the API order breaks ties on the same day.
+ */
+function notReviewedFirst(items: ReviewItemView[]): ReviewItemView[] {
+  const rank = (item: ReviewItemView) => (item.state === "a_revisar" ? 0 : 1);
+  return [...items].sort((a, b) => rank(a) - rank(b) || a.postedOn.localeCompare(b.postedOn));
+}
+
 export function ReviewBoard({
   groups,
   groupCounts,
@@ -113,7 +122,7 @@ export function ReviewBoard({
         </Banner>
       ))}
       {sections.map((section) => {
-        const items = section.key === "ready" ? visibleReady : section.items;
+        const items = notReviewedFirst(section.key === "ready" ? visibleReady : section.items);
         return (
           <section className="review-group" key={section.key}>
             <h3 className="sh">

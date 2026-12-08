@@ -369,6 +369,10 @@ html[data-theme="dark"] .sun-core {
   align-items: center;
   gap: 10px;
 }
+/* Resumo da planilha: nome do arquivo à esquerda, botão colado na borda direita da caixa. */
+.summary-actions {
+  justify-content: space-between;
+}
 .portfolio-list,
 .account-list {
   list-style: none;
@@ -1298,7 +1302,7 @@ html[data-theme="dark"] .sun-core {
   position: relative;
   overflow: hidden;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr);
   gap: 48px;
   align-items: center;
   padding: 48px max(48px, calc(50% - 552px)) 112px;
@@ -1391,7 +1395,7 @@ html[data-theme="dark"] .sun-core {
 }
 .sheet-row {
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) 84px 168px;
+  grid-template-columns: 40px minmax(0, 1fr) 84px 236px;
   gap: 10px;
   align-items: center;
   margin: 0 -6px;
@@ -2482,8 +2486,12 @@ html[data-theme="dark"] .pilot {
   display: grid;
   gap: 8px;
 }
+.question-options .icon {
+  flex: none;
+  color: var(--ink2);
+}
 .question-options .button {
-  min-height: 44px;
+  min-height: 52px;
   justify-content: flex-start;
   text-align: left;
   white-space: normal;
@@ -2883,6 +2891,7 @@ html[data-theme="dark"] .pilot {
   padding-top: 24px;
   display: flex;
   flex-direction: column;
+  gap: 12px;
 }
 .upload-form {
   flex: 1;

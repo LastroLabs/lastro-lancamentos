@@ -10,11 +10,12 @@ import { ThemeToggle } from "../../components/ThemeToggle";
 import { type UploadAccount, UploadForm } from "../../components/UploadForm";
 import { copy } from "../../copy";
 import { monthParts } from "../../format/formatDate";
+import { ClientQuestions } from "./ClientQuestions";
 
 type OpenedLink = components["schemas"]["OpenedLinkResponse"];
 type StatementBody =
   paths["/api/v1/publico/{code}/statements"]["post"]["requestBody"]["content"]["multipart/form-data"];
-type Stage = "welcome" | "send" | "checking" | "received" | "done";
+type Stage = "welcome" | "send" | "checking" | "received" | "questions" | "done";
 
 export interface ClientUploadProps {
   apiClient: ApiClient;
@@ -39,7 +40,7 @@ function initials(name: string): string {
 
 /**
  * Client page opened by the monthly link, without a session. Flow: welcome, send (account and
- * files), checking, received. It only calls the `/api/v1/publico/{code}` routes and never
+ * files), checking, received, questions. It only calls the `/api/v1/publico/{code}` routes and never
  * shows the code itself.
  */
 export function ClientUpload({ apiClient, code }: ClientUploadProps) {
@@ -163,9 +164,12 @@ export function ClientUpload({ apiClient, code }: ClientUploadProps) {
             {copy.client.loading}
           </p>
         ) : accounts.length === 0 ? (
-          <Banner kind="warning" role="status">
-            {copy.client.noAccounts}
-          </Banner>
+          <>
+            <Banner kind="warning" role="status">
+              {copy.client.noAccounts}
+            </Banner>
+            <ClientQuestions apiClient={apiClient} code={code} />
+          </>
         ) : stage === "welcome" ? (
           <>
             <div className="client-intro">
@@ -239,12 +243,30 @@ export function ClientUpload({ apiClient, code }: ClientUploadProps) {
               </span>
               <h1>{copy.client.receivedTitle}</h1>
               <p className="page-lede">{copy.client.receivedText}</p>
+              <p className="page-lede">{copy.client.answerLead}</p>
               {warnings.map((warning) => (
                 <Banner key={warning} kind="warning" role="status">
                   {warning}
                 </Banner>
               ))}
             </section>
+            <div className="client-bottom">
+              <button
+                className="button button-primary button-large"
+                type="button"
+                onClick={() => setStage("questions")}
+              >
+                {copy.client.answerQuestions}
+              </button>
+              <button className="button button-large" type="button" onClick={() => setStage("done")}>
+                {copy.client.finish}
+              </button>
+            </div>
+          </>
+        ) : stage === "questions" ? (
+          <>
+            <ClientSteps step={3} name={copy.client.progressAnswer} />
+            <ClientQuestions apiClient={apiClient} code={code} />
             <div className="client-bottom">
               <button className="button button-primary button-large" type="button" onClick={() => setStage("done")}>
                 {copy.client.finish}

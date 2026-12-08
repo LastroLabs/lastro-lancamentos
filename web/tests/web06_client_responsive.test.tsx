@@ -185,7 +185,7 @@ describe("WEB-06 responsive client page", () => {
     expect(document.querySelector(".ban.warning")).toBeNull();
   });
 
-  test("c4 does not show the questions section on any step, until the questions screen exists", async () => {
+  test("c4 shows the questions only after the received screen, on the answer step", async () => {
     open(
       publicApi(async () =>
         Response.json({ result: "recebido", message: RECEIVED, transaction_count: 30, warnings: [] }, { status: 201 }),
@@ -198,5 +198,8 @@ describe("WEB-06 responsive client page", () => {
     await sendFile(MOVIMENTO, "extrato.ofx");
     expect(await screen.findByRole("heading", { name: "Extrato recebido" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Perguntas" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Responder as perguntas" }));
+    expect(await screen.findByRole("heading", { name: "Perguntas" })).toBeTruthy();
+    expect(screen.getByText("Passo 3 de 3 · Responder")).toBeTruthy();
   });
 });

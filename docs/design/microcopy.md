@@ -299,6 +299,7 @@ Seção da página do cliente, recolhida, com uma linha por tipo de regra e por 
 | `progress` | Passo {n} de 3 · {name} |
 | `progressSend` | Enviar |
 | `progressCheck` | Conferir |
+| `progressAnswer` | Responder |
 | `pickTitle` | Escolha o arquivo do extrato |
 | `readyTitle` | Tudo certo para enviar? |
 | `fileTypes` | PDF ou OFX. Pode ser mais de um. |
@@ -310,6 +311,8 @@ Seção da página do cliente, recolhida, com uma linha por tipo de regra e por 
 | `checkingHint` | Leva só um instante. Pode deixar esta tela aberta. |
 | `receivedTitle` | Extrato recebido |
 | `receivedText` | Seu contador já recebeu o arquivo. Se precisar de alguma informação, ele pede por aqui mesmo. |
+| `answerQuestions` | Responder as perguntas |
+| `answerLead` | Faltam algumas perguntas rápidas sobre o extrato. Basta um toque em cada. |
 | `finish` | Concluir |
 | `doneTitle` | Tudo certo por aqui |
 | `doneText` | Você já pode fechar esta página. Obrigado! |
