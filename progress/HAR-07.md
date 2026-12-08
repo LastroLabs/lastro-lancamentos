@@ -13,10 +13,16 @@ Revisar o PR da HAR-07 e executar o roteiro em `docs/demo/roteiro_final.md` no a
 
 ## Bloqueios e perguntas
 
+- 08/12: a revisão 6230710200 de camposs04 está `DISMISSED`; falta nova aprovação depois das correções.
+
 - A conferência privada de nomes do `check-clean` depende de `LASTRO_NOMES_PROIBIDOS`, ausente neste ambiente. A CI deve executá-la com o segredo configurado.
 - A origem IA foi provada no teste com resposta simulada. Para ensaio com provedor real, ele precisa estar configurado no ambiente da apresentação.
 
 ## Feito
+
+- 08/12 · S3 · Correções da revisão 6230710200: c4 confere `Rótulo a/b` com `b >= 1`; c5 compara o PDF da recusa com hash fixo da HAR-06; placar mostra Parecidas e Cliente pelo gabarito, sem "11/2026" fixo; mensagens novas do setup em ERRO / MOTIVO / CORREÇÃO (`_tres_linhas`); texto da segunda execução do setup ajustado em `docs/modulos/harness.md`.
+- 08/12 · S3 · Incorporado `origin/developer` (merge `36ee37b`), sem conflito.
+- 08/12 · S3 · Acabamento: `_completar_final` devolve `DemoErro` em 3 linhas quando o EMP-1 ou a conta 001 faltam (antes saía `StopIteration`); `COMPETENCIA_FINAL` no lugar de "11/2026" na chamada de prontidão; linha do `hx demo pdf` em `docs/modulos/harness.md` cita os PDFs de novembro e o gabarito. Os dois erros novos não têm teste próprio.
 
 - 07/12 · S2 · Retomada a branch de Thomaz em worktree isolado; incorporado `origin/developer` com LEI-02, LEI-03, EXP-01, CLA-02, CLA-03 e PER-01.
 - 07/12 · S2 · Criados primeiro os testes de c1 a c5 e commit exclusivo de testes `1dbd62d`.
@@ -26,6 +32,9 @@ Revisar o PR da HAR-07 e executar o roteiro em `docs/demo/roteiro_final.md` no a
 - 07/12 · S2 · Contrato do harness documentado e issue #209 aberta para ciência de Thomaz.
 
 ## Rodei
+
+- 08/12 · S3 · `ruff check .` → OK; `test_demo_final.py`, `test_demo_tools.py` e `test_demo_smoke.py` → 12 passed.
+- 08/12 · S3 · `hx feature verify HAR-07` (HEAD com os ajustes) → c1 a c5 OK; ficha regravada pelo script.
 
 - 07/12 · S2 · `docker compose --profile dev run --rm dev pytest tests/harness/test_demo_final.py -q` → 5 testes passaram.
 - 07/12 · S2 · `docker compose --profile dev run --rm dev pytest tests/harness/test_demo_final.py tests/harness/test_demo_tools.py tests/harness/test_demo_smoke.py -q` → 12 testes passaram.
@@ -45,6 +54,9 @@ Revisar o PR da HAR-07 e executar o roteiro em `docs/demo/roteiro_final.md` no a
 - 07/12 · S2 · Primeira tentativa de `hx feature verify HAR-07` recusou árvore com alterações não commitadas; após commit, a verificação passou.
 
 ## Decisões
+
+- 08/12 · S3 · `tests/` mudou depois de `1dbd62d` por pedido da revisão (c4 e c5); `git diff 1dbd62d -- tests/` deixa de ser vazio. O corpo do PR foi corrigido.
+- 08/12 · S3 · Não escrevi teste para os dois erros novos de `_completar_final`: seria editar `tests/` sem pedido. Fica como sugestão.
 
 - 07/12 · S2 · Reutilizar a branch do Thomaz e manter `fixtures_sinteticas.py` intacto; acrescentar a conta Santander somente no setup.
 - 07/12 · S2 · Usar gerador de PDF já existente, sem nova biblioteca.
