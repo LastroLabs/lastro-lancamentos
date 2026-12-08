@@ -123,16 +123,21 @@ def _open_question(world, sign=None):
     return str(rows[0][0])
 
 
-def _review(world, transaction_id):
-    """The accountant changed the line: it is reviewed (row in `revisao`)."""
+def _review(world, transaction_id, action="trocar"):
+    """The accountant decided on the line: it is reviewed (row in `revisao`).
+
+    "trocar" gives the line an account; "pendente" leaves it without one (`conta_para` null).
+    """
     _sql(
         world,
         "INSERT INTO revisao (escritorio_id, cliente_id, movimentacao_id, acao,"
         " conta_de, conta_para, membro_id, revisada_em)"
-        " VALUES (%s, %s, %s, 'trocar', NULL, '4103', %s, %s)",
+        " VALUES (%s, %s, %s, %s, NULL, %s, %s, %s)",
         world.firm_id("ESC-1"),
         world.client_id("EMP-1"),
         transaction_id,
+        action,
+        "4103" if action == "trocar" else None,
         world.member_id("contador_a"),
         NOW,
     )
@@ -244,3 +249,27 @@ def test_cad09_c9_revisada_fica_fora(demo_world):
         "SELECT count(*), min(conta_para) FROM revisao WHERE movimentacao_id = %s",
         reviewed,
     ) == [(1, "4103")]
+
+
+def test_cad09_c9_revisada_pendente_fica_fora(demo_world):
+    """A line the accountant left pending is reviewed too: the reapply does not touch it."""
+    world = demo_world
+    app, statement_id, ids = _answered_without_account(world)
+    reviewed, other = ids
+    _review(world, reviewed, action="pendente")
+    before = _suggestions(world, [reviewed])[reviewed]
+
+    _configure(world, RuleKind.EXPENSE, "4102")
+    counts = _classify(world, app, statement_id)
+
+    assert counts["cliente"] == 1
+    after = _suggestions(world, [reviewed, other])
+    assert after[reviewed] == before
+    assert after[reviewed].source != SuggestionSource.CLIENT
+    assert after[other].account_code == "4102"
+    assert after[other].source == SuggestionSource.CLIENT
+    assert _sql(
+        world,
+        "SELECT count(*), min(acao), min(conta_para) FROM revisao WHERE movimentacao_id = %s",
+        reviewed,
+    ) == [(1, "pendente", None)]

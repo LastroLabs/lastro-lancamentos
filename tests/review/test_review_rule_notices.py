@@ -36,6 +36,22 @@ LOAN = (
     "Falta indicar a conta de empréstimos e financiamentos deste cliente: "
     "1 movimentação seguiu para as outras camadas."
 )
+BANK_FEE_ONE = (
+    "Falta indicar a conta de tarifa bancária deste cliente: "
+    "1 movimentação seguiu para as outras camadas."
+)
+BANK_FEE_TWO = (
+    "Falta indicar a conta de tarifa bancária deste cliente: "
+    "2 movimentações seguiram para as outras camadas."
+)
+IOF = (
+    "Falta indicar a conta de IOF deste cliente: "
+    "1 movimentação seguiu para as outras camadas."
+)
+INVESTMENT_TWO = (
+    "Falta indicar a conta de aplicação deste cliente: "
+    "2 movimentações seguiram para as outras camadas."
+)
 LINES = [
     ("PAGTO SINTETICO UM", -1100),
     ("CREDITO SINTETICO DOIS", 2200),
@@ -89,3 +105,29 @@ def test_cad09_c10_aviso_conta_faltando(demo_world):
     _without_account(world, ids[5], "despesa")
     _without_account(world, ids[6], "emprestimo")
     assert _notices(world) == [TAX, CARD, TRANSFER, INCOME, EXPENSE, LOAN]
+
+
+def test_cad09_c10_avisos_antigos_nao_mudam(demo_world):
+    """Bank fee, IOF and investment keep their text, singular and plural, in the order of the types."""
+    world = demo_world
+    lines = [
+        ("TARIFA SINTETICA UM", -100),
+        ("TARIFA SINTETICA DOIS", -200),
+        ("IOF SINTETICO TRES", -300),
+        ("APLICACAO SINTETICA QUATRO", -400),
+        ("APLICACAO SINTETICA CINCO", -500),
+        ("IMPOSTO SINTETICO SEIS", -600),
+    ]
+    _, _, transactions = seed_statement(world, lines, month=DECEMBER)
+    ids = [transaction_id for transaction_id, _, _ in transactions]
+    assert len(set(ids)) == len(lines)
+
+    _without_account(world, ids[0], "tarifa_bancaria")
+    assert _notices(world) == [BANK_FEE_ONE]
+
+    _without_account(world, ids[1], "tarifa_bancaria")
+    _without_account(world, ids[2], "iof")
+    _without_account(world, ids[3], "aplicacao")
+    _without_account(world, ids[4], "aplicacao")
+    _without_account(world, ids[5], "imposto")
+    assert _notices(world) == [TAX, BANK_FEE_TWO, IOF, INVESTMENT_TWO]

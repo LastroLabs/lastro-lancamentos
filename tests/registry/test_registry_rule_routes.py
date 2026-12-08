@@ -164,7 +164,9 @@ def test_cad09_c4_so_analitica(demo_world):
     assert unknown_kind.status_code == 422, unknown_kind.text
     assert unknown_kind.json()["title"] == INVALID_TITLE
     assert unknown_kind.json()["detail"] == "Escolha um dos tipos da lista."
-    assert _put(demo_world, "/partner-accounts/meio", "4104").status_code == 422
+    unknown_direction = _put(demo_world, "/partner-accounts/meio", "4104")
+    assert unknown_direction.status_code == 422, unknown_direction.text
+    assert unknown_direction.json()["detail"] == "Escolha entrada ou saída."
     blank = _put(demo_world, "/rule-accounts/despesa", "")
     assert blank.status_code == 422, blank.text
     assert blank.json()["detail"] == "Escolha uma conta do plano."
