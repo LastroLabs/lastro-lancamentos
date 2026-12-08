@@ -52,7 +52,19 @@ MSG_PDF_RECUSADO = (
 )
 CLIENTE_DA_DEMO = "EMP-1"
 COMPETENCIA_DA_DEMO = "10/2026"
+COMPETENCIA_FINAL = "11/2026"  # mês dos PDFs e do gabarito da demo final (HAR-07)
 CONTAS_DAS_REGRAS = (("tarifa_bancaria", "4101"), ("imposto", "2102"))  # EMP-1 (D-E)
+CONTAS_FINAIS = (
+    *CONTAS_DAS_REGRAS,
+    ("iof", "4101"),
+    ("aplicacao", "1102"),
+    ("maquininha", "3101"),
+    ("transferencia", "1101"),
+    ("receita", "3101"),
+    ("despesa", "2101"),
+    ("emprestimo", "2101"),
+)
+CONTAS_DOS_SOCIOS = (("entrada", "2101"), ("saida", "4104"))
 ESPERA_DA_CLASSIFICACAO = 30.0
 MSG_PELA_METADE = (
     "O ambiente está pela metade: {chefe} entra, mas faltam clientes. Zere o banco "
@@ -67,9 +79,18 @@ Anonimizar = Callable[[list[str]], list[str]]
 GravarContaDaRegra = Callable[
     [str, str, str, str], None
 ]  # (firm_id, client_id, tipo, conta)
+GravarContaDoSocio = Callable[
+    [str, str, str, str], None
+]  # (firm_id, client_id, entrada|saida, conta)
 
 _COOKIE = re.compile(rf"(?:^|[\s,;]){COOKIE_DE_SESSAO}=([^;,\s]+)")
-_ORIGENS = (("regra", "Regra"), ("historico", "Histórico"), ("ia", "IA"))
+_ORIGENS = (
+    ("regra", "Regra"),
+    ("historico", "Histórico"),
+    ("parecidas", "Parecidas"),
+    ("ia", "IA"),
+    ("cliente", "Cliente"),
+)
 
 
 class DemoErro(Exception):
@@ -79,6 +100,11 @@ class DemoErro(Exception):
         super().__init__(mensagem)
         self.mensagem = mensagem
         self.codigo = codigo
+
+
+def _tres_linhas(erro: str, motivo: str, correcao: str) -> str:
+    """Error text in the `hx` format: ERRO / MOTIVO / CORREÇÃO."""
+    return f"ERRO: {erro}\nMOTIVO: {motivo}\nCORREÇÃO: {correcao}"
 
 
 class ApiIndisponivel(Exception):
@@ -239,6 +265,28 @@ def gravar_conta_da_regra_no_docker(
             passo=f"gravar a conta da regra {tipo}", status=resultado.returncode
         )
         raise DemoErro("\n".join([mensagem, *detalhe[-1:]]))
+
+
+def gravar_conta_do_socio_no_docker(
+    firm_id: str, client_id: str, sentido: str, conta: str
+) -> None:
+    """Run the existing partner-account command in the API container."""
+    comando = [
+        "docker", "compose", "exec", "-T", "api",
+        "python", "-m", "lastro.registry.rule_accounts",
+        "--escritorio-id", firm_id, "--cliente-id", client_id,
+        "--socio", sentido, "--conta", conta,
+    ]  # fmt: skip
+    resultado = subprocess.run(
+        comando, capture_output=True, text=True, timeout=120, check=False
+    )
+    if resultado.returncode != 0:
+        raise DemoErro(
+            MSG_FALHA.format(
+                passo=f"gravar a conta do sócio ({sentido})",
+                status=resultado.returncode,
+            )
+        )
 
 
 class _Montagem:
@@ -506,6 +554,192 @@ def _completar(
     return linhas
 
 
+def _ensinar_historico(
+    montagem: _Montagem,
+    client_id: str,
+    responsavel: str,
+    conta_bancaria_id: str,
+    pasta_fixtures: Path,
+) -> bool:
+    """Review one October line once, so November has real history and similar layers."""
+    raiz = f"/clients/{client_id}"
+    extratos = montagem.chamar(
+        "conferir o extrato anterior", "GET",
+        f"{raiz}/statements?period={COMPETENCIA_DA_DEMO}", 200,
+        como=responsavel,
+    )
+    if not extratos:
+        link = montagem.chamar(
+            "gerar o link do mês anterior", "POST", f"{raiz}/links", 201,
+            corpo={"period": COMPETENCIA_DA_DEMO}, como=responsavel,
+        )
+        arquivo = pasta_fixtures / "ofx" / f"{CLIENTE_DA_DEMO}-01.ofx"
+        corpo, tipo = multipart(
+            arquivo.name, arquivo.read_bytes(), {"bank_account_id": conta_bancaria_id}
+        )
+        montagem.chamar(
+            "enviar o extrato anterior", "POST",
+            f"/publico/{link['code']}/statements", 201,
+            bruto=corpo, tipo_conteudo=tipo,
+        )
+
+    limite = time.monotonic() + ESPERA_DA_CLASSIFICACAO
+    while True:
+        quadro = montagem.chamar(
+            "conferir a revisão do mês anterior", "GET",
+            f"{raiz}/review?period={COMPETENCIA_DA_DEMO}", 200,
+            como=responsavel,
+        )
+        extratos = quadro.get("statements", [])
+        if extratos and all(item["classification"] == "concluida" for item in extratos):
+            break
+        if time.monotonic() >= limite:
+            raise DemoErro(
+                _tres_linhas(
+                    f"a classificação do extrato sintético de {COMPETENCIA_DA_DEMO} não terminou",
+                    f"o quadro da revisão não mostrou a classificação concluída em "
+                    f"{ESPERA_DA_CLASSIFICACAO:.0f} segundos",
+                    "confira se a API está no ar e rode hx demo setup de novo",
+                )
+            )
+        time.sleep(1)
+
+    candidatos = [
+        item for item in _itens(quadro) if item["description"] == "CONTA ENERGIA"
+    ]
+    if not candidatos:
+        raise DemoErro(
+            _tres_linhas(
+                f"o extrato de {COMPETENCIA_DA_DEMO} do {CLIENTE_DA_DEMO} não tem a linha "
+                "CONTA ENERGIA",
+                "o histórico sintético é ensinado nessa linha, e o extrato no ambiente não é "
+                "o sintético esperado",
+                "rode hx fixtures build, zere o banco (docker compose down -v e docker "
+                "compose up -d --wait) e rode hx demo setup de novo",
+            )
+        )
+    escolhido = candidatos[0]
+    if escolhido["state"] != "a_revisar":
+        return False
+    montagem.chamar(
+        "ensinar o histórico sintético", "POST",
+        f"{raiz}/transactions/{escolhido['transaction_id']}/review", 200,
+        corpo={"action": "trocar", "account_code": "4103"},
+        como=responsavel,
+    )
+    return True
+
+
+def _completar_final(
+    montagem: _Montagem,
+    cadastro: Mapping,
+    gravar_conta_da_regra: GravarContaDaRegra | None,
+    gravar_conta_do_socio: GravarContaDoSocio | None,
+    pasta_fixtures: Path,
+) -> list[str]:
+    """Complete the final demo with account 033, rule and partner accounts, and history."""
+    if gravar_conta_da_regra is None or gravar_conta_do_socio is None:
+        raise DemoErro(
+            _tres_linhas(
+                "faltam os comandos que gravam as contas das regras e dos sócios",
+                "o modo final do setup precisa de gravar_conta_da_regra e "
+                "gravar_conta_do_socio, e quem chamou não passou os dois",
+                "rode hx demo setup, que passa os dois comandos",
+            ),
+            SAIDA_USO,
+        )
+    encontrado = next(
+        (
+            (e, c)
+            for e in cadastro["escritorios"]
+            for c in e["clientes"]
+            if c["id"] == CLIENTE_DA_DEMO
+        ),
+        None,
+    )
+    if encontrado is None:
+        raise DemoErro(
+            _tres_linhas(
+                f"o cliente {CLIENTE_DA_DEMO} não está no cadastro sintético",
+                "o modo final do setup completa esse cliente e ele não veio em cadastro.json",
+                "rode hx fixtures build e depois hx demo setup",
+            ),
+            SAIDA_USO,
+        )
+    escritorio, cliente = encontrado
+    chefe, responsavel = _chefe(escritorio), cliente["responsavel"]
+    firm_id = montagem.chamar(
+        "ler o escritório da demo", "GET", "/session", 200, como=chefe
+    )["firm_id"]
+    client_id = _ids_dos_clientes(montagem, chefe)[cliente["nome"]]
+    raiz = f"/clients/{client_id}"
+    contas = montagem.chamar(
+        "conferir as contas bancárias", "GET", f"{raiz}/bank-accounts", 200,
+        como=responsavel,
+    )
+    linhas: list[str] = []
+    if not any(item["bank"] == "033" for item in contas):
+        montagem.chamar(
+            "cadastrar a conta Santander da demo", "POST", f"{raiz}/bank-accounts",
+            201, corpo={"bank": "033", "nickname": "Conta sintética 033"},
+            como=responsavel,
+        )
+        linhas.append("Conta Santander sintética cadastrada no EMP-1.")
+        contas = montagem.chamar(
+            "conferir as contas bancárias", "GET", f"{raiz}/bank-accounts", 200,
+            como=responsavel,
+        )
+    transitoria = montagem.chamar(
+        "conferir a transitória", "GET", f"{raiz}/transitory-account", 200,
+        como=responsavel,
+    )["account"]
+    prontidao = montagem.chamar(
+        "conferir as contas contábeis", "GET",
+        f"{raiz}/exports/readiness?period={COMPETENCIA_FINAL}", 200,
+        como=responsavel,
+    )
+    contas_contabeis = {
+        item["bank_account_id"]: item["account_code"]
+        for item in prontidao["bank_accounts"]
+    }
+    pendentes = [
+        item for item in contas if contas_contabeis.get(item["id"]) != "1102"
+    ]
+    if transitoria is None or pendentes:
+        for tipo, conta in CONTAS_FINAIS:
+            gravar_conta_da_regra(firm_id, client_id, tipo, conta)
+        for sentido, conta in CONTAS_DOS_SOCIOS:
+            gravar_conta_do_socio(firm_id, client_id, sentido, conta)
+        linhas.append("Regras e contas dos sócios configuradas no EMP-1.")
+        if transitoria is None:
+            montagem.chamar(
+                "indicar a transitória", "PUT", f"{raiz}/transitory-account", 200,
+                corpo={"classification": "9999"}, como=responsavel,
+            )
+        for item in pendentes:
+            montagem.chamar(
+                "indicar a conta contábil do banco", "PUT",
+                f"{raiz}/bank-accounts/{item['id']}/ledger-account", 200,
+                corpo={"account_code": "1102"}, como=responsavel,
+            )
+        linhas.append("Transitória e contas contábeis dos bancos conferidas.")
+    primeira = next((item for item in contas if item["bank"] == "001"), None)
+    if primeira is None:
+        raise DemoErro(
+            _tres_linhas(
+                f"o {CLIENTE_DA_DEMO} não tem a conta do banco 001",
+                "o histórico de outubro é enviado por essa conta e ela não foi cadastrada",
+                "zere o banco (docker compose down -v e docker compose up -d --wait) e rode "
+                "hx demo setup de novo",
+            )
+        )
+    if _ensinar_historico(
+        montagem, client_id, responsavel, primeira["id"], pasta_fixtures
+    ):
+        linhas.append("Histórico sintético do mês anterior preparado.")
+    return linhas
+
+
 def setup(
     api: Api,
     cadastro: Mapping,
@@ -515,6 +749,8 @@ def setup(
     *,
     gravar_conta_da_regra: GravarContaDaRegra | None = None,
     pasta_fixtures: Path | None = None,
+    gravar_conta_do_socio: GravarContaDoSocio | None = None,
+    modo_final: bool = False,
 ) -> list[str]:
     """Build the registry of `cadastro.json` through the API, or say it is already there.
 
@@ -541,6 +777,21 @@ def setup(
         linhas += _completar(
             montagem, cadastro, gravar_conta_da_regra, pasta_fixtures, not pronto
         )
+        if modo_final:
+            linhas += _completar_final(
+                montagem, cadastro, gravar_conta_da_regra,
+                gravar_conta_do_socio, pasta_fixtures,
+            )
+    elif modo_final:
+        raise DemoErro(
+            _tres_linhas(
+                "faltou a pasta das fixtures sintéticas",
+                f"o modo final do setup envia o extrato sintético de {COMPETENCIA_DA_DEMO} "
+                "que fica em fixtures/ofx/",
+                "rode hx fixtures build e depois hx demo setup",
+            ),
+            SAIDA_USO,
+        )
     if not linhas:
         return [MSG_PRONTO]
     linhas.append("Pronto. Cada pessoa entra com o próprio usuário e a senha da demo.")
@@ -558,6 +809,8 @@ def comando_setup(
     *,
     gravar_conta_da_regra: GravarContaDaRegra | None = None,
     pasta_fixtures: Path | None = None,
+    gravar_conta_do_socio: GravarContaDoSocio | None = None,
+    modo_final: bool = False,
 ) -> int:
     """`hx demo setup`: password from the environment, lines to `saida`, error to `erro`."""
     saida = saida or sys.stdout
@@ -575,6 +828,8 @@ def comando_setup(
             criar_escritorio,
             gravar_conta_da_regra=gravar_conta_da_regra,
             pasta_fixtures=pasta_fixtures,
+            gravar_conta_do_socio=gravar_conta_do_socio,
+            modo_final=modo_final,
         )
     except DemoErro as falha:
         print(falha.mensagem, file=erro)
@@ -891,8 +1146,16 @@ def placar(quadro: Mapping, gabarito: Mapping) -> str:
     total_transitoria = sum(
         1 for linha in linhas if linha["conta_correta"] == TRANSITORIA
     )
+    # Parecidas and Cliente show up only when the answer key expects them or the board
+    # used them: the HAR-06 October key predates these layers and keeps its display.
+    esperadas = {linha.get("origem_esperada") for linha in linhas}
+    origens = tuple(
+        (chave, rotulo)
+        for chave, rotulo in _ORIGENS
+        if chave not in ("parecidas", "cliente") or chave in esperadas or totais[chave]
+    )
     partes = [
-        f"{rotulo} {acertos[chave]}/{totais[chave]}" for chave, rotulo in _ORIGENS
+        f"{rotulo} {acertos[chave]}/{totais[chave]}" for chave, rotulo in origens
     ]
     partes.append(f"Transitória sem chute {transitoria_sem_chute}/{total_transitoria}")
     certas = sum(acertos.values()) + transitoria_sem_chute

@@ -1615,6 +1615,8 @@ def cmd_demo_setup(args: argparse.Namespace, raiz: Path) -> int:
             demo.criar_escritorio_no_docker,
             gravar_conta_da_regra=demo.gravar_conta_da_regra_no_docker,
             pasta_fixtures=pasta,
+            gravar_conta_do_socio=demo.gravar_conta_do_socio_no_docker,
+            modo_final=True,
         )
     except demo.ApiIndisponivel as falha:
         raise _api_fora_do_ar(falha.base) from None
@@ -1623,11 +1625,20 @@ def cmd_demo_setup(args: argparse.Namespace, raiz: Path) -> int:
 
 
 def cmd_demo_pdf(args: argparse.Namespace, raiz: Path) -> int:
-    """Grava o PDF sintético que mostra a recusa ("Não reconhecemos este PDF...") (c5)."""
+    """Write the refusal PDF and the November synthetic statements (HAR-07)."""
     demo, _ = _modulos_da_demo()
+    import demo_final
+
     _exigir_pasta_fixtures(raiz / PASTA_FIXTURES)
     demo.escrever_pdf(raiz / PDF_DA_DEMO)
-    print(f"PDF de demonstração gravado em {PDF_DA_DEMO.as_posix()} (sem dado real).")
+    for caminho, conteudo in demo_final.gerar_arquivos().items():
+        destino = raiz / PASTA_FIXTURES / caminho
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        destino.write_bytes(conteudo)
+    print(
+        "PDFs e gabarito sintéticos gravados em fixtures/demo/ e fixtures/gabaritos/ "
+        "(sem dado real)."
+    )
     return 0
 
 
